@@ -9,8 +9,10 @@ Kommandon (kör från valfri mapp):
   python verktyg.py granskning                 Läser in obehandlade granskningar -> uppdaterar bank och logg
                                                (hämtas från sajten om nyckeln finns, annars granskning.xlsx)
   python verktyg.py status [--vecka V]         Rensar utgångna frågor och visar vad banken innehåller
-  python verktyg.py bild <Commons-filnamn> <ut-namn> --vecka V
-                                               Hämtar fri bild från Wikimedia Commons, förminskar, skriver licens
+  python verktyg.py bildsok "<sökord>" [--kategori "Category:X"] [--kalla alla|commons|openverse]
+                                               Söker bilder med fri licens på Wikimedia Commons och Openverse
+  python verktyg.py bild <Commons-fil | openverse:ID> <ut-namn> --vecka V
+                                               Hämtar fri bild (Commons eller Openverse), förminskar, skriver licens
   python verktyg.py spotify <spotify-länk> [--svar TEXT ...]
                                                Visar vad spelaren avslöjar och varnar om svaret syns
   python verktyg.py liknande "<frågetext>"     Söker liknande frågor i logg och bank
@@ -272,7 +274,8 @@ def cmd_granskning(_a) -> None:
     resultat = []
     for mapp in sorted(VECKOR.glob("*")):
         fil = mapp / "granskning.xlsx"
-        if mapp.name >= aktuell or not mapp.is_dir() or (mapp / ".behandlad").exists():
+        if (mapp.name >= aktuell or not mapp.is_dir() or (mapp / ".behandlad").exists()
+                or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", mapp.name)):   # bara veckomappar, inte påfyllning/quiz
             continue
         # Granskningen görs på sajten sedan 2026-12-17; granskning.xlsx används bara om sajten inte har veckan
         j = hamta_sajtgranskning(mapp.name)
@@ -468,38 +471,133 @@ def strip_html(t: str) -> str:
     return html.unescape(re.sub(r"<[^>]+>", "", t or "")).strip()
 
 
-def cmd_bild(a) -> None:
-    import requests
-    from PIL import Image
+def extern_ua() -> dict:
+    """User-Agent mot Wikimedia och Openverse. Wikimedia kräver en kontaktadress av automatiska klienter och stryper
+    anonyma hårdare (fel 429) – vi anger sajtens adress (från sajt_konfig, aldrig hårdkodad), inga personuppgifter."""
+    k = sajt_konfig()
+    kontakt = k["bas_url"].rstrip("/") + "/" if k else "tipspromenad"
+    return {"User-Agent": f"Veckotipset-frageagent/1.1 (+{kontakt}) python-requests"}
 
-    titel = a.commons if a.commons.startswith("File:") else "File:" + a.commons.split("File:")[-1]
-    r = requests.get("https://commons.wikimedia.org/w/api.php", headers=UA, timeout=30, params={
-        "action": "query", "format": "json", "titles": titel, "prop": "imageinfo",
-        "iiprop": "url|extmetadata", "iiurlwidth": 1200})
-    r.raise_for_status()
-    sida = next(iter(r.json()["query"]["pages"].values()))
-    if "imageinfo" not in sida:
-        sys.exit(f"FEL: hittade inte {titel} på Wikimedia Commons")
-    info = sida["imageinfo"][0]
-    meta = info.get("extmetadata", {})
+
+BILDBREDD = 960   # en av Wikimedias standardstorlekar för förhandsbilder – ovanliga storlekar stryps oftare
+FRIA_OV = {"cc0", "pdm", "by", "by-sa"}   # Openverse-licenser vi får publicera (inte NC/ND)
+
+
+def hamta(url: str, params: dict | None = None, timeout: int = 30, forsok: int = 5):
+    """GET med extern User-Agent. Vid 429/503: vänta enligt Retry-After (högst 60 s) och försök igen."""
+    import requests
+    svar = None
+    for i in range(forsok):
+        svar = requests.get(url, params=params, headers=extern_ua(), timeout=timeout)
+        if svar.status_code not in (429, 503):
+            return svar
+        time.sleep(min(int(svar.headers.get("retry-after", "0") or 0) or 5 * (i + 1), 60) + 1)
+    return svar
+
+
+def commons_api(params: dict) -> dict:
+    r = hamta("https://commons.wikimedia.org/w/api.php", {"format": "json", "formatversion": "2", **params})
+    if r.status_code != 200:
+        raise RuntimeError(f"Commons svarade {r.status_code}")
+    j = r.json()
+    if "error" in j:
+        raise RuntimeError(f"Commons: {j['error'].get('info', j['error'])}")
+    return j
+
+
+def commons_licens(meta: dict) -> tuple[str, str, bool]:
     licens = strip_html(meta.get("LicenseShortName", {}).get("value", ""))
-    fri = re.search(r"(CC0|CC BY|Public domain|PD|CC-BY)", licens, re.I) and not re.search(r"NC|ND", licens)
-    if not fri:
-        sys.exit(f"FEL: licensen '{licens}' tillåter inte publicering – välj en annan bild")
+    fri = bool(re.search(r"(CC0|CC BY|Public domain|PD|CC-BY)", licens, re.I)) and not re.search(r"NC|ND", licens)
     fotograf = strip_html(meta.get("Artist", {}).get("value", "")) or "Okänd"
     # Fältet kan innehålla hela licenstexten: behåll första raden, högst 80 tecken
-    fotograf = re.sub(r"\s+", " ", fotograf.strip().splitlines()[0]).strip()
+    fotograf = re.sub(r"\s+", " ", fotograf.strip().splitlines()[0]).strip() if fotograf.strip() else "Okänd"
     fotograf = re.sub(r"^(Photograph|Photo|Foto) by\s+", "", fotograf, flags=re.I)[:80] or "Okänd"
-    # Wikimedia begränsar antalet anrop (429): vänta enligt Retry-After och försök igen
-    for _ in range(5):
-        svar = requests.get(info.get("thumburl") or info["url"], headers=UA, timeout=60)
-        if svar.status_code != 429:
-            break
-        time.sleep(int(svar.headers.get("retry-after", "10")) + 2)
+    return licens, fotograf, fri
+
+
+def cmd_bildsok(a) -> None:
+    """Söker bilder med fri licens: Wikimedia Commons (kategori eller sökning) och Openverse. Skriver en rad per träff
+    med det id som ska ges till `verktyg.py bild`."""
+    traffar = []
+    kallor = ["commons", "openverse"] if a.kalla == "alla" else [a.kalla]
+    if "commons" in kallor:
+        try:
+            if a.kategori:
+                kat = a.kategori if a.kategori.startswith("Category:") else "Category:" + a.kategori
+                j = commons_api({"action": "query", "generator": "categorymembers", "gcmtitle": kat, "gcmtype": "file",
+                                 "gcmlimit": a.antal, "prop": "imageinfo", "iiprop": "size|extmetadata"})
+                under = commons_api({"action": "query", "list": "categorymembers", "cmtitle": kat, "cmtype": "subcat",
+                                     "cmlimit": 30}).get("query", {}).get("categorymembers", [])
+                if under:
+                    print("Underkategorier: " + " | ".join(u["title"] for u in under))
+            else:
+                j = commons_api({"action": "query", "generator": "search", "gsrsearch": a.sokord, "gsrnamespace": 6,
+                                 "gsrlimit": a.antal, "prop": "imageinfo", "iiprop": "size|extmetadata"})
+            for sida in j.get("query", {}).get("pages", []):
+                info = (sida.get("imageinfo") or [{}])[0]
+                licens, fotograf, fri = commons_licens(info.get("extmetadata", {}))
+                if fri and re.search(r"\.(jpe?g|png|tiff?|webp)$", sida["title"], re.I):
+                    traffar.append(("commons", sida["title"], licens, fotograf, info.get("width"), info.get("height")))
+        except Exception as e:  # noqa: BLE001 – sökningen får misslyckas, Openverse kan ändå svara
+            print(f"VARNING: Commons: {e}. Prova --kategori (kategorisidor fungerar även när sökningen är upptagen).")
+    if "openverse" in kallor and a.sokord:
+        try:
+            r = hamta("https://api.openverse.org/v1/images/", {"q": a.sokord, "page_size": a.antal,
+                      "license": ",".join(sorted(FRIA_OV)), "mature": "false"})
+            if r.status_code != 200:
+                raise RuntimeError(f"svarade {r.status_code}")
+            for t in r.json().get("results", []):
+                licens = f"{'Public domain' if t['license'] == 'pdm' else 'CC ' + t['license'].upper()} {t.get('license_version') or ''}".strip()
+                traffar.append((f"openverse:{t['id']}", t.get("title") or "", licens, t.get("creator") or "Okänd",
+                                t.get("width"), t.get("height"), t.get("source") or ""))
+        except Exception as e:  # noqa: BLE001
+            print(f"VARNING: Openverse: {e}")
+    if not traffar:
+        sys.exit("Inga bilder med fri licens hittades – prova andra sökord eller en Commons-kategori.")
+    for t in traffar:
+        storlek = f"{t[4]}x{t[5]}" if t[4] else "?"
+        kalla = f" [{t[6]}]" if len(t) > 6 else ""
+        print(f"{t[0] if t[0] != 'commons' else t[1]}  | {t[2]} | {t[3][:40]} | {storlek}{kalla}"
+              + (f" | {t[1][:60]}" if t[0] != "commons" else ""))
+    print("\nHämta med: python verktyg.py bild \"<id eller File:…>\" <frågans id> --vecka V – och titta alltid på bilden.")
+
+
+def cmd_bild(a) -> None:
+    from PIL import Image
+
+    if a.commons.startswith("openverse:"):
+        ovid = a.commons.split(":", 1)[1].strip()
+        r = hamta(f"https://api.openverse.org/v1/images/{ovid}/")
+        if r.status_code != 200:
+            sys.exit(f"FEL: hittade inte bilden {ovid} på Openverse ({r.status_code})")
+        t = r.json()
+        if t.get("license") not in FRIA_OV:
+            sys.exit(f"FEL: licensen '{t.get('license')}' tillåter inte publicering – välj en annan bild")
+        licens = f"{'Public domain' if t['license'] == 'pdm' else 'CC ' + t['license'].upper()} {t.get('license_version') or ''}".strip()
+        fotograf = re.sub(r"\s+", " ", (t.get("creator") or "Okänd")).strip()[:80]
+        kalla_namn = {"flickr": "Flickr", "wikimedia": "Wikimedia Commons"}.get(t.get("source", ""), t.get("source") or "Openverse")
+        bild_url, beskrivning = t["url"], t.get("foreign_landing_url")
+    else:
+        titel = a.commons if a.commons.startswith("File:") else "File:" + a.commons.split("File:")[-1]
+        try:
+            j = commons_api({"action": "query", "titles": titel, "prop": "imageinfo",
+                             "iiprop": "url|extmetadata", "iiurlwidth": BILDBREDD})
+        except Exception as e:  # noqa: BLE001
+            sys.exit(f"FEL: {e} – försök igen om en stund")
+        sida = j["query"]["pages"][0]
+        if "imageinfo" not in sida:
+            sys.exit(f"FEL: hittade inte {titel} på Wikimedia Commons")
+        info = sida["imageinfo"][0]
+        licens, fotograf, fri = commons_licens(info.get("extmetadata", {}))
+        if not fri:
+            sys.exit(f"FEL: licensen '{licens}' tillåter inte publicering – välj en annan bild")
+        kalla_namn = "Wikimedia Commons"
+        bild_url, beskrivning = info.get("thumburl") or info["url"], info.get("descriptionurl")
+    svar = hamta(bild_url, timeout=60)
     if svar.status_code != 200 or not svar.headers.get("content-type", "").startswith("image/"):
-        sys.exit(f"FEL: kunde inte hämta bilden ({svar.status_code}) – försök igen om en stund")
-    data = svar.content
-    bild = Image.open(io.BytesIO(data)).convert("RGB")
+        sys.exit(f"FEL: kunde inte hämta bilden ({svar.status_code}) – försök igen om en stund"
+                 + (" eller lägg till bildens webbplats i molnmiljöns nätverksinställningar" if svar.status_code == 403 else ""))
+    bild = Image.open(io.BytesIO(svar.content)).convert("RGB")
     bild.thumbnail((1000, 1000))  # visas ca 250 px hög i mobilen – 1000 px räcker och håller veckopaketet litet
     mapp = VECKOR / a.vecka / "media"
     mapp.mkdir(parents=True, exist_ok=True)
@@ -511,8 +609,8 @@ def cmd_bild(a) -> None:
         if kvalitet == 55:
             bild.thumbnail((900, 900))
     (mapp / namn).write_bytes(buf.getvalue())
-    print(json.dumps({"bild": namn, "bildlicens": f"Foto: {fotograf}, {licens}, Wikimedia Commons",
-                      "kalla": info.get("descriptionurl"), "kb": round(buf.tell() / 1024)}, ensure_ascii=False))
+    print(json.dumps({"bild": namn, "bildlicens": f"Foto: {fotograf}, {licens}, {kalla_namn}",
+                      "kalla": beskrivning, "kb": round(buf.tell() / 1024)}, ensure_ascii=False))
 
 
 # ---------------------------------------------------------------- spotify
@@ -1263,6 +1361,9 @@ def main() -> None:
     s.add_parser("granskning").set_defaults(f=cmd_granskning)
     x = s.add_parser("status"); x.add_argument("--vecka"); x.set_defaults(f=cmd_status)
     x = s.add_parser("bild"); x.add_argument("commons"); x.add_argument("ut"); x.add_argument("--vecka", required=True); x.set_defaults(f=cmd_bild)
+    x = s.add_parser("bildsok"); x.add_argument("sokord", nargs="?", default=""); x.add_argument("--kategori")
+    x.add_argument("--kalla", choices=["alla", "commons", "openverse"], default="alla")
+    x.add_argument("--antal", type=int, default=12); x.set_defaults(f=cmd_bildsok)
     x = s.add_parser("spotify"); x.add_argument("lank"); x.add_argument("--svar", nargs="*"); x.set_defaults(f=cmd_spotify)
     x = s.add_parser("liknande"); x.add_argument("text"); x.set_defaults(f=cmd_liknande)
     x = s.add_parser("bygg"); x.add_argument("--vecka", required=True); x.set_defaults(f=cmd_bygg)

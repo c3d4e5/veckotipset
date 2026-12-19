@@ -11,7 +11,10 @@ Scheduled, "Veckotipset – frågeagent", sedan 2026-12-19). Datorn behöver int
   (veckomappen, banken, loggen) till `main`.
 - Molnuppgifterna kör i molnmiljön **Veckotipset**. Där finns miljövariablerna `VECKOTIPSET_BAS_URL` och
   `VECKOTIPSET_NYCKEL` (agentnyckeln från Admin → Inställningar) och en nätverksspärr som bara släpper igenom
-  `veckotipset.cedconab.se`, `*.wikimedia.org` och `open.spotify.com` (plus pakethanterare).
+  sajten, `*.wikimedia.org`, `open.spotify.com`, pakethanterare och de faktakällor du har lagt till
+  (sedan 2026-12-20 sv/en.wikipedia.org, visitblekinge.se, ronneby.se, openstreetmap.org). Bildsökningen behöver
+  också `api.openverse.org` och `live.staticflickr.com`. Agenterna listar varje nekad webbplats under
+  **Nekade webbplatser** sist i sammanfattningen – lägg till dem i molnmiljöns nätverksinställningar.
   **Byter sajten domän** måste både `VECKOTIPSET_BAS_URL` och domänen i spärren ändras. **Byts agentnyckeln** på sajten
   måste `VECKOTIPSET_NYCKEL` ändras (det kräver en ny inloggning på claude.ai).
 - Lokalt läser `verktyg.py` fortfarande `data/sajt.json`. Den filen och sajtens `config.php` ligger aldrig i repot.
@@ -37,6 +40,17 @@ Den följer `GRANSKARE.md` och granskar mot reglerna i **`granskningsregler.md`*
   och bytena i `granskare.json`. Nya frågor som granskaren har skrivit själv pekas ut i rapporten.
 - Har du redan börjat granska på sajten när granskaren startar rör den ingenting; då godkänner du rundan själv.
 - Granskaren ändrar aldrig texterna i en fråga och rör inte quizbeställningarna.
+
+## Bilder och påfyllning (sedan 2026-12-20)
+
+- `verktyg.py bildsok "<sökord>"` söker bilder med fri licens på Wikimedia Commons och Openverse (fria bilder från
+  bl.a. Flickr och museer); `--kategori "Category:X"` bläddrar i en Commons-kategori, vilket fungerar även när Commons
+  sökning är upptagen. `verktyg.py bild` hämtar både `File:…` och `openverse:<id>` och skriver källan i `bildlicens`.
+- Mot Wikimedia skickar verktyget sajtens adress som kontakt (Wikimedia stryper anonyma klienter hårdare), och det
+  begär förhandsbilder i en standardstorlek (960 px). Vid 429 väntar det och försöker igen.
+- Frågeagenten väljer bild medan den skriver frågan, inte i ett eget steg efteråt.
+- När båda veckorna redan har omgångar (`vecka` säger KLAR) fyller frågeagenten på banken i stället för att avsluta:
+  nya frågor och saknade bilder läggs i `veckor/<vecka>-pafyllning/` och in i banken med `fyll`. Ingen omgång byggs.
 
 ## En vecka i förväg (sedan 2026-12-19)
 

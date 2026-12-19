@@ -43,7 +43,7 @@ Stanna aldrig för att fråga.
      musikfråga). Granska ersättaren mot **alla** regler, på samma sätt som i steg 4, innan du använder den.
    - Klarar ingen reserv reglerna: skriv en ny fråga enligt reglerna i `AGENT.md` (svårighet, intro, bild, källor,
      format som `nya.json`). Lägg den i `veckor/V/granskare-nya.json` med id `V-GV01`, `V-GB01` osv., hämta bild med
-     `python verktyg.py bild "<Commons-fil>" <id> --vecka V` och lägg in den i banken med
+     `python verktyg.py bild "<File:… eller openverse:id>" <id> --vecka V` (sök med `verktyg.py bildsok`) och lägg in den i banken med
      `python verktyg.py fyll --mapp V --fil granskare-nya.json`. Granska den sedan som alla andra.
    - Byt: `python verktyg.py parkera <id> --vecka V --ersatt-med <nytt id> --orsak "<regel och kort motivering>"`.
      Den gamla frågan blir Parkerad i banken med din motivering; Martin bestämmer senare om den ska tillbaka.

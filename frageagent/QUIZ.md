@@ -32,7 +32,7 @@ Arbeta självständigt hela vägen – ingen människa finns tillgänglig under 
    som inte håller: hittar du inte tillräckligt många bra frågor om temat, skicka färre och förklara i meddelandet.
    - Före varje ny fråga: `python verktyg.py quizliknande N "<frågetext>"` (söker i loggen, agentens bank och sajtens
      quizbank). En fråga som liknar en befintlig (över ca 0,75) byter du.
-   - Bild till varje fråga: `python verktyg.py bild "<Commons-fil>" <frågans id> --vecka quiz-N`. Bilden hamnar i
+   - Bild till varje fråga: `python verktyg.py bild "<File:… eller openverse:id>" <frågans id> --vecka quiz-N` (sök med `verktyg.py bildsok`). Bilden hamnar i
      `veckor/quiz-N/media/`. Titta alltid på bilden innan du använder den (se "Bilder" i AGENT.md).
    - Skriv frågorna till `veckor/quiz-N/nya.json` (format nedan).
 5. **Skicka.** Kör `python verktyg.py quizskicka N`. Skriptet kontrollerar alla frågor först och skickar ingenting om

@@ -23,8 +23,8 @@ Om något inte går (t.ex. en källa svarar inte) – hoppa över det, ta fram e
 ## Steg för steg
 
 1. **Vecka.** Kör `python verktyg.py vecka`. Resultatet (t.ex. `2026-12-12`) är veckans id, nedan kallat `V`.
-   Arbetsmappen är `veckor/V/`. Står det `KLAR`: alla veckor till och med nästa vecka har redan frågor – avsluta direkt
-   och skriv det som sammanfattning.
+   Arbetsmappen är `veckor/V/`. Står det `KLAR`: alla veckor till och med nästa vecka har redan frågor. Avsluta **inte** –
+   gör en **påfyllning** av banken i stället (se "Påfyllning" nedan).
    **Flera veckor:** när du är klar med steg 11 för en vecka, kör `python verktyg.py vecka` igen. Får du en ny vecka:
    gör steg 4–11 för den också (steg 2–3 behövs bara en gång per körning). Fortsätt tills det står `KLAR`.
    Frågor i en annan veckas omgång som inte har öppnat än är låsta: bygget stoppar dem, och de skickas inte med som reserver.
@@ -73,9 +73,12 @@ Om något inte går (t.ex. en källa svarar inte) – hoppa över det, ta fram e
    i första hand till kategorier UNDER MINIMUM, och så att en komplett omgång kan sättas ihop
    (de tre gemensamma "veckans"-kategorierna, en lokal vuxen- och en lokal barnfråga per tips, 1–2 årstid/högtid om något är aktuellt).
    Hellre färre frågor som håller än många som inte gör det – varje fråga ska klara faktakontrollen och ha en granskad bild. Gör research med webbsökning och genom att läsa sidorna – se reglerna nedan.
-   - Bilder – **varje fråga ska ha en bild**: `python verktyg.py bild "<filnamn på Wikimedia Commons>" <frågans id> --vecka V`
-     (t.ex. `2026-12-19-V03`, så att filnamnet blir unikt) – använd utskriften (`bild`, `bildlicens`) i frågan.
-     Titta alltid på bilden (öppna filen i `veckor/V/media/`) innan du använder den – se reglerna under "Bilder".
+   - Bilder – **varje fråga ska ha en bild**, och du väljer den **medan du skriver frågan** (inte i ett eget steg efteråt).
+     Sök: `python verktyg.py bildsok "<engelska sökord>"` eller `python verktyg.py bildsok --kategori "Category:<namn>"`
+     (kategorisidor fungerar även när Commons sökning är upptagen). Hämta: `python verktyg.py bild "<File:… eller
+     openverse:id>" <frågans id> --vecka V` (t.ex. `2026-12-19-V03`, så att filnamnet blir unikt) och använd utskriften
+     (`bild`, `bildlicens`) i frågan. Titta alltid på bilden (öppna filen i `veckor/V/media/`) – se "Bilder" nedan.
+     Hämta bilderna en i taget i samma process (inte många parallella underagenter) – verktyget väntar själv vid 429.
    - Musik: `python verktyg.py spotify <spårlänk> --svar "<rätt svar>" "<artist om den är svaret>"` – byt låt eller fråga
      om skriptet varnar.
    - Upprepning: `python verktyg.py liknande "<frågetext>"` före varje ny fråga.
@@ -100,11 +103,26 @@ Om något inte går (t.ex. en källa svarar inte) – hoppa över det, ta fram e
     - Veckans omgång i en rad per fråga: grupp, kategori, fråga (kort), rätt svar.
     - Vad du lärt dig sedan förra veckan, och om något gick fel eller hoppades över.
     - Om veckopaketet laddades upp till sajten (raden `UPPLADDAT` eller felet).
+    - **Nekade webbplatser:** en egen rubrik sist med varje domän som molnmiljön nekade (t.ex. `www.scb.se`), en per
+      rad, och vad du behövde den till. Martin lägger till dem i nätverksinställningarna. Skriv "Inga" om inget nekades.
 11. **Spara.** Spara arbetet i repot så att nästa körning har det (agenten körs i molnet från GitHub, 2026-12-19). Från
    repots rot: `git add frageagent && git commit -m "Frågeagenten: vecka V" && git push origin HEAD:main`.
    Ändra aldrig något utanför `frageagent/`. Går pushen inte igenom: försök en gång till efter `git pull --rebase origin main`,
    och skriv i sammanfattningen om det ändå misslyckas.
    Avsluta körningen med samma sammanfattning som ditt sista svar.
+
+### Påfyllning (när `vecka` säger KLAR)
+Båda veckorna har redan omgångar, men banken ska ändå hållas full. Låt `V` vara veckan efter "till och med" i
+KLAR-raden (den senaste veckan) – arbetsmappen blir `veckor/V-pafyllning/` (skapa den).
+1. Gör steg 2–4 (granskning, lär dig, regler) som vanligt.
+2. Kör `python verktyg.py status --vecka V`. Skaffa bilder till frågor som SAKNAR BILD och ta fram så många nya frågor
+   som status säger, enligt steg 6, men skriv dem till `veckor/V-pafyllning/nya.json`. Ge dem id som börjar med
+   `<dagens datum>-` (t.ex. `2026-12-20-V01`) så att de inte krockar med veckornas id. Bilderna läggs i
+   `veckor/V-pafyllning/media/` (ange `--vecka V-pafyllning` till `verktyg.py bild`).
+3. Lägg dem i banken: `python verktyg.py fyll --mapp V-pafyllning` (rätta och kör igen om det står FEL).
+4. Bygg och ladda **inte** upp någon omgång. Skriv `veckor/V-pafyllning/sammanfattning.md` (nya frågor per grupp och
+   kategori, bilder som lades till, nekade webbplatser) och spara enligt steg 11 med meddelandet
+   "Frågeagenten: påfyllning <dagens datum>".
 
 ---
 
@@ -208,9 +226,11 @@ Om något inte går (t.ex. en källa svarar inte) – hoppa över det, ta fram e
 - **Titta på bilden** innan du använder den (öppna filen i `veckor/V/media/`). Byt bild om den visar text, är
   suddig, mörk, otydlig eller kan avslöja svaret. Notera i sammanfattningen om en bild valdes bort och varför.
 - Samma bild får inte användas till två frågor i samma omgång.
-- Bara bilder med fri licens som tillåter publicering (CC0, CC BY, CC BY-SA, public domain), i praktiken från
-  Wikimedia Commons via `verktyg.py bild` (skriptet stoppar otillåtna licenser). Fotografen anges automatiskt i `bildlicens`.
-- Döp bilden efter frågans id (`verktyg.py bild "<Commons-fil>" <frågans id> --vecka V`). När en äldre fråga ur banken
+- Bara bilder med fri licens som tillåter publicering (CC0, CC BY, CC BY-SA, public domain), från Wikimedia Commons
+  eller Openverse (som samlar fria bilder från bl.a. Flickr och museer) via `verktyg.py bildsok` och `verktyg.py bild`
+  (skriptet stoppar otillåtna licenser). Fotografen och källan anges automatiskt i `bildlicens`.
+  Pröva Commons först; Openverse när Commons saknar en bra bild eller stryper anropen.
+- Döp bilden efter frågans id (`verktyg.py bild "<File:… eller openverse:id>" <frågans id> --vecka V`). När en äldre fråga ur banken
   återanvänds kopierar bygget bilden från den vecka där den hämtades.
 
 ### Faktakontroll
