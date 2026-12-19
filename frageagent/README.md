@@ -31,17 +31,27 @@ Den följer `GRANSKARE.md` och granskar mot reglerna i **`granskningsregler.md`*
   helhet (t.ex. högst två årtal som svar). Den läser inte frågeagentens sammanfattning förrän den har bedömt frågorna.
 - **Varje fråga som bryter mot en regel byts ut** mot en reserv som klarar reglerna. Finns ingen sådan skriver granskaren
   en ny fråga. Den utbytta frågan blir **Parkerad** med granskarens motivering.
-- Därefter laddar den upp det nya paketet, skickar sin rapport till sajten och mejlar dig (via Brevo). Först då går
-  rundan att godkänna. Rapporten sparas också i `veckor/<datum>/granskarrapport.md`, och bytena i `granskare.json`.
-- Har du redan börjat granska på sajten när granskaren startar rör den ingenting och meddelar att den hoppade över veckan.
-- Granskaren godkänner aldrig rundan, ändrar aldrig texterna i en fråga och rör inte quizbeställningarna.
+- Därefter laddar den upp det nya paketet och skickar sin rapport till sajten. **Sajten godkänner då rundan** om den
+  klarar sajtens kontroll (13 lappar, fyra alternativ, bilder), och mejlar dig via Brevo. Du behöver inte göra något,
+  men kan granska och ändra fram till att rundan öppnar. Rapporten sparas också i `veckor/<datum>/granskarrapport.md`,
+  och bytena i `granskare.json`. Nya frågor som granskaren har skrivit själv pekas ut i rapporten.
+- Har du redan börjat granska på sajten när granskaren startar rör den ingenting; då godkänner du rundan själv.
+- Granskaren ändrar aldrig texterna i en fråga och rör inte quizbeställningarna.
+
+## En vecka i förväg (sedan 2026-12-19)
+
+Agenterna gör frågorna för **lördagen efter kommande lördag**, inte för kommande lördag. `python verktyg.py vecka`
+ger nästa vecka som saknar frågor (äldst först), och `vecka --granskare` nästa vecka som inte är granskad. Missas en
+körning gör nästa körning två veckor, och rundan hinner ändå bli granskad och godkänd innan den öppnar.
+Frågor i en omgång som inte har öppnat än är låsta: de kan inte väljas till en annan vecka eller skickas med som reserver.
+Din granskning av en vecka läses in av frågeagenten först när rundan har öppnat.
 - Varje vecka jämför den med dina beslut förra veckan (hur många parkerade du la tillbaka eller kastade, och vilka frågor
   den släppte igenom som du kastade) och föreslår nya regler i rapporten.
 
 ## Varje vecka
 
-1. Onsdag kväll: frågeagenten (kl. 18) har laddat upp veckans frågor som utkast och granskningsagenten (kl. 21) har
-   granskat dem. Du får ett mejl när granskningen är klar. Läs granskarens rapport överst i granskningens översikt, och
+1. Onsdag kväll: frågeagenten (kl. 18) har laddat upp frågorna för lördagen efter kommande lördag, och
+   granskningsagenten (kl. 21) har granskat och godkänt dem. Du får ett mejl. Resten är frivilligt – du har en vecka på dig. Läs granskarens rapport överst i granskningens översikt, och
    gärna frågeagentens sammanfattning (svaret i molnkörningen, eller `veckor/<lördagens datum>/sammanfattning.md` efter
    `git pull`). Gick uppladdningen inte står felet där – ladda då upp `veckopaket.zip` själv under Admin → Frågor.
 2. Tryck **Granska frågorna en i taget**. Frågorna visas som deltagaren ser dem, vuxen lapp 1–13 och sedan barn.
@@ -53,8 +63,9 @@ Den följer `GRANSKARE.md` och granskar mot reglerna i **`granskningsregler.md`*
 3. **Parkerade av granskningsagenten** (i översikten): de frågor granskaren bytte ut, med motivering. Välj
    **Tillbaka till banken** (frågeagenten kan använda frågan en annan vecka) eller **Kasta**. Lämnar du dem orörda följer
    de med nästa vecka igen.
-4. När alla 26 är godkända: **Godkänn rundan** i översikten. Knappen är spärrad tills granskningsagenten är klar.
-   Blev den inte klar (t.ex. om frågeagenten var sen) kan du välja **Godkänn utan granskning**.
+4. Rundan är redan godkänd av granskningsagenten. Det du ändrar gäller direkt, och rundan förblir godkänd även när du
+   tar bort en fråga (finns ingen reserv får du ett felmeddelande, så att lappen aldrig blir tom). Blev granskaren inte
+   klar är rundan ett utkast: granska och välj **Godkänn utan granskning**.
 5. Nästa onsdag hämtar agenten din granskning från sajten (med agentnyckeln, visas under Admin →
    Inställningar) och lär sig av vad du tog bort och ändrade. `granskning.xlsx` behövs inte längre.
 

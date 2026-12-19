@@ -312,6 +312,11 @@ function granska_ersatt(array $runda, array $f): array
             }
         }
     }
+    // En godkänd runda förblir godkänd när en fråga byts (Martin 2026-12-19) – men lappen får aldrig bli tom
+    if (!$val && $runda['status'] !== 'utkast' && $f['vald']) {
+        throw new RuntimeException('Det finns ingen reserv att sätta in, så frågan kan inte tas bort ur den godkända rundan. '
+            . 'Ändra texten i stället, eller välj en annan fråga i frågelistan.');
+    }
     db()->beginTransaction();
     q("UPDATE fragor SET granskning = 'kastad', vald = 0, nr = NULL WHERE id = ?", [$f['id']]);
     if ($val) {
@@ -319,20 +324,11 @@ function granska_ersatt(array $runda, array $f): array
         q("UPDATE fragor SET vald = 1, nr = ?, veckans = ?, granskning = '' WHERE id = ?",
             [$f['nr'], $samma ? (int)$f['veckans'] : 0, $val['id']]);
     }
-    if ($gemensam) {
-        // En ändrad gemensam fråga kräver nytt godkännande. Lapp 13 kan bytas utan att rundan stängs.
-        q("UPDATE rundor SET status = 'utkast' WHERE id = ? AND status = 'klar'", [$runda['id']]);
-    }
     db()->commit();
     if ($gemensam) {
         sprid_fraga($runda, (int)$f['id']);
         if ($val) {
             sprid_fraga($runda, (int)$val['id']);
-        }
-        foreach (andra_rundor($runda) as $r) {
-            if (!granska_last($r)) {
-                q("UPDATE rundor SET status = 'utkast' WHERE id = ? AND status = 'klar'", [$r['id']]);
-            }
         }
     }
     $lapp = $f['grupp'] . ' lapp ' . (int)$f['nr'];
@@ -642,7 +638,8 @@ function granska_oversikt(array $runda, array $ordning): void
             echo '<p><a class="knapp" href="' . h(url(granska_url($vecka))) . '">Granska den lokala frågan (' . $kvar . ' kvar)</a></p>';
         }
     } elseif ($runda['status'] === 'klar') {
-        echo '<p class="ok">✓ Rundan är godkänd och öppnar ' . h(veckodag_text($vecka)) . ' kl. 00.00.</p>';
+        echo '<p class="ok">✓ Rundan är godkänd' . ($gstatus === 'klar' ? ' (av granskningsagenten)' : '') . ' och öppnar '
+            . h(veckodag_text($vecka)) . ' kl. 00.00. Du kan granska och ändra frågorna fram till dess.</p>';
     } elseif (!$last && !$kvar && !$fel) {
         $form = '<form method="post" class="knapprad">' . csrf_falt() . '<input type="hidden" name="vecka" value="' . h($vecka) . '">';
         if ($gstatus === 'klar') {
@@ -765,27 +762,48 @@ function api_agent_granskad(): void
     $misslyckad = !empty($in['misslyckad']);
     $status = $misslyckad ? 'misslyckad' : 'klar';
     $rundor = array_values(array_filter(veckans_rundor($vecka), fn($r) => $r['status'] === 'utkast'));
+    // Granskningsagenten godkänner rundan (Martin 2026-12-19): klarar den sajtens kontroll blir den 'klar' och öppnar på
+    // lördagen. Huvudadmin kan granska och ändra efteråt. En runda som redan har öppnat godkänns aldrig här.
+    $godkanda = $problem = [];
     foreach ($rundor as $r) {
         q('UPDATE rundor SET granskar_status = ?, granskar_tid = ?, granskar_rapport = ? WHERE id = ?', [$status, nu_sql(), $rapport, $r['id']]);
+        if ($misslyckad || $vecka < rundans_lordag()) {
+            continue;
+        }
+        $namn = (string)varde('SELECT namn FROM slingor WHERE id = ?', [$r['slinga_id']]);
+        fyll_lokal_lapp($r);
+        if ($fel = kontrollera_runda($r)) {
+            $problem[] = $namn . ': ' . implode(' ', $fel);
+            continue;
+        }
+        q("UPDATE rundor SET status = 'klar' WHERE id = ? AND status = 'utkast'", [$r['id']]);
+        $godkanda[] = $namn;
     }
     $s = rad('SELECT * FROM slingor WHERE slug = ? AND aktiv = 1', [(string)konfig('standard_slinga')])
         ?: rad('SELECT * FROM slingor WHERE aktiv = 1 ORDER BY id LIMIT 1');
     $lank = url('/admin/granska?vecka=' . $vecka . '&oversikt=1' . ($s ? '&tips=' . rawurlencode($s['slug']) : ''));
     $forsta = strtok($rapport, "\n");
-    $amne = $misslyckad ? "Veckotipset: granskningsagenten blev inte klar ($vecka)" : "Veckotipset: veckans frågor är granskade ($vecka)";
+    $amne = $misslyckad ? "Veckotipset: granskningsagenten blev inte klar ($vecka)"
+        : ($problem ? "Veckotipset: rundan $vecka är granskad men kunde inte godkännas" : "Veckotipset: rundan $vecka är granskad och godkänd");
     $text = ($misslyckad
-            ? "Granskningsagenten kunde inte granska rundan som öppnar $vecka. Du kan granska och godkänna den själv (Godkänn utan granskning).\n\n"
-            : "Granskningsagenten har granskat rundan som öppnar $vecka. Nu kan du granska och godkänna den.\n\n")
-        . $forsta . "\n\nGranska: $lank\n\nHela rapporten finns överst i granskningens översikt.\n";
+            ? "Granskningsagenten kunde inte granska rundan som öppnar $vecka. Rundan är inte godkänd – granska och godkänn den själv (Godkänn utan granskning).\n\n"
+            : "Granskningsagenten har granskat rundan som öppnar $vecka.\n"
+              . ($godkanda ? 'Rundan är godkänd i ' . implode(', ', $godkanda) . ' och öppnar ' . veckodag_text($vecka) . " kl. 00.00. Du kan granska och ändra fram till dess.\n" : '')
+              . ($problem ? 'Kunde inte godkännas – åtgärda och godkänn själv: ' . implode(' · ', $problem) . "\n" : '') . "\n")
+        . $forsta . "\n\nGranskningen: $lank\n\nHela rapporten finns överst i granskningens översikt.\n";
     $mejlade = 0;
     foreach (rader('SELECT epost FROM admins WHERE slinga_id IS NULL') as $a) {
         if (skicka_mejl($a['epost'], $amne, $text, [], 'Veckotipset')) {
             $mejlade++;
         }
     }
-    logg("granskningsagenten: vecka $vecka $status, " . count($rundor) . " rundor, $mejlade mejl");
-    json_svar(['ok' => true, 'meddelande' => "Vecka $vecka markerad som " . ($misslyckad ? 'misslyckad' : 'granskad') . ' i '
-        . count($rundor) . " tips. Mejl skickat till $mejlade admin."]);
+    logg("granskningsagenten: vecka $vecka $status, " . count($rundor) . ' rundor, godkänd i ' . count($godkanda) . ", $mejlade mejl"
+        . ($problem ? ' – kunde inte godkännas: ' . implode(' · ', $problem) : ''));
+    json_svar(['ok' => true, 'godkand' => $godkanda, 'problem' => $problem,
+        'meddelande' => "Vecka $vecka markerad som " . ($misslyckad ? 'misslyckad' : 'granskad') . ' i ' . count($rundor) . ' tips. '
+        . ($godkanda ? 'Godkänd i ' . implode(', ', $godkanda) . '. ' : '')
+        . ($problem ? 'KUNDE INTE GODKÄNNAS: ' . implode(' · ', $problem) . '. ' : '')
+        . "Mejl skickat till $mejlade admin."]);
 }
 
 /** Aktiva tips till frågeagenten, så att den vet vilka orter som ska ha lokala frågor. */

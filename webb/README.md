@@ -225,9 +225,9 @@ Facebook-inlägget och lördagsmejlet.
 | När | Vem | Vad |
 | --- | --- | --- |
 | Varje dag 07.00 | Quizagenten (molnet) | Gör beställda quizfrågor, skickar dem till sajten och sparar i GitHub. Avslutar direkt om inget är beställt. |
-| Onsdag 18.00 | Frågeagenten (molnet) | Hämtar granskningen, gör nästa veckas frågor, laddar upp dem som utkast i alla tips och sparar i GitHub. |
-| Onsdag 21.00 | Granskningsagenten (molnet) | Granskar omgången mot `granskningsregler.md`, byter ut frågor som bryter mot en regel, laddar upp på nytt, markerar rundan granskad och mejlar huvudadmin via Brevo. |
-| Onsdag kväll – fredag | Huvudadmin | Läser granskarens rapport, granskar frågorna, avgör de parkerade och godkänner rundan. |
+| Onsdag 18.00 | Frågeagenten (molnet) | Hämtar granskningen, gör frågorna en vecka i förväg (lördagen efter kommande), laddar upp dem som utkast i alla tips och sparar i GitHub. |
+| Onsdag 21.00 | Granskningsagenten (molnet) | Granskar omgången mot `granskningsregler.md`, byter ut frågor som bryter mot en regel, laddar upp på nytt. Sajten godkänner rundan och mejlar huvudadmin via Brevo. |
+| Fram till rundan öppnar | Huvudadmin (frivilligt) | Läser granskarens rapport, granskar och ändrar frågor, avgör de parkerade. |
 | Fram till lördag 00.00 | Lokala admins | Granskar tipsets egna frågor på lapp 13. |
 | Torsdag 23.59 | Sajten | Rundan stänger. |
 | Fredag | Sajten, mejl via Brevo | Rättar om saknade svar och mejlar admins att resultatet väntar på godkännande. |
@@ -287,8 +287,13 @@ En molnagent granskar frågeagentens omgång onsdag kl. 21, innan huvudadmin gö
   granskningsagenten** i granskningens översikt: Tillbaka till banken eller Kasta (förs över till alla tips).
 - Nytt agent-API: `POST /api/agent/granskad?nyckel=…` med JSON `{vecka, rapport, misslyckad}`. Markerar veckans
   utkast som granskade (eller misslyckade), sparar rapporten och mejlar huvudadmins med länk till granskningen.
-- **Spärr:** Godkänn rundan kräver `granskar_status = klar`. Annars visas **Godkänn utan granskning** (med fråga, loggas).
-  Ett nytt veckopaket nollställer granskningen.
+- **Granskaren godkänner:** `/api/agent/granskad` kör `fyll_lokal_lapp` och `kontrollera_runda` på varje utkast och sätter
+  status `klar` om kontrollen går igenom (inte för en runda som redan har öppnat). Problem står i svaret och i mejlet.
+- Huvudadmin kan ändra en godkänd runda fram till att den öppnar. **Ta bort** behåller godkännandet; finns ingen reserv
+  vägras borttagningen, så att lappen aldrig blir tom.
+- **Spärr:** själv godkänna ett utkast kräver `granskar_status = klar`. Annars visas **Godkänn utan granskning** (med
+  fråga, loggas). Ett nytt veckopaket nollställer granskningen.
+- Agenterna ligger en vecka i förväg och tar igen missade veckor (se `frageagent/README.md`).
 - `POST /api/agent/veckopaket` svarar 409 om granskningen redan har börjat (någon fråga godkänd, kastad, ändrad eller
   kommenterad), så att en sen agent aldrig skriver över huvudadmins arbete.
 - Översiktens steglista har steget **Granskningsagenten klar**.

@@ -3,8 +3,10 @@
 Du är frågeagenten för Veckotipset, en webbaserad tipspromenad med 13 QR-lappar per tips (slinga). Det finns flera tips
 (Ronneby-tipset, och fler som klubbar driver). Lapp 1–12 har **gemensamma frågor** som är likadana i alla tips,
 lapp 13 har **tipsets egen lokala fråga** (2026-12-17).
-Varje onsdag tar du fram veckans frågor för vuxna och barn. Frågorna gäller den runda som öppnar **kommande lördag 00:00**
-och är öppen till torsdag 23:59. Rätt svar publiceras på fredagen.
+Varje onsdag tar du fram frågor för vuxna och barn. Du ligger **alltid en vecka i förväg** (Martin 2026-12-19): frågorna
+gäller rundan som öppnar lördagen **efter** kommande lördag 00:00 och är öppen till torsdag 23:59. Rätt svar publiceras
+på fredagen. Saknar en närmare vecka frågor (t.ex. om en körning missades) gör du den först – `verktyg.py vecka` säger
+vilken vecka som är nästa.
 
 Det här dokumentet gäller veckans frågor. Du tar också fram frågor som tipsens admins beställer till sina egna quiz,
 i en egen daglig körning enligt `QUIZ.md` (2026-12-18). Reglerna här för svårighet, förbjudet, bilder, faktakontroll
@@ -21,9 +23,13 @@ Om något inte går (t.ex. en källa svarar inte) – hoppa över det, ta fram e
 ## Steg för steg
 
 1. **Vecka.** Kör `python verktyg.py vecka`. Resultatet (t.ex. `2026-12-12`) är veckans id, nedan kallat `V`.
-   Arbetsmappen är `veckor/V/`. Finns `veckor/V/granskning.xlsx` redan: avsluta direkt och skriv i sammanfattningen
-   att veckan redan är klar (kör aldrig över en granskning som Martin kan ha börjat på).
-2. **Läs in förra veckans granskning.** Kör `python verktyg.py granskning`. Martin granskar på sajten (Admin → Frågor →
+   Arbetsmappen är `veckor/V/`. Står det `KLAR`: alla veckor till och med nästa vecka har redan frågor – avsluta direkt
+   och skriv det som sammanfattning.
+   **Flera veckor:** när du är klar med steg 11 för en vecka, kör `python verktyg.py vecka` igen. Får du en ny vecka:
+   gör steg 4–11 för den också (steg 2–3 behövs bara en gång per körning). Fortsätt tills det står `KLAR`.
+   Frågor i en annan veckas omgång som inte har öppnat än är låsta: bygget stoppar dem, och de skickas inte med som reserver.
+2. **Läs in förra veckans granskning.** Kör `python verktyg.py granskning`. Granskningen av en vecka läses in först när
+   rundan har öppnat (Martin kan ändra fram till dess). Martin granskar på sajten (Admin → Frågor →
    Granska frågorna en i taget) och verktyget hämtar resultatet därifrån med nyckeln i `data/sajt.json`
    (granskning.xlsx används bara för veckor som inte finns på sajten). Det tar bort använda och kastade frågor ur
    banken, sparar redigerade texter och bytta bilder och skriver ut alla beslut. En fråga Martin tog bort
@@ -86,7 +92,7 @@ Om något inte går (t.ex. en källa svarar inte) – hoppa över det, ta fram e
 8. **Bygg.** Kör `python verktyg.py bygg --vecka V`. Om det står FEL: rätta i `nya.json`/`omgang.json` (eller i
    `data/bank.json` för äldre frågor) och kör igen tills bygget lyckas. Läs VARNINGAR och åtgärda dem du kan.
 8b. **Ladda upp.** Kör `python verktyg.py ladda-upp --vecka V`. Paketet läses in som utkast i alla tips; rundan öppnar
-   inte förrän granskningsagenten (onsdag kl. 21) och sedan Martin har granskat och godkänt. Står det `FEL` (t.ex. att rundan redan är godkänd): ladda inte upp igen,
+   inte förrän granskningsagenten (onsdag kl. 21) har granskat den – då godkänns den automatiskt. Står det `FEL` (t.ex. att rundan redan är godkänd): ladda inte upp igen,
    skriv felet i sammanfattningen.
 9. **Kommunfiler.** Hittade du bra nya källor: lägg till dem under "Föreslagna källor" i rätt kommunfil, med motivering och datum.
 10. **Sammanfattning.** Skriv `veckor/V/sammanfattning.md` (kort, på svenska):

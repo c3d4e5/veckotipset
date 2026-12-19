@@ -3,7 +3,8 @@
 Sajtens adress och nyckel: miljövariablerna VECKOTIPSET_BAS_URL och VECKOTIPSET_NYCKEL (molnet), annars data/sajt.json.
 
 Kommandon (kör från valfri mapp):
-  python verktyg.py vecka                      Visar veckans id (datum för kommande lördag)
+  python verktyg.py vecka [--granskare]        Nästa vecka att göra (eller granska), äldst först, eller KLAR.
+                                               Agenterna ligger en vecka före rundan som öppnar närmast
   python verktyg.py tips                       Visar sajtens aktiva tips (orter som ska ha en lokal fråga) och kommunfilerna
   python verktyg.py granskning                 Läser in obehandlade granskningar -> uppdaterar bank och logg
                                                (hämtas från sajten om nyckeln finns, annars granskning.xlsx)
@@ -82,9 +83,30 @@ sys.stderr.reconfigure(encoding="utf-8")
 
 
 # ---------------------------------------------------------------- hjälp
+FORSPRANG = 1   # agenterna ligger alltid så många veckor före rundan som öppnar närmast (Martin 2026-12-19)
+
+
 def kommande_lordag(idag: dt.date | None = None) -> dt.date:
+    """Närmaste lördag som inte har öppnat än (rundan öppnar lördag 00.00 – på en lördag är det nästa vecka)."""
     idag = idag or dt.date.today()
-    return idag + dt.timedelta(days=(5 - idag.weekday()) % 7)
+    return idag + dt.timedelta(days=(5 - idag.weekday()) % 7 or 7)
+
+
+def agentveckor() -> list[str]:
+    """Veckorna agenterna arbetar med: närmaste lördag som inte har öppnat och FORSPRANG veckor till."""
+    forsta = kommande_lordag()
+    return [(forsta + dt.timedelta(days=7 * i)).isoformat() for i in range(FORSPRANG + 1)]
+
+
+def lasta_ids(utom: str | None = None) -> set[str]:
+    """Frågor i omgångar som är byggda men inte har öppnat (och därmed inte lästs in som använda). De får inte
+    användas i en annan veckas omgång eller skickas med som reserver."""
+    ids = set()
+    for v in agentveckor():
+        fil = VECKOR / v / "omgang.json"
+        if v != utom and fil.exists():
+            ids |= {qid for _, _, qid in omgangens_lappar(json.loads(fil.read_text(encoding="utf-8")))}
+    return ids
 
 
 def las_bank() -> list[dict]:
@@ -129,8 +151,20 @@ def redo(q: dict) -> bool:
 
 
 # ---------------------------------------------------------------- vecka
-def cmd_vecka(_a) -> None:
-    print(kommande_lordag().isoformat())
+def cmd_vecka(a) -> None:
+    """Nästa vecka att arbeta med, äldst först, eller KLAR. Frågeagenten: veckor utan omgång. Granskaren (--granskare):
+    veckor med omgång men utan granskarrapport. Bara veckor som inte har öppnat, högst FORSPRANG veckor framåt."""
+    for v in agentveckor():
+        mapp = VECKOR / v
+        if a.granskare:
+            if (mapp / "omgang.json").exists() and not (mapp / "granskarrapport.md").exists():
+                print(v)
+                return
+        elif not (mapp / "omgang.json").exists():
+            print(v)
+            return
+    print(f"KLAR (alla veckor till och med {agentveckor()[-1]} är "
+          + ("granskade" if a.granskare else "gjorda") + ")")
 
 
 # ---------------------------------------------------------------- sajten
@@ -760,6 +794,11 @@ def cmd_bygg(a) -> None:
         if not (q.get("intro") or "").strip():
             varn.append(f"{q.get('id')}: saknar intro (1–2 målande meningar före frågan)")
 
+    # Frågor i en annan veckas omgång som inte har öppnat än (agenterna ligger en vecka i förväg)
+    lasta = lasta_ids(a.vecka)
+    upptagna = [qid for _, _, qid in omgangens_lappar(omg) if qid in lasta]
+    if upptagna:
+        fel.append(f"frågorna ingår redan i en annan veckas omgång som inte har öppnat: {upptagna}")
     valda = {}
     for g in GRUPPER:
         ids = list(omg.get(g, []))
@@ -806,7 +845,7 @@ def cmd_bygg(a) -> None:
 
     valda_ids = {i for ids in valda.values() for i in ids} | set(lokala_ids)
     for q in alla.values():
-        if q["id"] in valda_ids:
+        if q["id"] in valda_ids or q["id"] in lasta:
             q["status"] = "Förslag"
         elif q.get("status") not in ("Sparad", PARKERAD):
             q["status"] = "Reserv"
@@ -816,7 +855,7 @@ def cmd_bygg(a) -> None:
     for g in GRUPPER:
         ordning += [alla[i] for i in valda[g]]
         ordning += [alla[i] for i in lokala_ids if alla[i]["grupp"] == g]
-        ordning += sorted((q for q in alla.values() if q["grupp"] == g and q["id"] not in valda_ids),
+        ordning += sorted((q for q in alla.values() if q["grupp"] == g and q["id"] not in valda_ids and q["id"] not in lasta),
                           key=lambda q: (q.get("status") != "Sparad", q.get("kategori", "")))
 
     rubrik = Font(bold=True)
@@ -1019,8 +1058,8 @@ def cmd_visa_omgang(a) -> None:
 
 def cmd_reserver(a) -> None:
     omg = las_omgang(a.vecka)
-    i_omg = {qid for _, _, qid in omgangens_lappar(omg)}
-    sista = (dt.date.fromisoformat(a.vecka) + dt.timedelta(days=5)).isoformat()   # rundan pågår till torsdag
+    i_omg = {qid for _, _, qid in omgangens_lappar(omg)} | lasta_ids(a.vecka)
+    sista =(dt.date.fromisoformat(a.vecka) + dt.timedelta(days=5)).isoformat()   # rundan pågår till torsdag
     lista = [q for q in las_bank() if q["grupp"] == a.grupp and redo(q) and q["id"] not in i_omg
              and (q.get("slinga") or "") == (a.slinga or "")
              and (not a.kategori or q.get("kategori") == a.kategori)
@@ -1219,7 +1258,7 @@ def cmd_quizklar(a) -> None:
 def main() -> None:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     s = p.add_subparsers(dest="cmd", required=True)
-    s.add_parser("vecka").set_defaults(f=cmd_vecka)
+    x = s.add_parser("vecka"); x.add_argument("--granskare", action="store_true"); x.set_defaults(f=cmd_vecka)
     s.add_parser("tips").set_defaults(f=cmd_tips)
     s.add_parser("granskning").set_defaults(f=cmd_granskning)
     x = s.add_parser("status"); x.add_argument("--vecka"); x.set_defaults(f=cmd_status)
