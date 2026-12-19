@@ -223,10 +223,22 @@ one.com:s `mail()` kunde inte skicka: cedconab.se:s e-post sköts av Microsoft 3
 (`include:spf.protection.outlook.com -all`) tillåter bara Microsoft att skicka i domänens namn. Därför går alla mejl
 (inloggningskoder och -länkar, adminkoder, admininbjudningar, veckomejlet, påminnelser) nu via Brevos API.
 
-- Avsändare: `noreply@veckotipset.cedconab.se`. Underdomänen verifieras i Brevo (*Senders, Domains & Dedicated IPs →
-  Domains*) med de DNS-poster Brevo visar, inlagda i one.com:s DNS för cedconab.se. Microsoft 365 påverkas inte.
+- Avsändare: `noreply@veckotipset.cedconab.se`, namn "Veckotipset" (mejl från ett tips visar tipsets namn).
+  Underdomänen är verifierad i Brevo (*Senders, Domains & Dedicated IPs → Domains*, "authenticated", 2026-12-19).
+  DNS-posterna ligger i one.com:s DNS för cedconab.se och påverkar inte Microsoft 365:
+
+  | Typ | Namn (hos one.com) | Värde |
+  | --- | --- | --- |
+  | CNAME | `brevo1._domainkey.veckotipset` | `b1.veckotipset-cedconab-se.dkim.brevo.com` |
+  | CNAME | `brevo2._domainkey.veckotipset` | `b2.veckotipset-cedconab-se.dkim.brevo.com` |
+  | TXT | `_dmarc.veckotipset` | `v=DMARC1; p=none; rua=mailto:rua@dmarc.brevo.com` |
+  | TXT | `veckotipset` | `brevo-code:…` (Brevos verifieringskod) |
+
+  Underdomänen har också en null MX-post (tar inte emot e-post). Den får ligga kvar – mejlen kommer ändå fram till
+  inkorgen (testat mot Gmail). "Branded subdomain" i Brevo behövs inte: mejlen är ren text utan spårningslänkar.
 - `config.php`: `epost_tjanst` = `brevo` (eller `mail` för serverns mail()), `epost_api_nyckel` = nyckeln från
-  *SMTP & API → API Keys*. Nyckeln ligger aldrig i repot.
+  *SMTP & API → API Keys*. Nyckeln är begränsad (*Restricted*) till **Transactional email: All**, allt annat *None*,
+  och slutar gälla efter 90 dagar utan användning. Den ligger aldrig i repot.
 - **Admin → Inställningar → E-post → Skicka testmejl** (bara huvudadmin) skickar ett mejl till din adress och visar
   Brevos felmeddelande om det inte går. Fel loggas i `data/logg/<år-månad>.log` med Brevos felkod.
 - Gratisplanen tillåter 300 mejl per dygn. Mejl som inte kommer iväg loggas men skickas inte om. Före riktig lansering:
