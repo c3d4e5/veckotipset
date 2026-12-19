@@ -217,6 +217,25 @@ Kontrollerat på testdomänen samma dag: testrundorna var borta i alla tips och 
   bockar i alla flaggade svar som inte är granskade och byter till *Bocka ur alla*. Inget sparas förrän man trycker
   *Markera valda som granskade*, som finns både ovanför och under tabellen. Knappen syns bara när det finns rutor.
 
+## Veckoflödet: vem gör vad (2026-12-19)
+
+Agenterna i molnet behöver inte datorn; bara Facebook-agenten gör det. Din publicering på fredagen styr både
+Facebook-inlägget och lördagsmejlet.
+
+| När | Vem | Vad |
+| --- | --- | --- |
+| Varje dag 07.00 | Quizagenten (molnet) | Gör beställda quizfrågor, skickar dem till sajten och sparar i GitHub. Avslutar direkt om inget är beställt. |
+| Onsdag 18.00 | Frågeagenten (molnet) | Hämtar granskningen, gör nästa veckas frågor, laddar upp dem som utkast i alla tips och sparar i GitHub. |
+| Onsdag kväll – fredag | Huvudadmin | Läser sammanfattningen, granskar frågorna och godkänner rundan. |
+| Fram till lördag 00.00 | Lokala admins | Granskar tipsets egna frågor på lapp 13. |
+| Torsdag 23.59 | Sajten | Rundan stänger. |
+| Fredag | Sajten, mejl via Brevo | Rättar om saknade svar och mejlar admins att resultatet väntar på godkännande. |
+| Fredag före 14.00 | Huvudadmin | Granskar flaggade svar och publicerar rätt svar och vinnare. |
+| Fredag 14.00 | Facebook-agenten (datorn, Chrome) | Gör ett utkast om resultatet i Business Suite; du publicerar inlägget. |
+| Lördag 00.00 | Sajten | Den nya rundan öppnar. |
+| Lördag från 07.00 | Sajten, mejl via Brevo | Lördagsmejlet till deltagare som vill ha det, om förra rundan är publicerad. |
+| När som helst | Sajten, mejl via Brevo | Inloggningskoder och -länkar, adminkoder och admininbjudningar (högst 300 mejl per dygn på gratisplanen). |
+
 ## E-post via Brevo (2026-12-19)
 
 one.com:s `mail()` kunde inte skicka: cedconab.se:s e-post sköts av Microsoft 365, och SPF-posten
