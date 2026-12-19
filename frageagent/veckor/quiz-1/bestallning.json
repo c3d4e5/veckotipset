@@ -1,0 +1,20 @@
+{
+  "id": 1,
+  "status": "ny",
+  "antal": 3,
+  "tema": "Fyrar och sjöfart",
+  "grupp": "Vuxen",
+  "lokal": false,
+  "karta": true,
+  "kommentar": "Testbeställning från Claude – lagom svåra",
+  "quiz": "Claude test steg 3",
+  "levererade": 0,
+  "skapad": "2026-12-18 13:57:56",
+  "tips": {
+    "slug": "testtips",
+    "namn": "Testtipset",
+    "ort": "Karlskrona",
+    "kallor": []
+  },
+  "banken": []
+}

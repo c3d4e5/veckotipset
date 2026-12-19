@@ -1,0 +1,872 @@
+<?php
+declare(strict_types=1);
+
+// ================================================================== lappar
+function ny_lappkod(): string
+{
+    $tecken = 'abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // utan förväxlingsbara tecken
+    do {
+        $k = '';
+        for ($i = 0; $i < 7; $i++) {
+            $k .= $tecken[random_int(0, strlen($tecken) - 1)];
+        }
+    } while (varde('SELECT COUNT(*) FROM lappar WHERE kod = ?', [$k]));
+    return $k;
+}
+
+function admin_lappar(): void
+{
+    krav_admin();
+    $s = slinga();
+    if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+        kontrollera_csrf();
+        $id = (int)post('id');
+        $lapp = $id ? rad('SELECT * FROM lappar WHERE id = ? AND slinga_id = ? AND aktiv = 1', [$id, $s['id']]) : null;
+        switch (post('atgard')) {
+            case 'skapa':
+                for ($nr = 1; $nr <= 13; $nr++) {
+                    if (!varde('SELECT COUNT(*) FROM lappar WHERE slinga_id = ? AND nr = ? AND aktiv = 1', [$s['id'], $nr])) {
+                        q('INSERT INTO lappar (slinga_id, nr, kod, skapad) VALUES (?, ?, ?, ?)', [$s['id'], $nr, ny_lappkod(), nu_sql()]);
+                    }
+                }
+                flash('Lapparna är skapade.');
+                break;
+            case 'position':
+                if ($lapp && is_numeric(post('lat')) && is_numeric(post('lon'))) {
+                    q('UPDATE lappar SET lat = ?, lon = ? WHERE id = ?', [(float)post('lat'), (float)post('lon'), $lapp['id']]);
+                    if (!empty($_SERVER['HTTP_X_CSRF'])) {
+                        json_svar(['ok' => true]);
+                    }
+                    flash("Positionen för lapp {$lapp['nr']} är sparad.");
+                }
+                break;
+            case 'radie':
+                if ($lapp) {
+                    q('UPDATE lappar SET radie_m = ? WHERE id = ?', [max(10, min(1000, (int)post('radie'))), $lapp['id']]);
+                    flash("Radien för lapp {$lapp['nr']} är sparad.");
+                }
+                break;
+            case 'byt_kod':
+                if ($lapp) {
+                    q('UPDATE lappar SET aktiv = 0 WHERE id = ?', [$lapp['id']]);
+                    q('INSERT INTO lappar (slinga_id, nr, kod, lat, lon, radie_m, skapad) VALUES (?, ?, ?, ?, ?, ?, ?)',
+                        [$s['id'], $lapp['nr'], ny_lappkod(), $lapp['lat'], $lapp['lon'], $lapp['radie_m'], nu_sql()]);
+                    flash("Lapp {$lapp['nr']} har fått en ny kod. Den gamla slutar fungera – skriv ut och sätt upp den nya.");
+                }
+                break;
+        }
+        till('/admin/lappar');
+    }
+    $lappar = rader('SELECT * FROM lappar WHERE slinga_id = ? AND aktiv = 1 ORDER BY nr', [$s['id']]);
+    admin_start('Lappar', ['karta' => true]);
+    echo '<section class="kort"><h1>Lappar</h1>';
+    if (count($lappar) < 13) {
+        echo '<form method="post">' . csrf_falt() . '<input type="hidden" name="atgard" value="skapa"><button class="knapp">Skapa ' . (13 - count($lappar)) . ' lappar som saknas</button></form>';
+    }
+    echo '<p><a class="knapp sekundar" href="' . url('/admin/lappar/skriv-ut') . '" target="_blank">Skriv ut QR-lappar</a></p>'
+        . '<div class="varning">Lapparnas adress är <strong>' . h(url('/p/')) . '…</strong>. '
+        . 'Tryck inte lapparna på riktigt förrän den slutliga domänen är bestämd – adressen på lappen kan inte ändras i efterhand.</div>'
+        . '<p class="hjalp">Stå vid lappen med telefonen och tryck "Placera här" för att spara lappens position. '
+        . 'Du kan också dra en prick på kartan – positionen sparas när du släpper den. Tryck på 📍 för att se var du själv är.</p>';
+    $pa_kartan = array_values(array_map(fn($l) => ['id' => (int)$l['id'], 'nr' => (int)$l['nr'], 'lat' => (float)$l['lat'], 'lon' => (float)$l['lon'], 'radie' => (int)$l['radie_m']],
+        array_filter($lappar, fn($l) => $l['lat'] !== null)));
+    if ($pa_kartan) {
+        echo '<div id="lappkarta" class="karta stor" data-lappar="' . h(json_encode($pa_kartan)) . '"></div><p class="hjalp" id="lappkarta-status" aria-live="polite"></p>';
+    }
+    echo '<table class="tabell"><tr><th>Lapp</th><th>Adress</th><th>Position</th><th>Radie</th><th></th></tr>';
+    foreach ($lappar as $l) {
+        echo '<tr><td><strong>' . (int)$l['nr'] . '</strong></td><td><code>/p/' . h($l['kod']) . '</code></td><td>'
+            . '<span data-lappos="' . (int)$l['id'] . '">' . ($l['lat'] !== null ? h(sprintf('%.5f, %.5f', $l['lat'], $l['lon'])) : '<em>saknas</em>') . '</span>'
+            . ' <button class="knapp liten" data-placera="' . (int)$l['id'] . '">Placera här</button></td>'
+            . '<td><form method="post" class="inline">' . csrf_falt() . '<input type="hidden" name="atgard" value="radie"><input type="hidden" name="id" value="' . (int)$l['id'] . '">'
+            . '<input name="radie" value="' . (int)$l['radie_m'] . '" size="4" inputmode="numeric"> m <button class="knapp liten">Spara</button></form></td>'
+            . '<td><form method="post" class="inline" onsubmit="return confirm(\'Den gamla QR-koden slutar fungera. Fortsätta?\')">' . csrf_falt()
+            . '<input type="hidden" name="atgard" value="byt_kod"><input type="hidden" name="id" value="' . (int)$l['id'] . '"><button class="knapp liten sekundar">Byt kod</button></form></td></tr>';
+    }
+    echo '</table></section>';
+    sida_slut();
+}
+
+function admin_skriv_ut_lappar(): void
+{
+    krav_admin();
+    $s = slinga();
+    $lappar = rader('SELECT * FROM lappar WHERE slinga_id = ? AND aktiv = 1 ORDER BY nr', [$s['id']]);
+    header('Content-Type: text/html; charset=utf-8');
+    echo '<!DOCTYPE html><html lang="sv"><head><meta charset="utf-8"><title>QR-lappar – ' . h($s['namn']) . '</title>'
+        . '<link rel="stylesheet" href="' . h(url('/assets/app.css?v=' . TILLGANGSVERSION)) . '">' . tema_css($s)
+        . '<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script></head><body class="utskrift">';
+    $lu = logga_url($s);
+    $logga = $lu !== '' ? '<img class="lapplogga" src="' . h($lu) . '" alt="">' : '';
+    foreach ($lappar as $l) {
+        $adress = url('/p/' . $l['kod']);
+        echo '<div class="lapp"><div class="lappnamn">' . $logga . h($s['namn']) . '</div><div class="lappsiffra">' . (int)$l['nr'] . '</div>'
+            . '<div class="qr" data-qr="' . h($adress) . '"></div><div class="lapptext">Skanna med mobilkameran eller appen</div></div>';
+    }
+    echo '<script>document.querySelectorAll("[data-qr]").forEach(function(e){new QRCode(e,{text:e.dataset.qr,width:420,height:420,correctLevel:QRCode.CorrectLevel.M})});</script></body></html>';
+}
+
+// ================================================================== svar
+function admin_svar(): void
+{
+    krav_admin();
+    $s = slinga();
+    $vecka = admin_vecka();
+    if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+        kontrollera_csrf();
+        $ids = array_map('intval', array_keys($_POST['granskad'] ?? []));
+        if ($ids) {
+            q('UPDATE svar SET granskad = 1 WHERE id IN (' . implode(',', $ids) . ')');
+        }
+        flash(count($ids) . ' svar markerade som granskade.');
+        till('/admin/svar?vecka=' . $vecka . (post('flaggade') ? '&flaggade=1' : ''));
+    }
+    $runda = hamta_runda((int)$s['id'], $vecka);
+    $bara_flaggade = !empty($_GET['flaggade']);
+    admin_start('Svar');
+    echo '<section class="kort"><h1>Svar</h1>' . veckoval($vecka, '/admin/svar')
+        . '<p><a href="' . url('/admin/svar?vecka=' . $vecka) . '">Alla</a> · <a href="' . url('/admin/svar?vecka=' . $vecka . '&flaggade=1') . '">Bara flaggade, ej granskade</a></p>';
+    if ($runda) {
+        $svar = rader('SELECT s.*, d.namn, rg.grupp FROM svar s JOIN registreringar rg ON rg.id = s.registrering_id JOIN deltagare d ON d.id = rg.deltagare_id
+                       WHERE rg.runda_id = ? ' . ($bara_flaggade ? "AND s.flaggor <> '' AND s.granskad = 0" : '') . ' ORDER BY s.tid DESC LIMIT 1000', [$runda['id']]);
+        echo '<form method="post">' . csrf_falt() . '<input type="hidden" name="vecka" value="' . h($vecka) . '"><input type="hidden" name="flaggade" value="' . ($bara_flaggade ? 1 : '') . '">'
+            . '<p><button class="knapp">Markera valda som granskade</button></p>'
+            . '<table class="tabell"><tr><th>Tid</th><th>Deltagare</th><th>Lapp</th><th>Svar</th><th>Rätt</th><th>Avst. lapp</th><th>Noggr.</th><th>Flaggor</th>'
+            . '<th>Granskad<br><button type="button" class="knapp liten sekundar" data-bocka-alla hidden>Bocka i alla</button></th></tr>';
+        foreach ($svar as $r) {
+            echo '<tr' . ($r['flaggor'] ? ' class="flaggad"' : '') . '><td>' . h(substr($r['tid'], 5, 11)) . '</td><td>' . h($r['namn']) . ' <small>' . h($r['grupp']) . '</small></td>'
+                . '<td>' . (int)$r['lapp_nr'] . '</td><td>' . h($r['svar']) . '</td><td>' . ($r['ratt'] === null ? '?' : ($r['ratt'] ? '✓' : '–')) . '</td>'
+                . '<td>' . ($r['avstand_lapp_m'] !== null ? (int)$r['avstand_lapp_m'] . ' m' : '') . '</td><td>' . ($r['noggrannhet_m'] !== null ? (int)$r['noggrannhet_m'] . ' m' : '') . '</td>'
+                . '<td>' . h(str_replace(['fel_plats', 'osaker', 'ingen_gps', 'for_snabbt', 'saknad_lapp', 'tid_slut', 'sen_tackning', ','], ['fel plats', 'osäker position', 'ingen GPS', 'för snabbt', 'saknad lapp', 'tiden ute', 'skickat i efterhand', ', '], $r['flaggor'])) . '</td>'
+                . '<td>' . ($r['granskad'] ? '✓' : ($r['flaggor'] ? '<input type="checkbox" name="granskad[' . (int)$r['id'] . ']" value="1">' : '')) . '</td></tr>';
+        }
+        echo '</table><button class="knapp">Markera valda som granskade</button></form>'
+            . '<p class="hjalp">Flaggade svar räknas ändå. Flaggorna är till för att du ska kunna se om någon svarat hemifrån.</p>';
+    }
+    echo '</section>';
+    sida_slut();
+}
+
+function admin_karta(): void
+{
+    krav_admin();
+    $s = slinga();
+    $vecka = admin_vecka();
+    $runda = hamta_runda((int)$s['id'], $vecka);
+    $lappar = rader('SELECT nr, lat, lon, radie_m FROM lappar WHERE slinga_id = ? AND aktiv = 1 AND lat IS NOT NULL', [$s['id']]);
+    $deltagare_id = (int)($_GET['deltagare'] ?? 0);
+    $person = $deltagare_id ? rad('SELECT * FROM deltagare WHERE id = ?', [$deltagare_id]) : null;
+
+    if ($person) {
+        // En deltagares svar i tidsordning, även de utan position (de listas i tabellen)
+        $alla = $runda ? rader('SELECT s.lat, s.lon, s.lapp_nr, s.flaggor, s.tid, s.noggrannhet_m, s.avstand_lapp_m, s.ratt FROM svar s
+                                JOIN registreringar rg ON rg.id = s.registrering_id
+                                WHERE rg.runda_id = ? AND rg.deltagare_id = ? ORDER BY s.tid, s.id', [$runda['id'], $deltagare_id]) : [];
+        $punkter = [];
+        foreach ($alla as $i => $r) {
+            if ($r['lat'] !== null) {
+                $punkter[] = ['lat' => $r['lat'], 'lon' => $r['lon'], 'lapp_nr' => $r['lapp_nr'], 'flaggor' => $r['flaggor'],
+                    'ordning' => $i + 1, 'namn' => substr($r['tid'], 11, 5) . ', ±' . (int)$r['noggrannhet_m'] . ' m'];
+            }
+        }
+        admin_start('Position – ' . $person['namn'], ['karta' => true]);
+        echo '<section class="kort"><h1>Veckans positioner: ' . h($person['namn']) . '</h1>' . veckoval($vecka, '/admin/karta', '&deltagare=' . $deltagare_id)
+            . '<p><a href="' . url('/admin/deltagare?vecka=' . $vecka) . '">← Tillbaka till deltagarna</a> · '
+            . '<a href="' . url('/admin/karta?vecka=' . $vecka) . '">Alla deltagare på kartan</a></p>';
+        if (!$alla) {
+            echo '<p>' . ($person['ar_barn'] ? 'Barn delar ingen position.' : 'Inga svar den här veckan.') . '</p></section>';
+            sida_slut();
+            return;
+        }
+        echo '<div id="adminkarta" class="karta stor" data-linje="1" data-lappar="' . h(json_encode($lappar)) . '" data-punkter="'
+            . h(json_encode($punkter, JSON_UNESCAPED_UNICODE)) . '"></div>'
+            . '<p class="hjalp">Siffran i pricken är svarets ordning. Den streckade linjen visar vägen mellan svaren. Grön = utan flagga, röd = flaggad. Blå cirklar = lappar med radie.</p>'
+            . '<table class="tabell"><tr><th>#</th><th>Tid</th><th>Lapp</th><th>Rätt</th><th>Avst. lapp</th><th>Noggr.</th><th>Flaggor</th></tr>';
+        foreach ($alla as $i => $r) {
+            echo '<tr' . ($r['flaggor'] ? ' class="flaggad"' : '') . '><td>' . ($i + 1) . '</td><td>' . h(substr($r['tid'], 5, 11)) . '</td><td>' . (int)$r['lapp_nr'] . '</td>'
+                . '<td>' . ($r['ratt'] === null ? '?' : ($r['ratt'] ? '✓' : '–')) . '</td>'
+                . '<td>' . ($r['avstand_lapp_m'] !== null ? (int)$r['avstand_lapp_m'] . ' m' : '') . '</td>'
+                . '<td>' . ($r['noggrannhet_m'] !== null ? (int)$r['noggrannhet_m'] . ' m' : ($r['lat'] === null ? 'ingen position' : '')) . '</td>'
+                . '<td>' . h(str_replace(['fel_plats', 'osaker', 'ingen_gps', 'for_snabbt', 'saknad_lapp', 'tid_slut', 'sen_tackning', ','], ['fel plats', 'osäker position', 'ingen GPS', 'för snabbt', 'saknad lapp', 'tiden ute', 'skickat i efterhand', ', '], $r['flaggor'])) . '</td></tr>';
+        }
+        echo '</table></section>';
+        sida_slut();
+        return;
+    }
+
+    $punkter = $runda ? rader('SELECT s.lat, s.lon, s.lapp_nr, s.flaggor, d.namn FROM svar s JOIN registreringar rg ON rg.id = s.registrering_id
+                               JOIN deltagare d ON d.id = rg.deltagare_id WHERE rg.runda_id = ? AND s.lat IS NOT NULL', [$runda['id']]) : [];
+    admin_start('Karta', ['karta' => true]);
+    echo '<section class="kort"><h1>Karta</h1>' . veckoval($vecka, '/admin/karta')
+        . '<div id="adminkarta" class="karta stor" data-lappar="' . h(json_encode($lappar)) . '" data-punkter="' . h(json_encode($punkter, JSON_UNESCAPED_UNICODE)) . '"></div>'
+        . '<p class="hjalp">Blå cirklar = lappar med radie. Gröna punkter = svar utan flagga, röda = flaggade. Se en enskild deltagare via Deltagare → Visa veckans pos.</p></section>';
+    sida_slut();
+}
+
+// ================================================================== resultat
+function admin_resultat(): void
+{
+    krav_admin();
+    $s = slinga();
+    $vecka = admin_vecka();
+    if ((int)nu()->format('N') === 5 && empty($_GET['vecka'])) {
+        $vecka = rundans_lordag(); // på fredagen gäller rundan som just stängt
+    }
+    $runda = hamta_runda((int)$s['id'], $vecka);
+    if ($_SERVER['REQUEST_METHOD'] === 'POST' && $runda) {
+        kontrollera_csrf();
+        if (post('atgard') === 'priser') {
+            q('UPDATE rundor SET priser = ? WHERE id = ?', [post('priser'), $runda['id']]);
+            flash('Priserna är sparade.');
+        } elseif (post('atgard') === 'publicera') {
+            if (runda_oppen($runda['vecka'])) {
+                flash('Rundan är fortfarande öppen – resultatet kan publiceras från fredag.');
+            } else {
+                ratta_om_saknade((int)$runda['id']);
+                q("UPDATE rundor SET status = 'publicerad', publicerad_tid = ? WHERE id = ?", [nu_sql(), $runda['id']]);
+                flash('Resultatet är publicerat.');
+            }
+        } elseif (post('atgard') === 'avpublicera') {
+            q("UPDATE rundor SET status = 'klar', publicerad_tid = NULL WHERE id = ?", [$runda['id']]);
+            flash('Resultatet är inte längre publicerat.');
+        }
+        till('/admin/resultat?vecka=' . $vecka);
+    }
+    admin_start('Resultat');
+    echo '<section class="kort"><h1>Resultat</h1>' . veckoval($vecka, '/admin/resultat');
+    if (!$runda || $runda['status'] === 'utkast') {
+        echo '<p>Ingen godkänd runda den här veckan.</p></section>';
+        sida_slut();
+        return;
+    }
+    $ej_rattade = (int)varde('SELECT COUNT(*) FROM svar s JOIN fragor f ON f.id = s.fraga_id WHERE f.runda_id = ? AND s.ratt IS NULL', [$runda['id']]);
+    $flaggade = (int)varde("SELECT COUNT(*) FROM svar s JOIN registreringar r ON r.id = s.registrering_id WHERE r.runda_id = ? AND s.flaggor <> '' AND s.granskad = 0", [$runda['id']]);
+    echo '<p>Status: <strong>' . h($runda['status']) . '</strong>' . ($runda['publicerad_tid'] ? ' (' . h($runda['publicerad_tid']) . ')' : '') . '</p>';
+    if ($flaggade) {
+        echo '<p class="varning">' . $flaggade . ' flaggade svar är inte granskade. <a href="' . url('/admin/svar?vecka=' . $vecka . '&flaggade=1') . '">Granska</a></p>';
+    }
+    if ($ej_rattade) {
+        echo '<p class="varning">' . $ej_rattade . ' geografisvar kunde inte rättas automatiskt än (landsuppslaget svarade inte). De rättas om när du publicerar.</p>';
+    }
+    echo '<form method="post" class="formular">' . csrf_falt() . '<input type="hidden" name="vecka" value="' . h($vecka) . '"><input type="hidden" name="atgard" value="priser">'
+        . '<label class="falt"><span>Veckans priser (visas med resultatet)</span><textarea name="priser" rows="3">' . h($runda['priser'] ?? '') . '</textarea></label>'
+        . '<button class="knapp">Spara priser</button></form>';
+    foreach (['Vuxen', 'Barn'] as $g) {
+        $lista = veckoresultat($runda, $g);
+        echo '<h2>' . $g . ' – ' . count($lista) . ' deltagare</h2><table class="tabell"><tr><th>#</th><th>Namn</th><th>Poäng</th>'
+            . '<th title="Avgör vid lika poäng – lägst lott vinner">Lott</th><th>Klar</th></tr>';
+        foreach (array_slice($lista, 0, 30) as $r) {
+            echo '<tr><td>' . $r['placering'] . '</td><td>' . h($r['namn']) . '</td><td>' . $r['poang'] . '</td><td>'
+                . (int)$r['lott']
+                . '</td><td>' . h(substr((string)$r['klar_tid'], 5, 11)) . '</td></tr>';
+        }
+        echo '</table>';
+    }
+    if ($runda['status'] === 'klar') {
+        echo '<form method="post" class="knapprad" onsubmit="return confirm(\'Publicera resultat, rätt svar och topplistor?\')">' . csrf_falt()
+            . '<input type="hidden" name="vecka" value="' . h($vecka) . '"><input type="hidden" name="atgard" value="publicera"><button class="knapp stor">Godkänn och publicera</button></form>';
+    } else {
+        echo '<p><a href="' . url('/resultat/' . $vecka) . '" target="_blank">Visa publicerat resultat</a></p><form method="post">' . csrf_falt()
+            . '<input type="hidden" name="vecka" value="' . h($vecka) . '"><input type="hidden" name="atgard" value="avpublicera"><button class="knapp sekundar liten">Avpublicera</button></form>';
+    }
+    echo '</section>';
+    sida_slut();
+}
+
+// ================================================================== deltagare, betalningar, bilder, förslag
+function admin_deltagare(): void
+{
+    $a = krav_admin();
+    $lokal = $a['slinga_id'] !== null; // lokal admin: bara deltagare som gått det här tipset, och ingen radering
+    if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+        kontrollera_csrf();
+        if (!$lokal && post('atgard') === 'radera' && ($id = (int)post('id'))) {
+            radera_deltagare($id);
+            flash('Deltagaren är raderad.');
+        }
+        till('/admin/deltagare');
+    }
+    $sok = trim((string)($_GET['sok'] ?? ''));
+    $vecka = admin_vecka();
+    $runda = hamta_runda((int)slinga()['id'], $vecka);
+    $sid = (int)slinga()['id'];
+    $lista = rader('SELECT d.*, (SELECT COUNT(*) FROM registreringar r JOIN rundor ru ON ru.id = r.runda_id WHERE r.deltagare_id = d.id AND ru.slinga_id = ?) AS rundor
+                    FROM deltagare d
+                    WHERE (? = \'\' OR d.namn LIKE ? OR d.epost LIKE ? OR d.telefon LIKE ?)
+                      AND (? = 0 OR EXISTS (SELECT 1 FROM registreringar r JOIN rundor ru ON ru.id = r.runda_id WHERE r.deltagare_id = d.id AND ru.slinga_id = ?))
+                    ORDER BY d.senast_aktiv DESC LIMIT 200',
+        [$sid, $sok, "%$sok%", "%$sok%", '%' . normalisera_telefon($sok) . '%', $lokal ? 1 : 0, $sid]);
+
+    // Veckans svar och flaggor per deltagare
+    $vecko = [];
+    if ($runda) {
+        foreach (rader('SELECT rg.deltagare_id, s.flaggor FROM svar s JOIN registreringar rg ON rg.id = s.registrering_id WHERE rg.runda_id = ?', [$runda['id']]) as $r) {
+            $v = &$vecko[$r['deltagare_id']];
+            $v['svar'] = ($v['svar'] ?? 0) + 1;
+            foreach (array_filter(explode(',', $r['flaggor'])) as $flagga) {
+                $v['flaggor'][$flagga] = ($v['flaggor'][$flagga] ?? 0) + 1;
+            }
+            unset($v);
+        }
+    }
+    $namn = ['fel_plats' => 'fel plats', 'osaker' => 'osäker position', 'ingen_gps' => 'ingen GPS', 'for_snabbt' => 'för snabbt', 'saknad_lapp' => 'saknad lapp', 'tid_slut' => 'tiden ute', 'sen_tackning' => 'skickat i efterhand'];
+
+    admin_start('Deltagare');
+    echo '<section class="kort"><h1>Deltagare</h1>' . veckoval($vecka, '/admin/deltagare')
+        . '<form class="formular rad"><input type="hidden" name="vecka" value="' . h($vecka) . '"><input name="sok" value="' . h($sok) . '" placeholder="Namn, e-post eller telefon"><button class="knapp">Sök</button></form>'
+        . '<table class="tabell"><tr><th>Namn</th><th>Telefon</th><th>E-post</th><th>Grupp</th><th>Veckans svar</th><th>Flaggor</th><th>Rundor</th><th>Senast</th><th></th><th></th></tr>';
+    foreach ($lista as $d) {
+        $v = $vecko[$d['id']] ?? null;
+        $antal_flaggor = $v ? array_sum($v['flaggor'] ?? []) : 0;
+        $detalj = $v && !empty($v['flaggor'])
+            ? implode(', ', array_map(fn($k, $n) => $n . ' × ' . ($namn[$k] ?? $k), array_keys($v['flaggor']), $v['flaggor'])) : '';
+        $pos = $v && !$d['ar_barn']
+            ? '<a class="knapp liten sekundar" href="' . url('/admin/karta?vecka=' . $vecka . '&deltagare=' . (int)$d['id']) . '">Visa veckans pos</a>'
+            : ($d['ar_barn'] ? '<small class="hjalp">Barn – ingen position</small>' : '');
+        echo '<tr><td>' . h($d['namn']) . '</td><td>' . h(visa_telefon($d['telefon'])) . '</td><td>' . h($d['epost']) . ($d['epost_utskick'] ? ' ✉' : '') . '</td>'
+            . '<td>' . ($d['ar_barn'] ? 'Barn' : 'Vuxen') . '</td><td>' . ($v ? (int)$v['svar'] : '–') . '</td>'
+            . '<td' . ($antal_flaggor ? ' class="flaggantal" title="' . h($detalj) . '"' : '') . '>' . ($v ? $antal_flaggor : '–')
+            . ($detalj ? '<br><small>' . h($detalj) . '</small>' : '') . '</td>'
+            . '<td>' . (int)$d['rundor'] . '</td><td>' . h(substr($d['senast_aktiv'], 0, 10)) . '</td><td>' . $pos . '</td>'
+            . '<td>' . ($lokal ? '' : '<form method="post" class="inline" onsubmit="return confirm(\'Radera ' . h(addslashes($d['namn'])) . ' med alla svar och resultat i alla tips? Det går inte att ångra.\')">'
+            . csrf_falt() . '<input type="hidden" name="atgard" value="radera"><input type="hidden" name="id" value="' . (int)$d['id'] . '"><button class="knapp liten fara">Radera</button></form>') . '</td></tr>';
+    }
+    echo '</table><p class="hjalp">Veckans svar och flaggor gäller den valda veckan. Rundor = antal rundor i det här tipset. ✉ = vill ha lördagsmejl. Betalningar sparas i 7 år även om deltagaren raderas.'
+        . ($lokal ? ' Vill någon bli raderad helt? Kontakta huvudadmin – kontot gäller i alla tips.' : '') . '</p></section>';
+    sida_slut();
+}
+
+function admin_betalningar(): void
+{
+    krav_admin();
+    $s = slinga();
+    $vecka = admin_vecka();
+    $runda = hamta_runda((int)$s['id'], $vecka);
+    admin_start('Betalningar');
+    echo '<section class="kort"><h1>Betalningar</h1>' . veckoval($vecka, '/admin/betalningar');
+    if (!betalning_aktiv($s)) {
+        echo '<div class="varning">Testläge: Swish är inte påslaget för ' . h($s['namn']) . '. Vuxna släpps in utan betalning och får status "test". '
+            . 'Swish ställs in under <a href="' . h(url('/admin/installningar')) . '#swish">Inställningar</a>.</div>';
+    }
+    if ($runda) {
+        $st = rader('SELECT betalstatus, COUNT(*) n FROM registreringar WHERE runda_id = ? GROUP BY betalstatus', [$runda['id']]);
+        echo '<table class="tabell"><tr><th>Status</th><th>Antal</th></tr>';
+        foreach ($st as $r) {
+            echo '<tr><td>' . h($r['betalstatus']) . '</td><td>' . (int)$r['n'] . '</td></tr>';
+        }
+        echo '</table>';
+        $b = rader('SELECT b.*, d.namn FROM betalningar b LEFT JOIN registreringar rg ON rg.id = b.registrering_id LEFT JOIN deltagare d ON d.id = rg.deltagare_id
+                    WHERE b.runda_id = ? ORDER BY b.skapad DESC', [$runda['id']]);
+        if ($b) {
+            echo '<h2>Swish</h2><table class="tabell"><tr><th>Tid</th><th>Namn</th><th>Referens</th><th>Belopp</th><th>Status</th></tr>';
+            foreach ($b as $r) {
+                echo '<tr><td>' . h($r['skapad']) . '</td><td>' . h($r['namn'] ?? '(raderad)') . '</td><td>' . h($r['referens']) . '</td><td>' . (int)$r['belopp'] . ' kr</td><td>' . h($r['status']) . '</td></tr>';
+            }
+            echo '</table>';
+        }
+    }
+    echo '<p class="hjalp">Återbetalning via Swish Handel byggs när Swish kopplas in.</p></section>';
+    sida_slut();
+}
+
+function admin_bilder(): void
+{
+    krav_admin();
+    $s = slinga();
+    $vecka = admin_vecka();
+    $runda = hamta_runda((int)$s['id'], $vecka);
+    if ($runda && isset($_GET['fil'])) {
+        $b = rad('SELECT b.* FROM bilder b JOIN registreringar rg ON rg.id = b.registrering_id WHERE rg.runda_id = ? AND b.fil = ?', [$runda['id'], (string)$_GET['fil']]);
+        $sokvag = $b ? __DIR__ . '/../data/bilder/' . $runda['id'] . '/' . $b['fil'] : '';
+        if (!$b || !is_file($sokvag)) {
+            felsida(404, 'Hittades inte', '');
+        }
+        header('Content-Type: ' . (mime_content_type($sokvag) ?: 'image/jpeg'));
+        header('Cache-Control: private, max-age=3600');
+        readfile($sokvag);
+        exit;
+    }
+    if ($runda && isset($_GET['zip'])) {
+        $tmp = tempnam(sys_get_temp_dir(), 'vtb');
+        $zip = new ZipArchive();
+        $zip->open($tmp, ZipArchive::OVERWRITE);
+        foreach (rader('SELECT b.fil FROM bilder b JOIN registreringar rg ON rg.id = b.registrering_id WHERE rg.runda_id = ?', [$runda['id']]) as $b) {
+            $zip->addFile(__DIR__ . '/../data/bilder/' . $runda['id'] . '/' . $b['fil'], $b['fil']);
+        }
+        $zip->close();
+        header('Content-Type: application/zip');
+        header('Content-Disposition: attachment; filename="bilder-' . $vecka . '.zip"');
+        readfile($tmp);
+        @unlink($tmp);
+        exit;
+    }
+    admin_start('Bilder');
+    echo '<section class="kort"><h1>Bilder</h1>' . veckoval($vecka, '/admin/bilder');
+    $bilder = $runda ? rader('SELECT b.*, d.namn FROM bilder b JOIN registreringar rg ON rg.id = b.registrering_id JOIN deltagare d ON d.id = rg.deltagare_id WHERE rg.runda_id = ?', [$runda['id']]) : [];
+    if ($bilder) {
+        echo '<p><a class="knapp" href="' . url('/admin/bilder?vecka=' . $vecka . '&zip=1') . '">Ladda ner alla som zip</a></p><div class="bildrutnat">';
+        foreach ($bilder as $b) {
+            $src = url('/admin/bilder?vecka=' . $vecka . '&fil=' . rawurlencode($b['fil']));
+            echo '<figure><a href="' . h($src) . '" target="_blank"><img src="' . h($src) . '" loading="lazy" alt=""></a><figcaption>' . h($b['namn']) . '</figcaption></figure>';
+        }
+        echo '</div><p class="hjalp">Alla bilder här har publiceringssamtycke.</p>';
+    } else {
+        echo '<p>Inga bilder den här veckan.</p>';
+    }
+    echo '</section>';
+    sida_slut();
+}
+
+function admin_forslag(): void
+{
+    krav_admin();
+    $s = slinga();
+    if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+        kontrollera_csrf();
+        $id = (int)post('id');
+        switch (post('atgard')) {
+            case 'ny':
+                $lank = post('lank');
+                if ($lank !== '' && !preg_match('~^https?://~', $lank)) {
+                    $lank = 'https://' . $lank;
+                }
+                if (post('namn') !== '') {
+                    q('INSERT INTO handlare (slinga_id, namn, ort, lank, synlig, skapad) VALUES (?, ?, ?, ?, 1, ?)',
+                        [$s['id'], mb_substr(post('namn'), 0, 150), mb_substr(post('ort'), 0, 100), mb_substr($lank, 0, 255), nu_sql()]);
+                }
+                break;
+            case 'synlig':
+                q('UPDATE handlare SET synlig = 1 - synlig WHERE id = ? AND slinga_id = ?', [$id, $s['id']]);
+                break;
+            case 'ta_bort':
+                q('DELETE FROM handlare WHERE id = ? AND slinga_id = ?', [$id, $s['id']]);
+                break;
+        }
+        till('/admin/forslag');
+    }
+    admin_start('Handlare');
+    echo '<section class="kort"><h1>Handlare i ' . h($s['namn']) . '</h1>'
+        . '<p class="hjalp">Där priserna köps. Synliga handlare visas på resultatsidan under "Priserna köps hos".</p>';
+    $lista = rader('SELECT * FROM handlare WHERE slinga_id = ? ORDER BY namn', [$s['id']]);
+    if ($lista) {
+        echo '<table class="tabell"><tr><th>Handlare</th><th>Ort</th><th>Länk</th><th>Visas</th><th></th></tr>';
+        foreach ($lista as $x) {
+            $form = fn($atgard, $text, $klass) => '<form method="post" class="inline">' . csrf_falt() . '<input type="hidden" name="atgard" value="' . $atgard . '">'
+                . '<input type="hidden" name="id" value="' . (int)$x['id'] . '"><button class="knapp liten ' . $klass . '">' . $text . '</button></form>';
+            echo '<tr><td>' . h($x['namn']) . '</td><td>' . h($x['ort']) . '</td><td>' . ($x['lank'] ? '<a href="' . h($x['lank']) . '" target="_blank" rel="noopener">' . h(preg_replace('~^https?://(www\.)?~', '', $x['lank'])) . '</a>' : '') . '</td>'
+                . '<td>' . $form('synlig', $x['synlig'] ? 'Ja – dölj' : 'Nej – visa', 'sekundar') . '</td><td>' . $form('ta_bort', 'Ta bort', 'fara') . '</td></tr>';
+        }
+        echo '</table>';
+    } else {
+        echo '<p>Inga handlare inlagda än.</p>';
+    }
+    echo '<form method="post" class="formular rad">' . csrf_falt() . '<input type="hidden" name="atgard" value="ny">'
+        . '<input name="namn" placeholder="Butik eller handlare" required><input name="ort" placeholder="Ort"><input name="lank" placeholder="Webbsida (frivilligt)">'
+        . '<button class="knapp">Lägg till</button></form></section>';
+    echo '<section class="kort"><h2>Deltagarnas tips om lokala handlare</h2><p class="hjalp">Var deltagarna i ' . h($s['namn']) . ' vill att priserna köps.</p>'
+        . '<table class="tabell"><tr><th>Datum</th><th>Handlare</th><th>Ort</th><th>Varför</th></tr>';
+    foreach (rader("SELECT * FROM forslag WHERE typ = 'handlare' AND slinga_id = ? ORDER BY skapad DESC LIMIT 300", [$s['id']]) as $f) {
+        $t = json_decode($f['text'], true) ?: [];
+        echo '<tr><td>' . h(substr($f['skapad'], 0, 10)) . '</td><td>' . h($t['handlare'] ?? '') . '</td><td>' . h($t['ort'] ?? '') . '</td><td>' . h($t['motivering'] ?? '') . '</td></tr>';
+    }
+    echo '</table></section><section class="kort"><h2>Förslag på mottagare av överskottet</h2><table class="tabell"><tr><th>Datum</th><th>Mottagare</th><th>Ort</th><th>Motivering</th></tr>';
+    foreach (rader("SELECT * FROM forslag WHERE typ = 'mottagare' AND slinga_id = ? ORDER BY skapad DESC LIMIT 300", [$s['id']]) as $f) {
+        $t = json_decode($f['text'], true) ?: [];
+        echo '<tr><td>' . h(substr($f['skapad'], 0, 10)) . '</td><td>' . h($t['mottagare'] ?? '') . '</td><td>' . h($t['ort'] ?? '') . '</td><td>' . h($t['motivering'] ?? '') . '</td></tr>';
+    }
+    echo '</table><h2>Förbättringsförslag</h2><table class="tabell"><tr><th>Datum</th><th>Förslag</th></tr>';
+    foreach (rader("SELECT * FROM forslag WHERE typ = 'forbattring' AND (slinga_id = ? OR slinga_id IS NULL) ORDER BY skapad DESC LIMIT 300", [$s['id']]) as $f) {
+        echo '<tr><td>' . h(substr($f['skapad'], 0, 10)) . '</td><td>' . nl2br(h($f['text'])) . '</td></tr>';
+    }
+    echo '</table></section>';
+    sida_slut();
+}
+
+function admin_andamal(): void
+{
+    krav_admin();
+    $s = slinga();
+    if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+        kontrollera_csrf();
+        if (post('atgard') === 'ny' && post('mottagare') !== '' && (int)post('belopp') > 0) {
+            q('INSERT INTO overlamningar (slinga_id, mottagare, belopp, datum, publicerad) VALUES (?, ?, ?, ?, 0)',
+                [$s['id'], post('mottagare'), (int)post('belopp'), post('datum') ?: nu()->format('Y-m-d')]);
+        } elseif (post('atgard') === 'publicera') {
+            q('UPDATE overlamningar SET publicerad = 1 - publicerad WHERE id = ?', [(int)post('id')]);
+        }
+        till('/admin/andamal');
+    }
+    $senast = varde('SELECT MAX(datum) FROM overlamningar WHERE slinga_id = ?', [$s['id']]) ?? '1970-01-01';
+    $per_vecka = rader("SELECT r.vecka, COUNT(*) n, SUM(b.belopp) kr FROM betalningar b JOIN rundor r ON r.id = b.runda_id
+                        WHERE r.slinga_id = ? AND b.status = 'PAID' GROUP BY r.vecka ORDER BY r.vecka DESC LIMIT 20", [$s['id']]);
+    $sedan = (int)varde("SELECT COALESCE(SUM(b.belopp), 0) FROM betalningar b JOIN rundor r ON r.id = b.runda_id WHERE r.slinga_id = ? AND b.status = 'PAID' AND b.skapad > ?", [$s['id'], $senast])
+        + (int)varde("SELECT COALESCE(SUM(belopp), 0) FROM betalningar WHERE quiz_id IS NOT NULL AND slinga_id = ? AND status = 'PAID' AND skapad > ?", [$s['id'], $senast]);
+    // Quizens intäkter räknas också som insamlade (sparas även om quizet har tagits bort)
+    $per_quiz = rader("SELECT COALESCE(q.namn, 'Borttaget quiz') namn, MIN(b.skapad) forst, COUNT(*) n, SUM(b.belopp) kr FROM betalningar b LEFT JOIN quiz q ON q.id = b.quiz_id
+                       WHERE b.quiz_id IS NOT NULL AND b.slinga_id = ? AND b.status = 'PAID' GROUP BY b.quiz_id, q.namn ORDER BY forst DESC LIMIT 20", [$s['id']]);
+    admin_start('Ändamål');
+    echo '<section class="kort"><h1>Ändamål</h1><p>Insamlat sedan senaste överlämnandet: <strong>' . $sedan . ' kr</strong> (bruttointäkter via Swish).</p>'
+        . '<div class="varning">Insamlat belopp publiceras aldrig automatiskt. Bara överlämnanden du markerar som publicerade visas på resultatsidan.</div>'
+        . '<h2>Per vecka</h2><table class="tabell"><tr><th>Vecka</th><th>Betalningar</th><th>Belopp</th></tr>';
+    foreach ($per_vecka as $r) {
+        echo '<tr><td>' . h($r['vecka']) . '</td><td>' . (int)$r['n'] . '</td><td>' . (int)$r['kr'] . ' kr</td></tr>';
+    }
+    echo '</table>';
+    if ($per_quiz) {
+        echo '<h2>Quiz</h2><table class="tabell"><tr><th>Quiz</th><th>Betalningar</th><th>Belopp</th></tr>';
+        foreach ($per_quiz as $r) {
+            echo '<tr><td>' . h($r['namn']) . ' <small>(' . h(substr($r['forst'], 0, 10)) . ')</small></td><td>' . (int)$r['n'] . '</td><td>' . (int)$r['kr'] . ' kr</td></tr>';
+        }
+        echo '</table>';
+    }
+    echo '<h2>Överlämnanden</h2><table class="tabell"><tr><th>Datum</th><th>Mottagare</th><th>Belopp</th><th>Publicerad</th></tr>';
+    foreach (rader('SELECT * FROM overlamningar WHERE slinga_id = ? ORDER BY datum DESC', [$s['id']]) as $o) {
+        echo '<tr><td>' . h($o['datum']) . '</td><td>' . h($o['mottagare']) . '</td><td>' . (int)$o['belopp'] . ' kr</td><td><form method="post" class="inline">' . csrf_falt()
+            . '<input type="hidden" name="atgard" value="publicera"><input type="hidden" name="id" value="' . (int)$o['id'] . '"><button class="knapp liten ' . ($o['publicerad'] ? '' : 'sekundar') . '">'
+            . ($o['publicerad'] ? 'Ja – dölj' : 'Nej – publicera') . '</button></form></td></tr>';
+    }
+    echo '</table><form method="post" class="formular rad">' . csrf_falt() . '<input type="hidden" name="atgard" value="ny">'
+        . '<label class="falt"><span>Mottagare</span><input name="mottagare" required></label><label class="falt"><span>Belopp (kr)</span><input name="belopp" inputmode="numeric" required></label>'
+        . '<label class="falt"><span>Datum</span><input type="date" name="datum"></label><button class="knapp">Registrera överlämnande</button></form>'
+        . '<p><a href="' . url('/admin/forslag') . '">Se deltagarnas förslag på mottagare</a></p></section>';
+    sida_slut();
+}
+
+// ================================================================== inställningar
+function admin_installningar(): void
+{
+    $a = krav_admin();
+    $s = slinga();
+    $huvud = $a['slinga_id'] === null; // lokal admin sköter bara sitt tips: inte villkor, värdnamn eller frågeagenten
+    if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+        kontrollera_csrf();
+        switch (post('atgard')) {
+            case 'slinga':
+                $lat = post('lat') === '' ? null : (float)str_replace(',', '.', post('lat'));
+                $lng = post('lng') === '' ? null : (float)str_replace(',', '.', post('lng'));
+                $pres = trim(str_replace("\r\n", "\n", post('presentation')));
+                q('UPDATE slingor SET namn = ?, ort = ?, pris_vuxen = ?, lat = ?, lng = ?, presentation = ?, arrangor = ?, langd = ? WHERE id = ?',
+                    [post('namn') ?: $s['namn'], post('ort'), max(0, (int)post('pris')), $lat, $lng,
+                        ($pres === '' || $pres === standard_presentation()) ? null : mb_substr($pres, 0, 1500), mb_substr(post('arrangor'), 0, 150),
+                        mb_substr(trim(post('langd')), 0, 30), $s['id']]);
+                foreach (['facebook', 'instagram'] as $k) {
+                    // Bara https-adresser, tomt fält döljer länken
+                    $adress = trim(post($k));
+                    if ($adress !== '' && !preg_match('~^https://[^\s"<>]+$~', $adress)) {
+                        flash('Adressen till ' . ucfirst($k) . ' måste börja med https://');
+                        till('/admin/installningar');
+                    }
+                    satt_installning($k . '_' . $s['id'], $adress);
+                }
+                break;
+            case 'swish':
+                $nummer = preg_replace('/\D/', '', post('swish_nummer'));
+                if ($nummer !== '' && !preg_match('/^123\d{7}$/', $nummer)) {
+                    flash('Ett Swish Handel-nummer har 10 siffror och börjar med 123.');
+                    till('/admin/installningar#swish');
+                }
+                q('UPDATE slingor SET swish_nummer = ? WHERE id = ?', [$nummer, $s['id']]);
+                $fel = null;
+                if (!empty($_FILES['p12']['name']) || !empty($_FILES['cert']['name']) || !empty($_FILES['nyckel']['name'])) {
+                    $fel = swish_spara_cert($s, $_FILES, (string)($_POST['cert_losen'] ?? ''));
+                }
+                flash($fel ?? 'Swish-uppgifterna är sparade.');
+                till('/admin/installningar#swish');
+            case 'swish_prova':
+                flash(swish_cert_info($s) ? swish_prova($s) : 'Inget certifikat uppladdat.');
+                till('/admin/installningar#swish');
+            case 'swish_ta_bort':
+                swish_ta_bort_cert($s);
+                q("UPDATE slingor SET betalning = 'test' WHERE id = ?", [$s['id']]);
+                flash('Certifikatet är borttaget och tipset är i testläge.');
+                till('/admin/installningar#swish');
+            case 'betalning':
+                // Bara huvudadmin slår på betalningen, efter en provbetalning
+                if ($huvud) {
+                    $pa = post('lage') === 'swish';
+                    if ($pa && ($s['swish_nummer'] === '' || !swish_cert_info($s))) {
+                        flash('Swish-nummer och certifikat behövs innan betalningen kan slås på.');
+                    } else {
+                        q('UPDATE slingor SET betalning = ? WHERE id = ?', [$pa ? 'swish' : 'test', $s['id']]);
+                        flash($pa ? 'Swish-betalningen är påslagen för ' . $s['namn'] . '.' : $s['namn'] . ' är i testläge (gratis).');
+                    }
+                }
+                till('/admin/installningar#swish');
+            case 'kalla':
+                $adress = post('adress');
+                if ($adress !== '' && !preg_match('~^https?://~', $adress)) {
+                    $adress = 'https://' . $adress;
+                }
+                if (!isset(KALLSORTER[post('sort')]) || post('namn') === '' || ($adress === '' && post('sort') !== 'undvik')
+                    || ($adress !== '' && !filter_var($adress, FILTER_VALIDATE_URL))) {
+                    flash('Fyll i sort, namn och en giltig webbadress (adressen får bara saknas under Undvik).');
+                } else {
+                    q('INSERT INTO tips_kallor (slinga_id, sort, namn, adress, kommentar, skapad) VALUES (?, ?, ?, ?, ?, ?)',
+                        [$s['id'], post('sort'), mb_substr(post('namn'), 0, 150), mb_substr($adress, 0, 255), mb_substr(post('kommentar'), 0, 500), nu_sql()]);
+                    flash('Källan är sparad. Frågeagenten använder den från nästa onsdag.');
+                }
+                till('/admin/installningar#kallor');
+            case 'ta_bort_kalla':
+                q('DELETE FROM tips_kallor WHERE id = ? AND slinga_id = ?', [(int)post('id'), $s['id']]);
+                flash('Källan är borttagen.');
+                till('/admin/installningar#kallor');
+            case 'texter':
+                if ($huvud) {
+                    satt_installning('text_villkor', post('text_villkor'));
+                }
+                break;
+            case 'vard':
+                $v = strtolower(trim(post('vard')));
+                if ($huvud && preg_match('/^[a-z0-9.-]+$/', $v)) {
+                    q('REPLACE INTO slinga_vardar (vard, slinga_id) VALUES (?, ?)', [$v, $s['id']]);
+                }
+                break;
+            case 'utseende':
+                $fel = null;
+                if (!empty($_FILES['logga']['name'])) {
+                    $fel = spara_logga($s, $_FILES['logga']);
+                }
+                $farg = strtolower(post('farg'));
+                if (post('standardfarg') || $farg === STANDARD_FARG) {
+                    q("UPDATE slingor SET farg = '' WHERE id = ?", [$s['id']]);
+                } elseif (preg_match('/^#[0-9a-f]{6}$/', $farg)) {
+                    $las = lasbar_farg($farg);
+                    q('UPDATE slingor SET farg = ? WHERE id = ?', [$las, $s['id']]);
+                    if ($las !== $farg) {
+                        $fel = trim(($fel ?? '') . " Färgen $farg var för ljus för vit text och är sparad lite mörkare ($las).");
+                    }
+                }
+                flash($fel ?? 'Logga och färg är sparade.');
+                till('/admin/installningar#utseende');
+            case 'ta_bort_logga':
+                ta_bort_logga($s);
+                flash('Loggan är borttagen.');
+                till('/admin/installningar#utseende');
+            case 'admin':
+                // Inbjudan via e-post. Lokal admin kan bara bjuda in till sitt eget tips.
+                flash(bjud_in_admin(post('epost'), post('namn'), $huvud && post('huvudadmin') ? null : (int)$s['id']));
+                till(post('huvudadmin') ? '/admin/tips' : '/admin/installningar');
+            case 'ta_bort_admin':
+                ta_bort_admin($a, (int)post('id'));
+                till('/admin/installningar');
+            case 'losen':
+                if (password_verify(post('nuvarande'), $a['losen_hash']) && strlen(post('nytt')) >= 12) {
+                    q('UPDATE admins SET losen_hash = ? WHERE id = ?', [password_hash(post('nytt'), PASSWORD_DEFAULT), $a['id']]);
+                } else {
+                    flash('Fel nuvarande lösenord, eller för kort nytt lösenord (minst 12 tecken).');
+                    till('/admin/installningar');
+                }
+                break;
+        }
+        flash('Sparat.');
+        till('/admin/installningar');
+    }
+    admin_start('Inställningar', ['karta' => true]);
+    echo '<section class="kort"><h1>Inställningar</h1>'
+        . ($huvud ? '<p class="hjalp">Adress, betalning och e-postavsändare ställs in i config/config.php på servern.</p>' : '')
+        . '<h2>Tipset</h2><form method="post" class="formular">' . csrf_falt() . '<input type="hidden" name="atgard" value="slinga">'
+        . '<p>Adress: <a href="' . h(tips_url($s)) . '" target="_blank">' . h(tips_url($s)) . '</a></p>'
+        . '<label class="falt"><span>Namn</span><input name="namn" value="' . h($s['namn']) . '"></label>'
+        . '<label class="falt"><span>Ort</span><input name="ort" value="' . h($s['ort']) . '"></label>'
+        . '<label class="falt"><span>Rundans längd (visas på startsidan och kartan, tomt = visas inte)</span><input name="langd" value="' . h($s['langd'] ?? '') . '" placeholder="t.ex. 2,5 km" maxlength="30"></label>'
+        . '<label class="falt"><span>Pris vuxen (kr)</span><input name="pris" value="' . (int)$s['pris_vuxen'] . '" inputmode="numeric"></label>'
+        . '<label class="falt"><span>Facebook-sida (tomt = visas inte)</span><input type="url" name="facebook" value="' . h(installning('facebook_' . $s['id'])) . '" placeholder="https://www.facebook.com/..."></label>'
+        . '<label class="falt"><span>Instagram-sida (tomt = visas inte)</span><input type="url" name="instagram" value="' . h(installning('instagram_' . $s['id'])) . '" placeholder="https://www.instagram.com/..."></label>'
+        . '<p class="hjalp">Länkarna visas i sidfoten, på avslutningen och på resultatsidan.</p>'
+        . '<label class="falt"><span>Arrangör (visas i sidfoten, t.ex. klubbens namn)</span><input name="arrangor" value="' . h($s['arrangor']) . '" placeholder="' . h((string)konfig('organisation')) . '"></label>'
+        . '<label class="falt"><span>Presentation (rutan på registreringen och efter sista frågan)</span><textarea name="presentation" rows="5">'
+        . h(trim((string)$s['presentation']) ?: standard_presentation()) . '</textarea></label>'
+        . '<p class="hjalp">Skriv t.ex. vart intäkterna går. Töm rutan för att få standardtexten tillbaka.</p>'
+        . '<p class="hjalp">Var tipset startar, för kartan över alla tips på ' . h(rtrim(konfig('bas_url'), '/')) . '. Klicka på kartan för att flytta.</p>'
+        . '<div class="platsval" data-platsval></div>'
+        . '<div class="formular rad"><label class="falt"><span>Latitud</span><input name="lat" data-lat value="' . h((string)($s['lat'] ?? '')) . '" inputmode="decimal"></label>'
+        . '<label class="falt"><span>Longitud</span><input name="lng" data-lng value="' . h((string)($s['lng'] ?? '')) . '" inputmode="decimal"></label></div>'
+        . '<button class="knapp">Spara</button></form>'
+        . utseende_installning($s)
+        . swish_installning($s, $huvud)
+        . kallor_installning($s)
+        . '<h2>Admins för ' . h($s['namn']) . '</h2>' . admin_lista((int)$s['id'], $a)
+        . '<form method="post" class="formular rad">' . csrf_falt() . '<input type="hidden" name="atgard" value="admin">'
+        . '<input name="namn" placeholder="Namn" required><input type="email" name="epost" placeholder="E-post" required><button class="knapp">Bjud in admin</button></form>'
+        . '<p class="hjalp">Personen får ett mejl med en länk där den väljer lösenord. Den kan sköta lappar, resultat och inställningar för ' . h($s['namn']) . '.</p>';
+    if ($huvud) {
+        $vardar = rader('SELECT vard FROM slinga_vardar WHERE slinga_id = ?', [$s['id']]);
+        echo '<h2>Villkor och integritetstext</h2><p class="hjalp">Gäller alla tips.</p><form method="post" class="formular">' . csrf_falt() . '<input type="hidden" name="atgard" value="texter">'
+            . '<textarea name="text_villkor" rows="14">' . h(installning('text_villkor', standardtext_villkor())) . '</textarea><button class="knapp">Spara text</button></form>';
+        // Frågeagenten hämtar granskningen med den här nyckeln (frageagent/data/sajt.json)
+        echo '<h2>Frågeagenten</h2><p class="hjalp">Agenten hämtar din granskning av frågorna härifrån. Lägg in adressen och nyckeln i '
+            . '<code>frageagent/data/sajt.json</code>.</p><pre class="kod">{"bas_url": "' . h(rtrim(konfig('bas_url'), '/')) . '", "nyckel": "' . h(agent_nyckel()) . '"}</pre>';
+        echo '<details><summary>Äldre: värdnamn som visar det här tipset</summary><p class="hjalp">Används inte längre – tipsen har egna sökvägar. '
+            . 'Ett värdnamn här styr bara vilket tips admin och agenterna utgår från.</p><ul>';
+        foreach ($vardar as $v) {
+            echo '<li><code>' . h($v['vard']) . '</code></li>';
+        }
+        echo '</ul><form method="post" class="formular rad">' . csrf_falt() . '<input type="hidden" name="atgard" value="vard">'
+            . '<input name="vard" placeholder="t.ex. ronneby.veckotipset.se"><button class="knapp">Lägg till</button></form></details>';
+    }
+    echo '<h2>Byt ditt lösenord</h2><form method="post" class="formular">' . csrf_falt() . '<input type="hidden" name="atgard" value="losen">'
+        . '<label class="falt"><span>Nuvarande</span><input type="password" name="nuvarande" autocomplete="current-password"></label>'
+        . '<label class="falt"><span>Nytt (minst 12 tecken)</span><input type="password" name="nytt" autocomplete="new-password"></label><button class="knapp">Byt lösenord</button></form>';
+    echo '</section>';
+    sida_slut();
+}
+
+// ================================================================== API för sociala medier-agenten
+function api_sammanstallning(): void
+{
+    if (!hash_equals((string)konfig('api_nyckel'), (string)($_GET['nyckel'] ?? ''))) {
+        json_svar(['fel' => 'Fel nyckel'], 403);
+    }
+    $s = slinga();
+    // ?vecka=ÅÅÅÅ-MM-DD (rundans lördag) väljer en viss vecka; annars den senast publicerade.
+    $vecka = (string)($_GET['vecka'] ?? '');
+    $runda = preg_match('/^\d{4}-\d{2}-\d{2}$/', $vecka)
+        ? rad("SELECT * FROM rundor WHERE slinga_id = ? AND status = 'publicerad' AND vecka = ?", [$s['id'], $vecka])
+        : rad("SELECT * FROM rundor WHERE slinga_id = ? AND status = 'publicerad' ORDER BY vecka DESC LIMIT 1", [$s['id']]);
+    if (!$runda) {
+        json_svar(['fel' => 'Inget publicerat resultat'], 404);
+    }
+    $ut = ['slinga' => $s['namn'], 'vecka' => $runda['vecka'], 'priser' => $runda['priser'], 'resultat_url' => url('/resultat/' . $runda['vecka'])];
+    // Publika flöden: bara vuxna, och bara förnamn + initial. Barnens listor och antalet deltagare lämnar aldrig sajten här.
+    $lista = veckoresultat($runda, 'Vuxen');
+    $ut['topp10'] = array_map(fn($r) => ['placering' => $r['placering'], 'namn' => namn_med_initial($r['namn']), 'poang' => $r['poang']],
+        array_slice($lista, 0, 10));
+    $ut['tioveckor'] = array_map(fn($r) => ['placering' => $r['placering'], 'namn' => namn_med_initial($r['namn']), 'summa' => $r['summa']],
+        array_slice(tioveckorslista((int)$s['id'], $runda['vecka'], 'Vuxen'), 0, 10));
+    $ut['overlamningar'] = rader('SELECT mottagare, belopp, datum FROM overlamningar WHERE publicerad = 1 AND (slinga_id IS NULL OR slinga_id = ?) ORDER BY datum DESC LIMIT 5', [$s['id']]);
+    $ut['bilder'] = array_map(fn($b) => url('/api/bild/' . $runda['id'] . '/' . rawurlencode($b['fil']) . '?nyckel=' . rawurlencode((string)$_GET['nyckel'])),
+        rader('SELECT b.fil FROM bilder b JOIN registreringar rg ON rg.id = b.registrering_id WHERE rg.runda_id = ?', [$runda['id']]));
+    json_svar($ut);
+}
+
+/** "Anna-Karin von Schmidt" -> "Anna-Karin S." (förnamn + initial i efternamnet). */
+function namn_med_initial(string $namn): string
+{
+    // Bara ord med bokstäver räknas, så att emojis och tecken ("Martin ✌️") aldrig blir en initial.
+    $delar = array_values(array_filter(preg_split('/\s+/u', trim($namn)) ?: [], fn($d) => preg_match('/\p{L}/u', $d) === 1));
+    $fornamn = $delar[0] ?? trim($namn);
+    if (count($delar) < 2 || !preg_match('/\p{L}/u', $delar[count($delar) - 1], $m)) {
+        return $fornamn;
+    }
+    return $fornamn . ' ' . mb_strtoupper($m[0]) . '.';
+}
+
+function api_bild_fil(int $runda_id, string $fil): void
+{
+    if (!hash_equals((string)konfig('api_nyckel'), (string)($_GET['nyckel'] ?? '')) || !preg_match('/^[0-9]+-[a-f0-9]+\.(jpg|jpeg|png|webp)$/', $fil)) {
+        http_response_code(403);
+        exit;
+    }
+    $sokvag = __DIR__ . '/../data/bilder/' . $runda_id . '/' . $fil;
+    if (!is_file($sokvag)) {
+        http_response_code(404);
+        exit;
+    }
+    header('Content-Type: ' . (mime_content_type($sokvag) ?: 'image/jpeg'));
+    readfile($sokvag);
+    exit;
+}
+
+/** Swish-delen av Inställningar: nummer, certifikat, prov och (för huvudadmin) att slå på betalningen. */
+function swish_installning(array $s, bool $huvud): string
+{
+    $info = swish_cert_info($s);
+    $pa = betalning_aktiv($s);
+    $ut = '<h2 id="swish">Swish</h2>'
+        . '<p>Betalning: <strong>' . ($pa ? 'Påslagen – vuxna betalar ' . (int)$s['pris_vuxen'] . ' kr till ' . h(chunk_split($s['swish_nummer'], 3, ' ')) : 'Testläge – ingen betalning, alla går gratis') . '</strong></p>'
+        . '<p class="hjalp">Pengarna går direkt till tipsets eget Swish Handel-nummer. Klubben skaffar Swish Handel via sin bank och hämtar ett '
+        . 'certifikat i Swish Certificate Management. Ladda upp det här, antingen som .p12-fil eller som certifikat och privat nyckel (.pem). '
+        . 'Nyckeln sparas krypterad på servern.</p>'
+        . ($info ? '<p>Certifikat: <strong>' . h($info['agare'] ?: $info['cn']) . '</strong>' . ($info['cn'] && $info['agare'] ? ' (' . h($info['cn']) . ')' : '')
+            . ', gäller till ' . h($info['giltig_till']) . (strtotime($info['giltig_till']) < nu()->modify('+30 days')->getTimestamp() ? ' <strong class="fel">– förnya snart!</strong>' : '') . '</p>'
+            : '<p>Certifikat: <em>inget uppladdat</em></p>')
+        . '<form method="post" enctype="multipart/form-data" class="formular">' . csrf_falt() . '<input type="hidden" name="atgard" value="swish">'
+        . '<label class="falt"><span>Swish Handel-nummer</span><input name="swish_nummer" value="' . h($s['swish_nummer']) . '" placeholder="123xxxxxxx" inputmode="numeric"></label>'
+        . '<details' . ($info ? '' : ' open') . '><summary>' . ($info ? 'Byt certifikat' : 'Ladda upp certifikat') . '</summary>'
+        . '<label class="falt"><span>.p12-fil</span><input type="file" name="p12" accept=".p12,.pfx"></label>'
+        . '<p class="hjalp">… eller båda dessa:</p>'
+        . '<label class="falt"><span>Certifikat (.pem)</span><input type="file" name="cert" accept=".pem,.crt,.cer"></label>'
+        . '<label class="falt"><span>Privat nyckel (.pem/.key)</span><input type="file" name="nyckel" accept=".pem,.key"></label>'
+        . '<label class="falt"><span>Lösenord till filen (om den har ett)</span><input type="password" name="cert_losen" autocomplete="off"></label></details>'
+        . '<button class="knapp">Spara Swish</button></form>';
+    if ($info) {
+        $ut .= '<div class="knapprad"><form method="post" class="inline">' . csrf_falt() . '<input type="hidden" name="atgard" value="swish_prova"><button class="knapp liten sekundar">Prova certifikatet mot Swish</button></form>'
+            . '<form method="post" class="inline" onsubmit="return confirm(\'Ta bort certifikatet? Tipset går över till testläge.\')">' . csrf_falt()
+            . '<input type="hidden" name="atgard" value="swish_ta_bort"><button class="knapp liten fara">Ta bort certifikatet</button></form></div>';
+    }
+    if ($huvud) {
+        $ut .= '<form method="post" class="formular">' . csrf_falt() . '<input type="hidden" name="atgard" value="betalning">'
+            . '<input type="hidden" name="lage" value="' . ($s['betalning'] === 'swish' ? 'test' : 'swish') . '">'
+            . '<button class="knapp ' . ($s['betalning'] === 'swish' ? 'fara' : '') . '"' . (!$info || $s['swish_nummer'] === '' ? ' disabled' : '') . '>'
+            . ($s['betalning'] === 'swish' ? 'Stäng av betalningen (testläge)' : 'Slå på Swish-betalningen') . '</button>'
+            . '<p class="hjalp">Bara huvudadmin. Slå på först när en provbetalning har gått igenom.</p></form>';
+    } else {
+        $ut .= '<p class="hjalp">Huvudadmin slår på betalningen när certifikatet är provat.</p>';
+    }
+    return $ut;
+}
+
+/** Sorter av källor för tipsets lokala frågor, med förklaring till lokal admin. */
+const KALLSORTER = [
+    'klubb' => ['Klubbens nyheter', 'T.ex. idrottsklubbens egen nyhetssida.'],
+    'nyheter' => ['Nyheter', 'Lokaltidning, kommunens nyheter, föreningar – för positiva lokala nyheter.'],
+    'evenemang' => ['Evenemang', 'Evenemangskalendrar – för frågor om kommande evenemang i orten.'],
+    'fakta' => ['Fakta om orten', 'Hembygdsförening, historia, natur – för "visste du att"-frågor.'],
+    'undvik' => ['Undvik', 'Källor eller ämnen frågeagenten inte ska använda. Adress behövs inte.'],
+];
+
+/** Inställningar: källor som frågeagenten använder för tipsets lokala fråga (lapp 13). */
+function kallor_installning(array $s): string
+{
+    $lista = rader('SELECT * FROM tips_kallor WHERE slinga_id = ? ORDER BY FIELD(sort, \'klubb\', \'nyheter\', \'evenemang\', \'fakta\', \'undvik\'), namn', [$s['id']]);
+    $ut = '<h2 id="kallor">Källor för lokala frågor</h2>'
+        . '<p class="hjalp">Frågeagenten tar varje vecka fram en lokal fråga för vuxna och en för barn (lapp 13) med de här källorna. '
+        . 'Den använder bara positiva nyheter – aldrig brott, olyckor eller sjukdom – och kontrollerar fakta mot minst två källor.</p>';
+    if ($lista) {
+        $ut .= '<table class="tabell"><tr><th>Sort</th><th>Källa</th><th>Bra för</th><th></th></tr>';
+        foreach ($lista as $k) {
+            $ut .= '<tr><td>' . h(KALLSORTER[$k['sort']][0] ?? $k['sort']) . '</td><td>'
+                . ($k['adress'] !== '' ? '<a href="' . h($k['adress']) . '" target="_blank" rel="noopener">' . h($k['namn']) . '</a>' : h($k['namn'])) . '</td>'
+                . '<td>' . h($k['kommentar']) . '</td><td><form method="post" class="inline">' . csrf_falt()
+                . '<input type="hidden" name="atgard" value="ta_bort_kalla"><input type="hidden" name="id" value="' . (int)$k['id'] . '">'
+                . '<button class="knapp liten fara">Ta bort</button></form></td></tr>';
+        }
+        $ut .= '</table>';
+    } else {
+        $ut .= '<p><em>Inga källor än.</em> Utan källor får tipset ingen egen lokal fråga – lapp 13 får då en gemensam fråga.</p>';
+    }
+    $ut .= '<form method="post" class="formular">' . csrf_falt() . '<input type="hidden" name="atgard" value="kalla">'
+        . '<label class="falt"><span>Sort</span><select name="sort">';
+    foreach (KALLSORTER as $k => [$namn, $hjalp]) {
+        $ut .= '<option value="' . $k . '">' . h($namn) . ' – ' . h($hjalp) . '</option>';
+    }
+    return $ut . '</select></label>'
+        . '<div class="formular rad"><label class="falt"><span>Namn</span><input name="namn" required placeholder="T.ex. Karlskrona IK – nyheter"></label>'
+        . '<label class="falt"><span>Webbadress</span><input name="adress" placeholder="https://…"></label></div>'
+        . '<label class="falt"><span>Bra för (frivilligt)</span><input name="kommentar" placeholder="T.ex. matchresultat, jubileer, ungdomsverksamhet"></label>'
+        . '<button class="knapp">Lägg till källa</button></form>';
+}
+
+/** Inställningar: tipsets logga och temafärg, med förhandsvisning. */
+function utseende_installning(array $s): string
+{
+    $farg = $s['farg'] !== '' ? $s['farg'] : STANDARD_FARG;
+    $lu = logga_url($s);
+    $ut = '<h2 id="utseende">Logga och färg</h2>'
+        . '<p class="hjalp">Loggan visas i sidhuvudet, på tipsets startsida och i listan över alla tips. Färgen används för sidhuvud, knappar och länkar. '
+        . 'Är färgen för ljus för vit text gör sajten den lite mörkare.</p>'
+        . '<div class="utseende-forhand" data-forhand><div class="topp" style="background:' . h($farg) . '"><span class="logga">'
+        . ($lu !== '' ? '<img class="loggabild" src="' . h($lu) . '" alt="">' : '') . h($s['namn']) . '</span></div>'
+        . '<span class="knapp" style="background:' . h($farg) . '">Så här ser en knapp ut</span></div>'
+        . '<form method="post" enctype="multipart/form-data" class="formular">' . csrf_falt() . '<input type="hidden" name="atgard" value="utseende">'
+        . '<label class="falt"><span>' . ($lu !== '' ? 'Byt logga' : 'Logga') . ' (PNG, JPG eller WebP – helst med genomskinlig bakgrund)</span>'
+        . '<input type="file" name="logga" accept="image/png,image/jpeg,image/webp"></label>'
+        . '<div class="falt"><span>Temafärg</span><div class="fargrad"><input type="color" name="farg" value="' . h($farg) . '" data-farg>'
+        . '<label><input type="checkbox" name="standardfarg" value="1"> Återställ till Veckotipsets blå</label></div></div>'
+        . '<button class="knapp">Spara logga och färg</button></form>';
+    if ($lu !== '') {
+        $ut .= '<form method="post" class="inline" onsubmit="return confirm(\'Ta bort loggan?\')">' . csrf_falt()
+            . '<input type="hidden" name="atgard" value="ta_bort_logga"><button class="knapp liten fara">Ta bort loggan</button></form>';
+    }
+    return $ut;
+}

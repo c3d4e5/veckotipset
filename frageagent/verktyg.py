@@ -1,0 +1,1001 @@
+"""Hjälpverktyg för frågeagenten till Veckotipset.
+
+Sajtens adress och nyckel: miljövariablerna VECKOTIPSET_BAS_URL och VECKOTIPSET_NYCKEL (molnet), annars data/sajt.json.
+
+Kommandon (kör från valfri mapp):
+  python verktyg.py vecka                      Visar veckans id (datum för kommande lördag)
+  python verktyg.py tips                       Visar sajtens aktiva tips (orter som ska ha en lokal fråga) och kommunfilerna
+  python verktyg.py granskning                 Läser in obehandlade granskningar -> uppdaterar bank och logg
+                                               (hämtas från sajten om nyckeln finns, annars granskning.xlsx)
+  python verktyg.py status [--vecka V]         Rensar utgångna frågor och visar vad banken innehåller
+  python verktyg.py bild <Commons-filnamn> <ut-namn> --vecka V
+                                               Hämtar fri bild från Wikimedia Commons, förminskar, skriver licens
+  python verktyg.py spotify <spotify-länk> [--svar TEXT ...]
+                                               Visar vad spelaren avslöjar och varnar om svaret syns
+  python verktyg.py liknande "<frågetext>"     Söker liknande frågor i logg och bank
+  python verktyg.py bygg --vecka V             Slår ihop nya.json + omgang.json med banken, kontrollerar
+                                               reglerna och bygger fragor.xlsx, granskning.xlsx och veckopaket.zip
+  python verktyg.py ladda-upp --vecka V        Laddar upp veckopaket.zip till sajten som utkast i alla tips
+  python verktyg.py fyll --mapp M [--prova]    Lägger veckor/M/nya.json i banken som reserver (påfyllning utan omgång)
+
+Quizbeställningar (QUIZ.md, körs varje dag):
+  python verktyg.py quizbestallningar          Hämtar öppna beställningar från sajten -> veckor/quiz-<N>/bestallning.json
+  python verktyg.py quizliknande N "<fråga>"   Söker liknande frågor i logg, bank och sajtens quizbank
+  python verktyg.py quizskicka N               Kontrollerar veckor/quiz-<N>/nya.json och skickar frågorna med bilder till sajten
+  python verktyg.py quizklar N --meddelande "..." [--misslyckad]
+                                               Avslutar beställningen på sajten
+"""
+from __future__ import annotations
+
+import argparse
+import datetime as dt
+import difflib
+import html
+import io
+import json
+import re
+import sys
+import time
+import zipfile
+from collections import Counter
+from pathlib import Path
+
+ROT = Path(__file__).resolve().parent
+DATA = ROT / "data"
+VECKOR = ROT / "veckor"
+BANK = DATA / "bank.json"
+SAJT = DATA / "sajt.json"   # {"bas_url": "...", "nyckel": "..."} – nyckeln visas under Inställningar i admin
+LOGG = DATA / "logg.jsonl"
+UA = {"User-Agent": "Veckotipset-frageagent/1.0 (tipspromenad; python-requests)"}
+
+GRUPPER = ("Vuxen", "Barn")
+SVARSTYPER = {"Flerval", "Bildval", "Musik", "GeoPunkt", "GeoOmråde"}
+GAMLA_TYPER = {"1X2", "JaNej"}          # användes före 2026-12-15 – sådana frågor måste skrivas om till fyra alternativ
+ALT4 = ("A", "B", "C", "D")             # alla vanliga frågor har exakt fyra alternativ
+VECKANS = ("Sport", "Geografi", "Musik", "Lokal")
+GEMENSAMMA = 12           # lapp 1–12 är gemensamma för alla tips; lapp 13 är tipsets lokala fråga (2026-12-17)
+BANK_MAL = 100            # frågor redo i banken per grupp (Martin 2026-12-17)
+MIN_PER_KATEGORI = 5      # minst så många per kategori nedan (lokala: per slinga)
+NYA_PER_KORNING = 40      # högst så många nya per grupp och körning medan banken byggs upp
+# Kategorier som alltid ska ha minst MIN_PER_KATEGORI frågor redo. Årstid och Evenemang är tidsbundna och räknas inte.
+KATEGORIER = {
+    "Vuxen": ["Sport", "Geografi", "Musik", "Lokal", "Historia", "Natur", "Djur", "Vetenskap", "Film", "Mat",
+              "Teknik", "Litteratur", "Språk"],
+    "Barn": ["Sport", "Geografi", "Musik", "Lokal", "Historia", "Natur", "Djur", "Film", "Mat", "Kroppen",
+             "Rymden", "Språk"],
+}
+MAX_BILD = 500 * 1024
+
+sys.stdout.reconfigure(encoding="utf-8")
+sys.stderr.reconfigure(encoding="utf-8")
+
+
+# ---------------------------------------------------------------- hjälp
+def kommande_lordag(idag: dt.date | None = None) -> dt.date:
+    idag = idag or dt.date.today()
+    return idag + dt.timedelta(days=(5 - idag.weekday()) % 7)
+
+
+def las_bank() -> list[dict]:
+    if not BANK.exists():
+        return []
+    return json.loads(BANK.read_text(encoding="utf-8"))
+
+
+def spara_bank(bank: list[dict]) -> None:
+    DATA.mkdir(parents=True, exist_ok=True)
+    BANK.write_text(json.dumps(bank, ensure_ascii=False, indent=2), encoding="utf-8")
+
+
+def las_logg() -> list[dict]:
+    if not LOGG.exists():
+        return []
+    return [json.loads(r) for r in LOGG.read_text(encoding="utf-8").splitlines() if r.strip()]
+
+
+def logga(post: dict) -> None:
+    DATA.mkdir(parents=True, exist_ok=True)
+    with LOGG.open("a", encoding="utf-8") as f:
+        f.write(json.dumps(post, ensure_ascii=False) + "\n")
+
+
+def norm(t: str) -> str:
+    return re.sub(r"[^a-z0-9åäöéü ]", "", (t or "").lower()).strip()
+
+
+def alt_text(q: dict, nyckel: str) -> str:
+    alt = q.get("alt") or {}
+    return str(alt.get(nyckel, "")) if isinstance(alt, dict) else ""
+
+
+def ratt_text(q: dict) -> str:
+    return alt_text(q, str(q.get("ratt", ""))) or str(q.get("ratt", ""))
+
+
+# ---------------------------------------------------------------- vecka
+def cmd_vecka(_a) -> None:
+    print(kommande_lordag().isoformat())
+
+
+# ---------------------------------------------------------------- sajten
+def sajt_konfig() -> dict | None:
+    """Sajtens adress och agentnyckel: miljövariablerna VECKOTIPSET_BAS_URL och VECKOTIPSET_NYCKEL (molnet),
+    annars data/sajt.json (lokalt). None om inget av dem finns."""
+    import os
+    bas, nyckel = os.environ.get("VECKOTIPSET_BAS_URL", "").strip(), os.environ.get("VECKOTIPSET_NYCKEL", "").strip()
+    if bas and nyckel:
+        return {"bas_url": bas, "nyckel": nyckel}
+    if SAJT.exists():
+        return json.loads(SAJT.read_text(encoding="utf-8"))
+    return None
+
+
+# ---------------------------------------------------------------- granskning
+def hamta_sajtgranskning(vecka: str) -> dict | None:
+    """Martins granskning på sajten (/admin/granska) för en vecka, eller None om sajten inte är inställd/nåbar."""
+    k = sajt_konfig()
+    if k is None:
+        return None
+    import requests
+    try:
+        r = requests.get(k["bas_url"].rstrip("/") + "/api/agent/granskning", headers=UA, timeout=30,
+                         params={"vecka": vecka, "nyckel": k["nyckel"]})
+    except requests.RequestException as e:
+        print(f"VARNING: kunde inte nå sajten för vecka {vecka}: {e}")
+        return None
+    if r.status_code != 200:
+        print(f"VARNING: sajten svarade {r.status_code} för vecka {vecka}: {r.text[:200]}")
+        return None
+    j = r.json()
+    return j if j.get("finns") and j.get("fragor") else None
+
+
+def sajt_beslut(mapp: Path, j: dict, bank: dict) -> list[dict]:
+    """Granskningen från sajten: kastade frågor kastas, valda frågor är använda, övriga blir reserver.
+    Ändrade texter och bytta bilder sparas i banken (bilden hämtas till veckans media/)."""
+    import requests
+    beslut_lista = []
+    for s in j["fragor"]:
+        q = bank.get(s.get("id"))
+        if not q:
+            continue
+        andrat = []
+        for falt, namn in (("intro", "Intro"), ("fraga", "Fråga"), ("visste_du_att", "Visste du att")):
+            if (s.get(falt) or "") != (q.get(falt) or ""):
+                q[falt] = s.get(falt) or ""; andrat.append(namn)
+        if isinstance(q.get("alt"), dict) and isinstance(s.get("alt"), dict) and q.get("svarstyp") in ("Flerval", "Musik"):
+            for k, v in s["alt"].items():
+                if k in q["alt"] and str(v) != str(q["alt"][k]):
+                    q["alt"][k] = str(v); andrat.append(f"Alt {k}")
+        if (s.get("bild") or "") != (q.get("bild") or ""):
+            if not s.get("bild"):
+                q["bild"], q["bildlicens"] = "", ""
+                andrat.append("Bild borttagen")
+            else:
+                media = mapp / "media"; media.mkdir(parents=True, exist_ok=True)
+                svar = requests.get(s["bild_url"], headers=UA, timeout=60)
+                if svar.status_code == 200 and svar.headers.get("content-type", "").startswith("image/"):
+                    (media / s["bild"]).write_bytes(svar.content)
+                    q["bild"], q["bildlicens"] = s["bild"], s.get("bildlicens", "")
+                    andrat.append("Bild bytt")
+                else:
+                    print(f"VARNING: kunde inte hämta den nya bilden till {q['id']} ({svar.status_code})")
+        beslut = "Kasta" if s.get("granskning") == "kastad" else ("Använd" if s.get("vald") else "Reserv")
+        kommentar = (s.get("kommentar") or "").strip()   # Martins kommentar vid granskningen på sajten
+        post = {"id": q["id"], "vecka": mapp.name, "grupp": q["grupp"], "kategori": q.get("kategori"),
+                "svarstyp": q.get("svarstyp"), "fraga": q.get("fraga"), "ratt": ratt_text(q),
+                "foreslagen": q.get("status") == "Förslag", "beslut": beslut, "kommentar": kommentar, "redigerat": andrat}
+        if beslut == "Använd":
+            logga({**post, "status": "använd", "datum": dt.date.today().isoformat()})
+            del bank[q["id"]]
+        elif beslut == "Kasta":
+            logga({**post, "status": "kastad", "datum": dt.date.today().isoformat()})
+            del bank[q["id"]]
+        else:
+            q["status"] = "Reserv"
+            if kommentar:
+                q.setdefault("kommentarer", []).append(kommentar)
+        beslut_lista.append(post)
+    return beslut_lista
+
+
+def cmd_granskning(_a) -> None:
+    from openpyxl import load_workbook
+
+    bank = {q["id"]: q for q in las_bank()}
+    aktuell = kommande_lordag().isoformat()
+    resultat = []
+    for mapp in sorted(VECKOR.glob("*")):
+        fil = mapp / "granskning.xlsx"
+        if mapp.name >= aktuell or not mapp.is_dir() or (mapp / ".behandlad").exists():
+            continue
+        # Granskningen görs på sajten sedan 2026-12-17; granskning.xlsx används bara om sajten inte har veckan
+        j = hamta_sajtgranskning(mapp.name)
+        if j:
+            beslut_lista = sajt_beslut(mapp, j, bank)
+            (mapp / "beslut.json").write_text(json.dumps(beslut_lista, ensure_ascii=False, indent=2), encoding="utf-8")
+            (mapp / ".behandlad").write_text(dt.datetime.now().isoformat() + " (sajten)", encoding="utf-8")
+            resultat.append({"vecka": mapp.name, "beslut": beslut_lista})
+            continue
+        if not fil.exists():
+            continue
+        ws = load_workbook(fil).active
+        rubriker = [c.value for c in ws[1]]
+        beslut_lista = []
+        for rad in ws.iter_rows(min_row=2, values_only=True):
+            r = dict(zip(rubriker, rad))
+            qid = r.get("Id")
+            if not qid or qid not in bank:
+                continue
+            q = bank[qid]
+            # redigeringar i arket
+            andrat = []
+            for kol, falt in (("Fråga", "fraga"), ("Intro", "intro"), ("Rätt svar", "ratt"), ("Visste du att", "visste_du_att")):
+                if r.get(kol) is not None and str(r[kol]) != str(q.get(falt, "")):
+                    q[falt] = str(r[kol]); andrat.append(kol)
+            for k in ("1", "X", "2", "A", "B", "C", "D", "E", "F"):
+                kol = f"Alt {k}"
+                if kol in r and r[kol] is not None and isinstance(q.get("alt"), dict) and str(r[kol]) != alt_text(q, k):
+                    q["alt"][k] = str(r[kol]); andrat.append(kol)
+            beslut = (r.get("Beslut") or "").strip()
+            kommentar = (r.get("Kommentar") or "").strip()
+            post = {"id": qid, "vecka": mapp.name, "grupp": q["grupp"], "kategori": q.get("kategori"),
+                    "svarstyp": q.get("svarstyp"), "fraga": q.get("fraga"), "ratt": ratt_text(q),
+                    "foreslagen": q.get("status") == "Förslag", "beslut": beslut or "(inget)",
+                    "kommentar": kommentar, "redigerat": andrat}
+            if beslut == "Använd":
+                logga({**post, "status": "använd", "datum": dt.date.today().isoformat()})
+                del bank[qid]
+            elif beslut == "Kasta":
+                logga({**post, "status": "kastad", "datum": dt.date.today().isoformat()})
+                del bank[qid]
+            else:
+                q["status"] = "Sparad" if beslut == "Spara" else "Reserv"
+                if kommentar:
+                    q.setdefault("kommentarer", []).append(kommentar)
+            beslut_lista.append(post)
+        (mapp / "beslut.json").write_text(json.dumps(beslut_lista, ensure_ascii=False, indent=2), encoding="utf-8")
+        (mapp / ".behandlad").write_text(dt.datetime.now().isoformat(), encoding="utf-8")
+        resultat.append({"vecka": mapp.name, "beslut": beslut_lista})
+    spara_bank(list(bank.values()))
+    if not resultat:
+        print("Inga obehandlade granskningar.")
+        return
+    for v in resultat:
+        c = Counter(b["beslut"] for b in v["beslut"])
+        print(f"== Vecka {v['vecka']}: " + ", ".join(f"{k}: {n}" for k, n in c.items()))
+        for b in v["beslut"]:
+            if b["beslut"] in ("Kasta", "Spara") or b["kommentar"] or b["redigerat"] or (b["foreslagen"] and b["beslut"] != "Använd"):
+                print(json.dumps(b, ensure_ascii=False))
+
+
+# ---------------------------------------------------------------- status
+_TIPS_CACHE: list[dict] | None = None
+
+
+def sajt_tips() -> list[dict] | None:
+    """Sajtens aktiva tips [{slug, namn, ort, lat, lng}], eller None om sajten inte går att nå."""
+    global _TIPS_CACHE
+    if _TIPS_CACHE is not None:
+        return _TIPS_CACHE
+    k = sajt_konfig()
+    if k is None:
+        return None
+    import requests
+    try:
+        r = requests.get(k["bas_url"].rstrip("/") + "/api/agent/tips", headers=UA, timeout=30, params={"nyckel": k["nyckel"]})
+        if r.status_code != 200:
+            print(f"VARNING: sajten svarade {r.status_code} på /api/agent/tips")
+            return None
+        _TIPS_CACHE = r.json().get("tips") or []
+        return _TIPS_CACHE
+    except Exception as e:
+        print(f"VARNING: kunde inte hämta tipsen från sajten: {e}")
+        return None
+
+
+def kommunfil_for(slug: str) -> Path | None:
+    """Kommunfilen som listar tipset under "## Slingor i kommunen"."""
+    for fil in sorted((ROT / "kommuner").glob("*.md")):
+        del_ = re.search(r"## Slingor i kommunen\s*\n((?:\s*-\s*\S+\s*\n?)+)", fil.read_text(encoding="utf-8"))
+        if del_ and slug in re.findall(r"-\s*(\S+)", del_.group(1)):
+            return fil
+    return None
+
+
+def cmd_tips(_a) -> None:
+    tips = sajt_tips()
+    if tips is None:
+        print("Kunde inte nå sajten – använder kommunfilerna: " + ", ".join(slingor()))
+        return
+    sorter = {"klubb": "Klubbens nyheter", "nyheter": "Nyheter", "evenemang": "Evenemang", "fakta": "Fakta om orten", "undvik": "UNDVIK"}
+    for t in tips:
+        fil = kommunfil_for(t["slug"])
+        kallor = t.get("kallor") or []
+        print(f"\n{t['slug']}: {t['namn']} ({t.get('ort') or 'ort saknas'})"
+              + (f" – kommunfil {fil.name}" if fil else " – ingen kommunfil"))
+        for k in kallor:
+            print(f"  [{sorter.get(k['sort'], k['sort'])}] {k['namn']}" + (f" – {k['adress']}" if k.get("adress") else "")
+                  + (f" ({k['kommentar']})" if k.get("kommentar") else ""))
+        if not fil and not any(k["sort"] != "undvik" for k in kallor):
+            print("  INGA KÄLLOR: inga lokala frågor den här veckan (sajten lägger en gemensam reserv på lapp 13)")
+
+
+def slingor() -> list[str]:
+    """Tipsen (slingorna) som ska ha lokala frågor: sajtens aktiva tips, annars kommunfilerna."""
+    tips = sajt_tips()
+    if tips:
+        return [t["slug"] for t in tips]
+    namn = []
+    for fil in sorted((ROT / "kommuner").glob("*.md")):
+        del_ = re.search(r"## Slingor i kommunen\s*\n((?:\s*-\s*\S+\s*\n?)+)", fil.read_text(encoding="utf-8"))
+        if del_:
+            namn += re.findall(r"-\s*(\S+)", del_.group(1))
+    return namn or ["ronneby"]
+
+
+def kategorier_under_minimum(qs: list[dict], grupp: str) -> list[tuple[str, int]]:
+    """Kategorier med färre än MIN_PER_KATEGORI frågor. Lokala räknas per slinga."""
+    under = []
+    for kat in KATEGORIER[grupp]:
+        if kat == "Lokal":
+            for s in slingor():
+                n = sum(1 for q in qs if q.get("kategori") == "Lokal" and (q.get("slinga") or "") == s)
+                if n < MIN_PER_KATEGORI:
+                    under.append((f"Lokal/{s}", n))
+        else:
+            n = sum(1 for q in qs if q.get("kategori") == kat)
+            if n < MIN_PER_KATEGORI:
+                under.append((kat, n))
+    return under
+
+
+def cmd_status(a) -> None:
+    vecka = a.vecka or kommande_lordag().isoformat()
+    bank = las_bank()
+    kvar, utgangna, utslag = [], [], []
+    for q in bank:
+        if q.get("svarstyp") == "Tal":
+            utslag.append(q)  # utslagsfrågor används inte längre (2026-12-15)
+        elif q.get("giltig_till") and q["giltig_till"] < vecka:
+            utgangna.append(q)
+        else:
+            kvar.append(q)
+    for q in utslag:
+        logga({"id": q["id"], "status": "borttagen", "fraga": q.get("fraga"), "orsak": "utslagsfrågor används inte längre",
+               "datum": dt.date.today().isoformat()})
+    for q in utgangna:
+        logga({"id": q["id"], "status": "utgången", "fraga": q.get("fraga"), "datum": dt.date.today().isoformat()})
+    spara_bank(kvar)
+    print(f"Vecka (lördag): {vecka}")
+    if utgangna:
+        print(f"Tog bort {len(utgangna)} utgångna frågor: " + ", ".join(q["id"] for q in utgangna))
+    if utslag:
+        print(f"Tog bort {len(utslag)} utslagsfrågor (används inte längre): " + ", ".join(q["id"] for q in utslag))
+    for g in GRUPPER:
+        qs = [q for q in kvar if q["grupp"] == g]
+        saknas = max(0, BANK_MAL - len(qs))
+        print(f"\n{g}: {len(qs)} frågor i banken (mål {BANK_MAL}, saknas {saknas})"
+              + (f" -> ta fram {min(saknas, NYA_PER_KORNING)} nya den här körningen" if saknas else ""))
+        print("  per status:   " + ", ".join(f"{k} {n}" for k, n in Counter(q.get('status') for q in qs).items()))
+        print("  per kategori: " + ", ".join(f"{k} {n}" for k, n in sorted(Counter(q.get('kategori') for q in qs).items())))
+        under = kategorier_under_minimum(qs, g)
+        if under:
+            print(f"  UNDER MINIMUM ({MIN_PER_KATEGORI} per kategori) – ta fram dessa först: "
+                  + ", ".join(f"{k} {n}/{MIN_PER_KATEGORI} (+{MIN_PER_KATEGORI - n})" for k, n in under))
+        gamla = [q for q in qs if q.get("svarstyp") in GAMLA_TYPER]
+        if gamla:
+            print(f"  MÅSTE SKRIVAS OM till fyra alternativ A–D (gammalt format): {len(gamla)} st – " + ", ".join(q["id"] for q in gamla))
+        utan_bild = [q for q in qs if not q.get("bild")]
+        if utan_bild:
+            print(f"  SAKNAR BILD (varje fråga ska ha en bild): {len(utan_bild)} st – " + ", ".join(q["id"] for q in utan_bild))
+        for q in qs:
+            print(f"  - {q['id']} [{q.get('status')}/{q.get('kategori')}{'/' + q['slinga'] if q.get('slinga') else ''}] {q.get('fraga','')[:90]}"
+                  + (f"  (giltig till {q['giltig_till']})" if q.get("giltig_till") else ""))
+
+
+# ---------------------------------------------------------------- bild
+def strip_html(t: str) -> str:
+    return html.unescape(re.sub(r"<[^>]+>", "", t or "")).strip()
+
+
+def cmd_bild(a) -> None:
+    import requests
+    from PIL import Image
+
+    titel = a.commons if a.commons.startswith("File:") else "File:" + a.commons.split("File:")[-1]
+    r = requests.get("https://commons.wikimedia.org/w/api.php", headers=UA, timeout=30, params={
+        "action": "query", "format": "json", "titles": titel, "prop": "imageinfo",
+        "iiprop": "url|extmetadata", "iiurlwidth": 1200})
+    r.raise_for_status()
+    sida = next(iter(r.json()["query"]["pages"].values()))
+    if "imageinfo" not in sida:
+        sys.exit(f"FEL: hittade inte {titel} på Wikimedia Commons")
+    info = sida["imageinfo"][0]
+    meta = info.get("extmetadata", {})
+    licens = strip_html(meta.get("LicenseShortName", {}).get("value", ""))
+    fri = re.search(r"(CC0|CC BY|Public domain|PD|CC-BY)", licens, re.I) and not re.search(r"NC|ND", licens)
+    if not fri:
+        sys.exit(f"FEL: licensen '{licens}' tillåter inte publicering – välj en annan bild")
+    fotograf = strip_html(meta.get("Artist", {}).get("value", "")) or "Okänd"
+    # Fältet kan innehålla hela licenstexten: behåll första raden, högst 80 tecken
+    fotograf = re.sub(r"\s+", " ", fotograf.strip().splitlines()[0]).strip()
+    fotograf = re.sub(r"^(Photograph|Photo|Foto) by\s+", "", fotograf, flags=re.I)[:80] or "Okänd"
+    # Wikimedia begränsar antalet anrop (429): vänta enligt Retry-After och försök igen
+    for _ in range(5):
+        svar = requests.get(info.get("thumburl") or info["url"], headers=UA, timeout=60)
+        if svar.status_code != 429:
+            break
+        time.sleep(int(svar.headers.get("retry-after", "10")) + 2)
+    if svar.status_code != 200 or not svar.headers.get("content-type", "").startswith("image/"):
+        sys.exit(f"FEL: kunde inte hämta bilden ({svar.status_code}) – försök igen om en stund")
+    data = svar.content
+    bild = Image.open(io.BytesIO(data)).convert("RGB")
+    bild.thumbnail((1000, 1000))  # visas ca 250 px hög i mobilen – 1000 px räcker och håller veckopaketet litet
+    mapp = VECKOR / a.vecka / "media"
+    mapp.mkdir(parents=True, exist_ok=True)
+    namn = Path(a.ut).stem + ".jpg"
+    for kvalitet in (80, 72, 65, 55, 45):
+        buf = io.BytesIO(); bild.save(buf, "JPEG", quality=kvalitet, optimize=True)
+        if buf.tell() <= MAX_BILD:
+            break
+        if kvalitet == 55:
+            bild.thumbnail((900, 900))
+    (mapp / namn).write_bytes(buf.getvalue())
+    print(json.dumps({"bild": namn, "bildlicens": f"Foto: {fotograf}, {licens}, Wikimedia Commons",
+                      "kalla": info.get("descriptionurl"), "kb": round(buf.tell() / 1024)}, ensure_ascii=False))
+
+
+# ---------------------------------------------------------------- spotify
+def cmd_spotify(a) -> None:
+    import requests
+
+    m = re.search(r"open\.spotify\.com/(?:intl-\w+/)?track/([A-Za-z0-9]+)", a.lank)
+    if not m:
+        sys.exit("FEL: ange en länk till ett spår, t.ex. https://open.spotify.com/track/...")
+    url = f"https://open.spotify.com/track/{m.group(1)}"
+    oe = requests.get("https://open.spotify.com/oembed", params={"url": url}, headers=UA, timeout=30)
+    if oe.status_code != 200:
+        sys.exit(f"FEL: Spotify känner inte igen länken ({oe.status_code})")
+    titel = oe.json().get("title", "")
+    sida = requests.get(url, headers={**UA, "Accept-Language": "sv-SE,sv;q=0.9"}, timeout=30).text
+    def og(p):
+        mm = re.search(rf'<meta[^>]+property="{p}"[^>]+content="([^"]*)"', sida)
+        return html.unescape(mm.group(1)) if mm else ""
+    # og:description ser ut som "Artist · Album · Song · År". Spelaren visar titel, artist och omslag/album – inte året.
+    delar = [d.strip() for d in og("og:description").split("·")]
+    synligt = {"titel": titel or og("og:title"), "artist": delar[0] if delar else "",
+               "album": delar[1] if len(delar) > 2 else ""}
+    ar = delar[-1] if delar and delar[-1].isdigit() else ""
+    print(json.dumps({"lank": url, **synligt, "utgivningsar (syns inte i spelaren)": ar}, ensure_ascii=False))
+    text = norm(" ".join(synligt.values()))
+    varningar = [s for s in (a.svar or []) if norm(s) and norm(s) in text]
+    if varningar:
+        print("VARNING: svaret syns i spelaren: " + ", ".join(varningar))
+    else:
+        print("OK: inget av de angivna svaren syns i titel, artist eller album.")
+
+
+# ---------------------------------------------------------------- liknande
+def liknande(text: str, troskel: float = 0.75, undanta: str | None = None) -> list[tuple[float, str, str]]:
+    t = norm(text)
+    traffar = []
+    for k in las_logg() + las_bank():
+        if k.get("id") == undanta or not k.get("fraga"):
+            continue
+        r = difflib.SequenceMatcher(None, t, norm(k["fraga"])).ratio()
+        if r >= troskel:
+            traffar.append((round(r, 2), k.get("status", "bank"), k["fraga"]))
+    return sorted(traffar, reverse=True)
+
+
+def cmd_liknande(a) -> None:
+    tr = liknande(a.text, 0.6)
+    print("\n".join(f"{r}  [{s}]  {f}" for r, s, f in tr) or "Inga liknande frågor.")
+
+
+# ---------------------------------------------------------------- bygg
+def hamta_bild(fil: str, mapp: Path) -> bool:
+    """Kopierar en bild till veckans media/ från den senaste vecka som har den (för återanvända bankfrågor)."""
+    mal = mapp / "media" / fil
+    if mal.exists():
+        return True
+    for kalla in sorted(VECKOR.glob(f"*/media/{fil}"), reverse=True):
+        if kalla.parent != mal.parent:
+            mal.parent.mkdir(parents=True, exist_ok=True)
+            mal.write_bytes(kalla.read_bytes())
+            return True
+    return False
+
+
+def kontrollera_fraga(q: dict, mapp: Path) -> list[str]:
+    fel = []
+    st = q.get("svarstyp")
+    for f in ("id", "grupp", "svarstyp", "kategori", "fraga", "ratt", "visste_du_att"):
+        if not q.get(f):
+            fel.append(f"saknar '{f}'")
+    if q.get("grupp") not in GRUPPER:
+        fel.append("grupp måste vara Vuxen eller Barn")
+    if st == "Tal":
+        fel.append("utslagsfrågor (Tal) används inte längre – lika poäng lottas. Ta bort frågan")
+    elif st in GAMLA_TYPER:
+        fel.append(f"svarstypen {st} används inte längre – skriv om till Flerval (eller Musik) med fyra alternativ A–D")
+    elif st not in SVARSTYPER:
+        fel.append(f"okänd svarstyp {st}")
+    if len(q.get("kallor") or []) < 2:
+        fel.append("minst två källor krävs")
+    alt = q.get("alt") or {}
+    if st in ("Flerval", "Bildval", "Musik"):
+        if tuple(sorted(alt)) != ALT4 or q.get("ratt") not in ALT4:
+            fel.append(f"{st} kräver exakt fyra alternativ A, B, C, D och ratt = A, B, C eller D")
+        elif any(not str(v).strip() for v in alt.values()):
+            fel.append("tomt alternativ")
+        elif len({norm(str(v)) for v in alt.values()}) < 4:
+            fel.append("två alternativ är likadana")
+    if st == "Musik" and "open.spotify.com/track/" not in (q.get("spotify") or ""):
+        fel.append("musikfråga kräver Spotify-länk till ett spår")
+    if st == "GeoPunkt":
+        try:
+            lat, lon = float(q["lat"]), float(q["lon"])
+            assert -90 <= lat <= 90 and -180 <= lon <= 180 and float(q["grans_km"]) > 0
+        except Exception:
+            fel.append("GeoPunkt kräver lat, lon och grans_km")
+    if st == "GeoOmråde" and not (re.fullmatch(r"[A-Z]{2}", str(q.get("ratt"))) or (q.get("lat") and q.get("grans_km"))):
+        fel.append("GeoOmråde kräver landskod (t.ex. SE) i ratt, eller lat/lon + grans_km")
+    if q.get("bild"):
+        p = mapp / "media" / q["bild"]
+        if not p.exists():
+            fel.append(f"bildfilen {q['bild']} saknas i media/")
+        elif p.stat().st_size > MAX_BILD:
+            fel.append(f"bildfilen {q['bild']} är större än 500 kB")
+        if not q.get("bildlicens"):
+            fel.append("bild utan bildlicens")
+        elif len(q["bildlicens"]) > 200:
+            fel.append("bildlicens är längre än 200 tecken – korta den till 'Foto: <namn>, <licens>, Wikimedia Commons'")
+    if q.get("giltig_till"):
+        try:
+            dt.date.fromisoformat(q["giltig_till"])
+        except ValueError:
+            fel.append("giltig_till måste vara ÅÅÅÅ-MM-DD")
+    return fel
+
+
+def cmd_fyll(a) -> None:
+    """Lägger nya frågor från veckor/<mapp>/nya.json i banken som reserver, utan att bygga någon omgång.
+    Används för att fylla på banken mellan veckokörningarna. --prova kontrollerar bara."""
+    mapp = VECKOR / a.mapp
+    fil = mapp / "nya.json"
+    if not fil.exists():
+        sys.exit(f"FEL: {fil} saknas")
+    nya = json.loads(fil.read_text(encoding="utf-8-sig"))
+    bank = {q["id"]: q for q in las_bank()}
+    fel, varn = [], []
+    sedda = set()
+    for q in nya:
+        qid = q.get("id")
+        if qid in bank:
+            fel.append(f"{qid}: id finns redan i banken")
+        if qid in sedda:
+            fel.append(f"{qid}: id finns två gånger i nya.json")
+        sedda.add(qid)
+        if not q.get("bild"):
+            fel.append(f"{qid}: saknar bild (varje fråga ska ha en bild)")
+        if not (q.get("intro") or "").strip():
+            fel.append(f"{qid}: saknar intro")
+        if q.get("kategori") in ("Årstid", "Evenemang") and not q.get("giltig_till"):
+            varn.append(f"{qid}: {q['kategori']}-fråga utan giltig_till")
+        fel += [f"{qid}: {f}" for f in kontrollera_fraga(q, mapp)]
+        for r, s, f in liknande(q.get("fraga", ""), 0.8, qid)[:3]:
+            varn.append(f"{qid}: liknar tidigare fråga ({s}, {r}): {f[:80]}")
+    # Samma ämne två gånger i banken
+    amnen = Counter((q.get("grupp"), norm(q.get("amne", ""))) for q in list(bank.values()) + nya if q.get("amne"))
+    for (g, amne), n in amnen.items():
+        if n > 1 and any(q.get("grupp") == g and norm(q.get("amne", "")) == amne for q in nya):
+            varn.append(f"{g}: ämnet '{amne}' finns {n} gånger i banken")
+    print("\n".join("VARNING: " + v for v in varn))
+    if fel:
+        print("\n".join("FEL: " + f for f in fel))
+        sys.exit("Inget lades i banken – rätta felen och kör igen.")
+    if a.prova:
+        print(f"OK: {len(nya)} frågor klarar kontrollen (--prova: inget sparat).")
+        return
+    idag = dt.date.today().isoformat()
+    for q in nya:
+        q.setdefault("skapad", idag)
+        q["status"] = "Reserv"
+        bank[q["id"]] = q
+    spara_bank(list(bank.values()))
+    for g in GRUPPER:
+        qs = [q for q in bank.values() if q["grupp"] == g]
+        under = kategorier_under_minimum(qs, g)
+        print(f"{g}: {len(qs)} i banken (mål {BANK_MAL})"
+              + (" – under minimum: " + ", ".join(f"{k} {n}" for k, n in under) if under else " – alla kategorier har minst " + str(MIN_PER_KATEGORI)))
+    print(f"KLART: {len(nya)} frågor lagda i banken som reserver.")
+
+
+def kontrollera_omgang(qs: list[dict], grupp: str) -> list[str]:
+    """De gemensamma frågorna (lapp 1–12). Lokala frågor kontrolleras i kontrollera_lokala."""
+    fel = []
+    vanliga = qs
+    if len(vanliga) != GEMENSAMMA:
+        fel.append(f"{grupp}: omgången har {len(vanliga)} gemensamma frågor, ska vara {GEMENSAMMA} (lapp 13 är tipsens lokala fråga)")
+    lokala_har = [q["id"] for q in vanliga if q.get("slinga")]
+    if lokala_har:
+        fel.append(f"{grupp}: gemensamma frågor får inte ha slinga satt (lägg dem under 'lokala'): {lokala_har}")
+    for kat in ("Sport", "Geografi", "Musik"):
+        n = sum(1 for q in vanliga if q.get("veckans") and q.get("kategori") == kat)
+        if n != 1:
+            fel.append(f"{grupp}: ska ha exakt en 'veckans {kat.lower()}fråga' (har {n})")
+    if not any(q.get("svarstyp") == "Musik" for q in vanliga):
+        fel.append(f"{grupp}: musikfrågan ska ha svarstyp Musik")
+    if not any(q.get("svarstyp", "").startswith("Geo") for q in vanliga):
+        fel.append(f"{grupp}: geografifrågan ska ha svarstyp GeoPunkt eller GeoOmråde")
+    if any(q.get("kategori") in ("Lokal", "Evenemang") for q in vanliga):
+        fel.append(f"{grupp}: lokala frågor och evenemangsfrågor hör till ett tips och ska ligga under 'lokala'")
+    # Rätt svar A–D ska vara jämnt fördelade (ca 3 av varje på 12 frågor) och aldrig tre lika i rad
+    fyra = [q["ratt"] for q in vanliga if q.get("svarstyp") in ("Flerval", "Bildval", "Musik")]
+    c = Counter(fyra)
+    if len(fyra) >= 8 and (max(c.values()) - min(c.get(k, 0) for k in ALT4)) > 2:
+        fel.append(f"{grupp}: ojämn fördelning av rätt svar A–D: {dict(sorted(c.items()))} – byt plats på alternativen")
+    if re.search(r"(.)\1\1", "".join(fyra)):
+        fel.append(f"{grupp}: tre lika rätt svar i rad (i lappordning) – byt plats på alternativen")
+    amnen = Counter(norm(q.get("amne", "")) for q in vanliga if q.get("amne"))
+    dubbel = [a for a, n in amnen.items() if n > 1]
+    if dubbel:
+        fel.append(f"{grupp}: samma ämne flera gånger: {dubbel}")
+    return fel
+
+
+def kontrollera_lokala(omg: dict, alla: dict) -> tuple[list[str], list[str], list[str]]:
+    """Lokala frågor per tips: omg["lokala"] = {"ronneby": {"Vuxen": id, "Barn": id}, ...}. Returnerar (fel, varningar, id)."""
+    fel, varn, ids = [], [], []
+    lokala = omg.get("lokala") or {}
+    for t in slingor():
+        for g in GRUPPER:
+            qid = (lokala.get(t) or {}).get(g)
+            if not qid:
+                varn.append(f"{t}/{g}: ingen lokal fråga – sajten lägger en gemensam reserv på lapp 13")
+                continue
+            q = alla.get(qid)
+            if not q:
+                fel.append(f"{t}/{g}: okänt id {qid} under 'lokala'")
+                continue
+            if q["grupp"] != g or (q.get("slinga") or "") != t:
+                fel.append(f"{t}/{g}: {qid} ska ha grupp {g} och slinga '{t}'")
+            if q.get("kategori") not in ("Lokal", "Evenemang"):
+                fel.append(f"{t}/{g}: {qid} ska ha kategori Lokal eller Evenemang")
+            if not q.get("bild"):
+                fel.append(f"{t}/{g}: {qid} saknar bild")
+            ids.append(qid)
+    for t in lokala:
+        if t not in slingor():
+            varn.append(f"'{t}' under 'lokala' är inget aktivt tips på sajten")
+    return fel, varn, ids
+
+
+KOLUMNER = ["Nr", "Grupp", "Svarstyp", "Fråga", "Bild", "Spotify",
+            "Alt A", "Alt B", "Alt C", "Alt D", "Rätt svar", "Lat", "Lon", "Gräns (km)",
+            "Kartstart", "Kommentar", "Status", "Kategori", "Veckans", "Slinga", "Intro", "Länk på fredag",
+            "Giltig till", "Källor", "Bildlicens", "Id"]
+
+
+def rad_for(q: dict) -> list:
+    alt = q.get("alt") or {}
+    ratt = q.get("ratt")
+    nr = ""
+    return [nr, q["grupp"], q["svarstyp"], q["fraga"], q.get("bild", ""), q.get("spotify", ""),
+            *[alt.get(k, "") for k in ALT4], ratt, q.get("lat", ""), q.get("lon", ""), q.get("grans_km", ""),
+            q.get("kartstart", ""), q.get("visste_du_att", ""), q.get("status", ""), q.get("kategori", ""),
+            "Ja" if q.get("veckans") else "", q.get("slinga", ""), q.get("intro", ""), q.get("lank_fredag", ""),
+            q.get("giltig_till", ""), "; ".join(q.get("kallor") or []), q.get("bildlicens", ""), q["id"]]
+
+
+def cmd_bygg(a) -> None:
+    from openpyxl import Workbook
+    from openpyxl.styles import Alignment, Font, PatternFill
+    from openpyxl.worksheet.datavalidation import DataValidation
+
+    mapp = VECKOR / a.vecka
+    nya_fil, omg_fil = mapp / "nya.json", mapp / "omgang.json"
+    if not omg_fil.exists():
+        sys.exit(f"FEL: {omg_fil} saknas")
+    nya = json.loads(nya_fil.read_text(encoding="utf-8")) if nya_fil.exists() else []
+    omg = json.loads(omg_fil.read_text(encoding="utf-8"))
+    bank = {q["id"]: q for q in las_bank()}
+
+    fel, varn = [], []
+    for q in nya:
+        if q.get("id") in bank:
+            fel.append(f"{q.get('id')}: id finns redan i banken")
+        q.setdefault("skapad", dt.date.today().isoformat())
+        for r, s, f in liknande(q.get("fraga", ""), 0.8, q.get("id"))[:3]:
+            varn.append(f"{q['id']}: liknar tidigare fråga ({s}, {r}): {f[:80]}")
+    alla = {**bank, **{q["id"]: q for q in nya}}
+
+    # Bilder till återanvända frågor ur banken ligger i en tidigare veckas media/ – kopiera hit
+    for q in alla.values():
+        if q.get("bild"):
+            hamta_bild(q["bild"], mapp)
+
+    for q in alla.values():
+        fel += [f"{q.get('id')}: {f}" for f in kontrollera_fraga(q, mapp)]
+        if not (q.get("intro") or "").strip():
+            varn.append(f"{q.get('id')}: saknar intro (1–2 målande meningar före frågan)")
+
+    valda = {}
+    for g in GRUPPER:
+        ids = list(omg.get(g, []))
+        if len(ids) != len(set(ids)):
+            fel.append(f"{g}: samma id finns flera gånger i omgang.json")
+        saknas = [i for i in ids if i not in alla]
+        if saknas:
+            fel.append(f"{g}: okända id i omgang.json: {saknas}")
+        qs = [alla[i] for i in ids if i in alla]
+        if any(q["grupp"] != g for q in qs):
+            fel.append(f"{g}: omgången innehåller frågor från fel grupp")
+        fel += kontrollera_omgang(qs, g)
+        # Varje fråga ska ha en bild (Martin 2026-12-15), och samma bild får inte användas två gånger i omgången
+        utan_bild = [q["id"] for q in qs if not q.get("bild")]
+        if utan_bild:
+            fel.append(f"{g}: frågor i omgången saknar bild (varje fråga ska ha en bild): {utan_bild}")
+        dubbla = [b for b, n in Counter(q["bild"] for q in qs if q.get("bild")).items() if n > 1]
+        if dubbla:
+            fel.append(f"{g}: samma bild används flera gånger i omgången: {dubbla}")
+        valda[g] = ids
+        n = sum(1 for q in alla.values() if q["grupp"] == g)
+        if n < BANK_MAL:
+            varn.append(f"{g}: {n} frågor i banken (mål {BANK_MAL}) – fyll på nästa körning")
+        under = kategorier_under_minimum([q for q in alla.values() if q["grupp"] == g], g)
+        if under:
+            varn.append(f"{g}: kategorier under minimum {MIN_PER_KATEGORI}: " + ", ".join(f"{k} {m}" for k, m in under))
+        reserver_utan_bild = [q["id"] for q in alla.values() if q["grupp"] == g and not q.get("bild") and q["id"] not in ids]
+        if reserver_utan_bild:
+            varn.append(f"{g}: {len(reserver_utan_bild)} reserver saknar bild – skaffa bild innan de används: {reserver_utan_bild}")
+
+    lfel, lvarn, lokala_ids = kontrollera_lokala(omg, alla)
+    fel += lfel
+    varn += lvarn
+    print("\n".join("VARNING: " + v for v in varn))
+    if fel:
+        print("\n".join("FEL: " + f for f in fel))
+        sys.exit("Bygget stoppat – rätta felen och kör igen. Banken är oförändrad.")
+
+    valda_ids = {i for ids in valda.values() for i in ids} | set(lokala_ids)
+    for q in alla.values():
+        if q["id"] in valda_ids:
+            q["status"] = "Förslag"
+        elif q.get("status") != "Sparad":
+            q["status"] = "Reserv"
+    spara_bank(list(alla.values()))
+
+    ordning = []
+    for g in GRUPPER:
+        ordning += [alla[i] for i in valda[g]]
+        ordning += [alla[i] for i in lokala_ids if alla[i]["grupp"] == g]
+        ordning += sorted((q for q in alla.values() if q["grupp"] == g and q["id"] not in valda_ids),
+                          key=lambda q: (q.get("status") != "Sparad", q.get("kategori", "")))
+
+    rubrik = Font(bold=True)
+    forslag_fyll = PatternFill("solid", fgColor="E5F4E4")
+
+    wb = Workbook(); ws = wb.active; ws.title = "Frågor"
+    ws.append(KOLUMNER)
+    for q in ordning:
+        ws.append(rad_for(q))
+    for c in ws[1]:
+        c.font = rubrik
+    wb.save(mapp / "fragor.xlsx")
+
+    # granskningsark
+    gk = ["Beslut", "Kommentar", "Status", "Grupp", "Kategori", "Veckans", "Svarstyp", "Intro", "Fråga",
+          "Alt A", "Alt B", "Alt C", "Alt D", "Rätt svar",
+          "Visste du att", "Bild", "Spotify", "Slinga", "Giltig till", "Källor", "Id"]
+    wb = Workbook(); ws = wb.active; ws.title = "Granskning"
+    ws.append(gk)
+    for q in ordning:
+        alt = q.get("alt") or {}
+        ws.append(["Använd" if q["status"] == "Förslag" else "", "", q["status"], q["grupp"], q.get("kategori"),
+                   "Ja" if q.get("veckans") else "", q["svarstyp"], q.get("intro", ""), q["fraga"],
+                   *[alt.get(k, "") for k in ALT4], q["ratt"],
+                   q.get("visste_du_att", ""), q.get("bild", ""), q.get("spotify", ""), q.get("slinga", ""),
+                   q.get("giltig_till", ""), "\n".join(q.get("kallor") or []), q["id"]])
+    dv = DataValidation(type="list", formula1='"Använd,Spara,Kasta"', allow_blank=True)
+    ws.add_data_validation(dv); dv.add(f"A2:A{ws.max_row}")
+    bredd = {"A": 11, "B": 40, "C": 10, "D": 7, "E": 11, "F": 8, "G": 10, "H": 30, "I": 60,
+             "J": 22, "K": 22, "L": 22, "M": 22, "N": 9, "O": 50, "T": 40, "U": 22}
+    for kol, b in bredd.items():
+        ws.column_dimensions[kol].width = b
+    for c in ws[1]:
+        c.font = rubrik
+    for rad in ws.iter_rows(min_row=2):
+        for c in rad:
+            c.alignment = Alignment(wrap_text=True, vertical="top")
+        if rad[2].value == "Förslag":
+            for c in rad:
+                c.fill = forslag_fyll
+    ws.freeze_panes = "C2"
+    wb.save(mapp / "granskning.xlsx")
+
+    with zipfile.ZipFile(mapp / "veckopaket.zip", "w", zipfile.ZIP_DEFLATED) as z:
+        z.write(mapp / "fragor.xlsx", "fragor.xlsx")
+        for b in sorted((mapp / "media").glob("*")) if (mapp / "media").exists() else []:
+            z.write(b, f"media/{b.name}")
+
+    for g in GRUPPER:
+        print(f"{g}: {len(valda[g])} gemensamma + {sum(1 for i in lokala_ids if alla[i]['grupp'] == g)} lokala i omgången, "
+              f"{sum(1 for q in alla.values() if q['grupp'] == g)} i banken")
+    print(f"KLART: {mapp / 'granskning.xlsx'}")
+
+
+# ---------------------------------------------------------------- quizbeställningar
+def sajt() -> dict:
+    k = sajt_konfig()
+    if k is None:
+        sys.exit("FEL: sajtens adress och nyckel saknas – sätt VECKOTIPSET_BAS_URL och VECKOTIPSET_NYCKEL, "
+                 "eller skriv data/sajt.json (bas_url och nyckel, visas under Inställningar i admin)")
+    return k
+
+
+# ---------------------------------------------------------------- ladda upp veckopaketet
+def cmd_ladda_upp(a) -> None:
+    """Laddar upp veckans paket till sajten som utkast i alla tips (POST /api/agent/veckopaket)."""
+    import requests
+    paket = VECKOR / a.vecka / "veckopaket.zip"
+    if not paket.exists():
+        sys.exit(f"FEL: {paket} finns inte – kör bygg först.")
+    k = sajt()
+    try:
+        with paket.open("rb") as f:
+            r = requests.post(k["bas_url"].rstrip("/") + "/api/agent/veckopaket", headers=UA, timeout=300,
+                              params={"nyckel": k["nyckel"], "vecka": a.vecka},
+                              files={"paket": ("veckopaket.zip", f, "application/zip")})
+    except requests.RequestException as e:
+        sys.exit(f"FEL: kunde inte nå sajten: {e}")
+    try:
+        j = r.json()
+    except ValueError:
+        sys.exit(f"FEL: sajten svarade {r.status_code} utan JSON: {r.text[:300]}")
+    if r.status_code != 200 or not j.get("ok"):
+        sys.exit(f"FEL ({r.status_code}): {j.get('fel', j)}")
+    print(f"UPPLADDAT: {j.get('meddelande', '')}")
+
+
+def quizmapp(n: int) -> Path:
+    return VECKOR / f"quiz-{n}"
+
+
+def cmd_quizbestallningar(_a) -> None:
+    import requests
+    k = sajt()
+    r = requests.get(k["bas_url"].rstrip("/") + "/api/agent/quizbestallningar", headers=UA, timeout=60, params={"nyckel": k["nyckel"]})
+    if r.status_code != 200:
+        sys.exit(f"FEL: sajten svarade {r.status_code}: {r.text[:200]}")
+    best = r.json().get("bestallningar") or []
+    if not best:
+        print("Inga öppna beställningar.")
+        return
+    for b in best:
+        mapp = quizmapp(b["id"])
+        mapp.mkdir(parents=True, exist_ok=True)
+        (mapp / "bestallning.json").write_text(json.dumps(b, ensure_ascii=False, indent=2), encoding="utf-8")
+        tidigare = len(json.loads((mapp / "nya.json").read_text(encoding="utf-8"))) if (mapp / "nya.json").exists() else 0
+        print(f"\nBeställning {b['id']} ({b['status']}): {b['antal']} frågor, tema \"{b['tema']}\", {b['grupp']}"
+              + (", lokal anknytning" if b["lokal"] else "") + (", med kartfråga" if b["karta"] else "")
+              + f" – {b['tips']['namn']} ({b['tips']['ort'] or 'ort saknas'}), quiz \"{b['quiz']}\"")
+        if b.get("kommentar"):
+            print(f"  Önskemål: {b['kommentar']}")
+        if b["levererade"] or tidigare:
+            print(f"  Redan levererade: {b['levererade']} – nya.json har {tidigare} frågor (fortsätt där du slutade)")
+        print(f"  Mapp: {mapp}")
+
+
+def cmd_quizliknande(a) -> None:
+    fil = quizmapp(a.n) / "bestallning.json"
+    banken = json.loads(fil.read_text(encoding="utf-8")).get("banken", []) if fil.exists() else []
+    t = norm(a.text)
+    traffar = [(r, s, f) for r, s, f in liknande(a.text, 0.6)]
+    for f in banken:
+        r = round(difflib.SequenceMatcher(None, t, norm(f)).ratio(), 2)
+        if r >= 0.6:
+            traffar.append((r, "quizbanken", f))
+    print("\n".join(f"{r}  [{s}]  {f}" for r, s, f in sorted(traffar, reverse=True)) or "Inga liknande frågor.")
+
+
+def kontrollera_quizfraga(q: dict, mapp: Path, best: dict) -> list[str]:
+    fel = []
+    if not q.get("id") or not q.get("fraga"):
+        fel.append("id och fraga krävs")
+    typ = q.get("svarstyp", "Flerval")
+    if typ == "Flerval":
+        alt = q.get("alt") or {}
+        if sorted(alt) != list(ALT4) or any(not str(v).strip() for v in alt.values()) or q.get("ratt") not in ALT4:
+            fel.append("behöver exakt alternativen A–D och ett rätt svar A–D")
+        elif max(len(str(v)) for v in alt.values()) > 60:
+            fel.append("alternativen är för långa (högst ca 40 tecken, aldrig över 60)")
+    elif typ == "GeoPunkt":
+        if not best.get("karta"):
+            fel.append("beställningen ville inte ha någon kartfråga")
+        if not isinstance(q.get("lat"), (int, float)) or not isinstance(q.get("lon"), (int, float)):
+            fel.append("kartfrågan behöver lat och lon")
+    else:
+        fel.append(f"svarstyp {typ} används inte i quiz (Flerval eller GeoPunkt)")
+    if not q.get("bild") or not (mapp / "media" / q["bild"]).exists():
+        fel.append(f"bilden {q.get('bild') or '(saknas)'} finns inte i {mapp / 'media'}")
+    elif not q.get("bildlicens"):
+        fel.append("bildlicens saknas")
+    if len(q.get("kallor") or []) < 2:
+        fel.append("minst två källor krävs")
+    if q.get("lokal") and not best.get("lokal"):
+        fel.append("beställningen ville inte ha lokala frågor")
+    return fel
+
+
+def cmd_quizskicka(a) -> None:
+    import base64
+    import requests
+    k = sajt()
+    mapp = quizmapp(a.n)
+    best = json.loads((mapp / "bestallning.json").read_text(encoding="utf-8"))
+    nya = json.loads((mapp / "nya.json").read_text(encoding="utf-8"))
+    vanliga = [q for q in nya if q.get("svarstyp", "Flerval") == "Flerval"]
+    alla_fel = {q.get("id", "?"): f for q in nya if (f := kontrollera_quizfraga(q, mapp, best))}
+    if len(vanliga) > best["antal"]:
+        alla_fel["(beställningen)"] = [f"{len(vanliga)} fyrval, men bara {best['antal']} beställdes"]
+    if len({q.get("id") for q in nya}) != len(nya):
+        alla_fel["(beställningen)"] = alla_fel.get("(beställningen)", []) + ["två frågor har samma id"]
+    if alla_fel:
+        for i, f in alla_fel.items():
+            print(f"FEL {i}: " + "; ".join(f))
+        sys.exit("Inget skickades. Rätta nya.json och kör igen.")
+    skickade = 0
+    for q in nya:
+        data = {key: q.get(key) for key in ("id", "kategori", "svarstyp", "fraga", "alt", "ratt", "lat", "lon", "grans_km",
+                                             "visste_du_att", "bildlicens", "kallor", "lokal")}
+        data["bestallning_id"] = best["id"]
+        data["bild_base64"] = base64.b64encode((mapp / "media" / q["bild"]).read_bytes()).decode()
+        r = requests.post(k["bas_url"].rstrip("/") + "/api/agent/quizfraga", params={"nyckel": k["nyckel"]}, json=data, headers=UA, timeout=120)
+        svar = r.json() if r.headers.get("content-type", "").startswith("application/json") else {"fel": r.text[:200]}
+        if r.status_code != 200:
+            sys.exit(f"FEL vid {q['id']}: {r.status_code} {svar.get('fel')} – {skickade} skickade. Rätta och kör igen (skickade hoppas över).")
+        if not svar.get("redan"):
+            skickade += 1
+            logga({"id": q["id"], "vecka": f"quiz-{best['id']}", "grupp": best["grupp"], "kategori": q.get("kategori", ""),
+                   "svarstyp": q.get("svarstyp", "Flerval"), "fraga": q["fraga"], "ratt": ratt_text(q), "status": "quiz",
+                   "datum": dt.date.today().isoformat()})
+        print(f"{q['id']}: " + ("redan skickad tidigare" if svar.get("redan") else "skickad" + (" (i quizet)" if svar.get("i_quizet") else " (bara i banken – quizet var låst)")))
+    print(f"KLART: {skickade} nya frågor skickade till beställning {best['id']}. Avsluta med quizklar {best['id']}.")
+
+
+def cmd_quizklar(a) -> None:
+    import requests
+    k = sajt()
+    r = requests.post(k["bas_url"].rstrip("/") + "/api/agent/quizklar", params={"nyckel": k["nyckel"]}, headers=UA, timeout=60,
+                      json={"bestallning_id": a.n, "meddelande": a.meddelande or "", "misslyckad": a.misslyckad})
+    print(r.status_code, r.text[:300])
+
+
+# ---------------------------------------------------------------- main
+def main() -> None:
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    s = p.add_subparsers(dest="cmd", required=True)
+    s.add_parser("vecka").set_defaults(f=cmd_vecka)
+    s.add_parser("tips").set_defaults(f=cmd_tips)
+    s.add_parser("granskning").set_defaults(f=cmd_granskning)
+    x = s.add_parser("status"); x.add_argument("--vecka"); x.set_defaults(f=cmd_status)
+    x = s.add_parser("bild"); x.add_argument("commons"); x.add_argument("ut"); x.add_argument("--vecka", required=True); x.set_defaults(f=cmd_bild)
+    x = s.add_parser("spotify"); x.add_argument("lank"); x.add_argument("--svar", nargs="*"); x.set_defaults(f=cmd_spotify)
+    x = s.add_parser("liknande"); x.add_argument("text"); x.set_defaults(f=cmd_liknande)
+    x = s.add_parser("bygg"); x.add_argument("--vecka", required=True); x.set_defaults(f=cmd_bygg)
+    x = s.add_parser("ladda-upp"); x.add_argument("--vecka", required=True); x.set_defaults(f=cmd_ladda_upp)
+    x = s.add_parser("fyll"); x.add_argument("--mapp", required=True); x.add_argument("--prova", action="store_true"); x.set_defaults(f=cmd_fyll)
+    s.add_parser("quizbestallningar").set_defaults(f=cmd_quizbestallningar)
+    x = s.add_parser("quizliknande"); x.add_argument("n", type=int); x.add_argument("text"); x.set_defaults(f=cmd_quizliknande)
+    x = s.add_parser("quizskicka"); x.add_argument("n", type=int); x.set_defaults(f=cmd_quizskicka)
+    x = s.add_parser("quizklar"); x.add_argument("n", type=int); x.add_argument("--meddelande", default="")
+    x.add_argument("--misslyckad", action="store_true"); x.set_defaults(f=cmd_quizklar)
+    a = p.parse_args()
+    a.f(a)
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,18 @@
+# Veckotipset – bara projektets egna mappar ligger i repot
+/*
+!/.gitignore
+!/.gitattributes
+!/frageagent/
+!/socialagent/
+!/webb/
+
+# Nycklar och lösenord – aldrig i repot
+frageagent/data/sajt.json
+webb/site/config/config.php
+
+# Facebook-agenten körs lokalt: deltagarnas bilder, topplistor och webbläsarprofil stannar på datorn
+socialagent/veckor/
+socialagent/profil/
+
+__pycache__/
+*.pyc

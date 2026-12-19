@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#12416B">
+<title>Ingen täckning – Veckotipset</title>
+<style>
+  body { margin: 0; font: 17px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: #1d2430; background: #f4f6f9; }
+  .topp { background: #12416B; color: #fff; padding: .75rem 1rem; font-weight: 700; font-size: 1.1rem; }
+  main { max-width: 640px; margin: 0 auto; padding: 1rem; }
+  .kort { background: #fff; border-radius: 14px; padding: 1.2rem; box-shadow: 0 1px 3px rgba(20,30,50,.08); text-align: center; }
+  h1 { font-size: 1.4rem; margin: .6rem 0; }
+  p { color: #39414f; }
+  button { display: block; width: 100%; border: 0; border-radius: 12px; background: #12416B; color: #fff; font: inherit;
+    font-weight: 600; padding: 1rem; font-size: 1.1rem; margin-top: 1rem; cursor: pointer; }
+  .hjalp { color: #5b6575; font-size: .9rem; }
+</style>
+</head>
+<body>
+<div class="topp">Veckotipset</div>
+<main>
+  <section class="kort">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="72" height="72" aria-hidden="true"><rect x="4" y="4" width="112" height="112" rx="24" fill="#1F4E8C"/><g fill="none" stroke="#fff" stroke-width="5.6" stroke-linecap="round" stroke-linejoin="round"><path d="M23 42V23h19M78 23h19v19M97 78v19H78M42 97H23V78"/></g><circle cx="60" cy="60" r="20" fill="#F3B632"/><path d="M50.5 60.5l6.5 6.8 13-13.5" fill="none" stroke="#123460" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <h1>Ingen täckning just nu</h1>
+    <p>Sidan kunde inte hämtas. Gå några steg och försök igen – ute i skogen kan täckningen variera.</p>
+    <p class="hjalp">Svar som du redan har skickat är sparade i telefonen och skickas automatiskt när du har täckning igen.</p>
+    <button type="button" onclick="location.reload()">Försök igen</button>
+  </section>
+</main>
+<script>window.addEventListener('online', function () { location.reload(); });</script>
+</body>
+</html>

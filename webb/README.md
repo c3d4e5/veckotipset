@@ -1,0 +1,268 @@
+# Veckotipset – webbplatsen
+
+Tipspromenad med QR-lappar enligt kravspecen *Ronneby-tipset – kravspecifikation*. PHP 8.1+ och MySQL/MariaDB,
+inga externa PHP-bibliotek. Kartor (Leaflet/OpenStreetMap) och QR-koder (qrcodejs) laddas från CDN i webbläsaren.
+
+**Testläge just nu:** sajten körs på `https://veckotipset.cedconab.se`, och Swish-betalningen är avstängd. Vuxna
+släpps in utan betalning med status `test`. Båda delarna byts med inställningar i `config/config.php`, se nedan.
+
+## Innehåll
+
+| Mapp/fil | Vad |
+| --- | --- |
+| `site/` | Allt som laddas upp till webbhotellet (webbroten för underdomänen) |
+| `site/index.php` | Alla adresser (deltagare, admin, API, jobb) |
+| `site/app/` | Programkoden. Skyddad med `.htaccess` |
+| `site/config/config.example.php` | Mall för `config.php` – domän, databas, testläge, Swish, nycklar |
+| `site/sql/schema.sql` | Databasschemat (körs av `install.php`) |
+| `site/install.php` | Skapar tabeller, slingan och första admin. **Ta bort efter installationen** |
+| `site/data/` | Selfies, quizens vinnarbilder (`data/quizbilder/<quiz>/`), loggar och inloggningar (`data/sessioner`). Skyddad, ska vara skrivbar |
+| `site/media/` | Frågornas bilder per runda, quizens bilder (`media/quiz/`) och quizbankens bilder (`media/quizbank/`). Skrivbar |
+
+## Installera på one.com (testadressen)
+
+1. **PHP:** välj PHP 8.1 eller senare för domänen i one.com:s kontrollpanel.
+2. **Databas:** skapa en MySQL-databas i kontrollpanelen och notera värd, databasnamn, användare och lösenord.
+3. **Konfig:** `site/config/config.php` finns redan, med slumpade nycklar (`jobb_nyckel`, `api_nyckel`,
+   `install_nyckel`). Fyll i:
+   - `db` – uppgifterna från steg 2.
+   - `epost_fran` – en adress på domänen som one.com får skicka från (står på `noreply@cedconab.se`).
+   - `organisation` – organisationens namn (visas i sidfoten och villkoren).
+   - `bas_url` står redan på `https://veckotipset.cedconab.se`, och `testlage`/`betalning` står på test.
+4. **Ladda upp** allt i `site/` till underdomänens mapp. Uppgifterna (från kontrollpanelen 2026-12-07):
+   underdomänen `veckotipset.cedconab.se` pekar på `/webroots/a02f217e` (PHP 8.4), SFTP-värd
+   `ssh.crbamknpu.service.one`, användare `crbamknpu_ssh`, port 22. Databasen är `crbamknpu_veckotipset` på `localhost`.
+   Välj ett av sätten:
+   - **SFTP:** `.\ladda-upp.ps1 -MedInstall` (uppgifterna ovan är förvalda). Du skriver SFTP-lösenordet när sftp frågar.
+     Det skapas via **Skicka** under Hosting → SSH & SFTP. Senare uppdateringar: samma kommando utan `-MedInstall`.
+   - **Filhanteraren:** `.\ladda-upp.ps1 -BaraZip -MedInstall` skapar `site-uppladdning.zip`. Ladda upp den i
+     one.com:s filhanterare och packa upp den i underdomänens mapp. Filerna som börjar med punkt (`.htaccess`) måste komma med.
+   - Mapparna `data/` och `media/` måste vara skrivbara för PHP (install.php kontrollerar det).
+5. **Installera:** öppna `https://veckotipset.cedconab.se/install.php?nyckel=<install_nyckel>`. Sidan kontrollerar
+   PHP-versionen och tilläggen, skapar tabellerna och slingan och låter dig skapa huvudadministratören.
+6. **Ta bort `install.php`** från servern.
+7. **Admin:** logga in på `/admin` (lösenord + engångskod via e-post). Gå till **Lappar** → *Skapa 13 lappar*.
+   Positionerna sätts på plats med *Placera här* eller genom att dra prickarna på kartan.
+8. **Frågor:** **Frågor** → ladda upp `veckopaket.zip` från frågeagenten (`frageagent/veckor/<lördag>/`).
+   Frågorna med status "Förslag" blir valda. Justera vid behov urvalet och lappnumren och tryck *Godkänn rundan*.
+9. **Schemalagda jobb:** jobben körs automatiskt efter vanliga sidvisningar (högst var 10:e minut). För att lördagsmejlet
+   ska gå i tid även när ingen besöker sajten: lägg in ett anrop var 10:e minut till
+   `https://veckotipset.cedconab.se/jobb?nyckel=<jobb_nyckel>` – med cron hos one.com om paketet har det, annars med en
+   gratis tjänst som cron-job.org.
+
+### Testa utan att vänta på lördag
+
+En runda är öppen lördag 00:00–torsdag 23:59. I testläget kan du godkänna rundan för den pågående veckan (välj
+veckan i admin) så öppnas den direkt. Skriv ut lapparna på vanligt papper (**Lappar → Skriv ut QR-lappar**) och
+skanna dem med telefonen, eller öppna `/p/<kod>` direkt.
+
+## Byta till den riktiga domänen senare
+
+Domänen finns bara i konfig och databas, inte i koden.
+
+1. Peka den nya adressen (t.ex. `ronneby.veckotipset.se`) till samma webbhotell och mapp.
+2. Ändra `bas_url` i `config.php`. Med flera slingor på underdomäner: sätt `kak_doman` till `.veckotipset.se`,
+   så att en inloggning gäller alla slingor.
+3. Lägg till värdnamnet under **Inställningar → Adresser som visar den här slingan**.
+4. **Skriv ut lapparna först nu.** Adressen står i QR-koden och kan inte ändras efter tryck. Koden efter `/p/`
+   behålls vid domänbytet, men QR-koder som redan tryckts med testadressen slutar fungera om testadressen tas bort.
+   Låt den gamla adressen vidarebefordra till den nya så länge sådana lappar sitter uppe.
+
+Kakor som satts på testadressen följer inte med till den nya domänen. Deltagarna känns då igen via e-postinloggningen.
+
+## Slå på Swish senare
+
+Betalningen är samlad i `site/app/betalning.php` (plus adresserna `/betala`, `/betald` och `/swish/callback`).
+
+1. Skaffa Swish Handel och organisationens certifikat från banken. Lägg certifikatet utanför webbroten om möjligt.
+2. Fyll i `swish` i `config.php`, och testa först mot Swish testmiljö (MSS) genom att sätta `api_url` till MSS-adressen.
+3. Sätt `'betalning' => 'swish'` och `'testlage' => false`.
+
+Swish-koden är ett utkast som **inte är testat** mot Swish. Innan den används på riktigt behöver den testas i MSS:
+betalbegäran, återhopp till webbläsaren, callback och kontrollen hos Swish. Återbetalning från admin är inte byggd än.
+
+## Säkerhet
+
+- Lappkoderna är slumpade och går inte att gissa.
+- Frågorna skickas bara till inloggade och registrerade deltagare. Bildmapparna har ogissbara namn.
+- Deltagarens nyckel ligger i en HttpOnly-kaka som gäller 12 månader från senaste besöket. Bara en hash av nyckeln sparas i databasen.
+- Admin kräver lösenord och engångskod via e-post. Inloggningsförsök begränsas.
+- Personuppgifter rensas automatiskt enligt integritetstexten (GPS efter 12 månader, inaktiva deltagare efter 24 månader).
+
+## Appen (installerbar webbapp, 2026-12-18)
+
+Deltagarna kan lägga **Veckotipset** på hemskärmen och använda det som en app, på både iPhone och Android, utan appbutik.
+Det är samma sajt, så frågor, svar, regler (QR-lapp och GPS) och betalning fungerar precis som i webbläsaren.
+
+Appen är gemensam för alla tips (ändrat 2026-12-18), inte en app per tips. Den startar på huvudadressen med
+Veckotipsets egen design: knappen *Skanna QR-kod*, *Fortsätt i <senaste tipset>* och en karta där varje tips startplats
+är en plutt i tipsets färg (startplatsen sätts under tipsets inställningar i admin). Tryck på plutten för knappen *Gå till tipset*.
+*Visa var jag är* zoomar till de närmaste tipsen. Under kartan listas bara tips utan startplats; går kartan inte att ladda
+(t.ex. utan täckning) visas alla tips i listan.
+Först när man har skannat en lapp eller ett quiz, eller valt ett tips i listan, får sidorna tipsets egen design (färg och logga).
+Lades appen till på iPhone från en tipssida går den ändå till huvudadressen när den startas (`app.js`).
+
+| Fil | Vad |
+| --- | --- |
+| `site/sw.js` | Service worker i roten. Sidor hämtas alltid från servern först. Utan täckning visas sparad start-/resultatsida eller `assets/offline.html`. Admin, API, jobb och Swish går aldrig via den. Höj `VERSION` vid ändring |
+| `/manifest.webmanifest` | Det gemensamma manifestet (`sida_manifest()` i `sidor.php`): namnet Veckotipset, standardfärgen, ikonerna och genvägen *Skanna QR-kod*. Alla sidor länkar hit. Den gamla adressen `/<tips>/manifest.webmanifest` ger samma manifest |
+| `site/assets/ikon-*.png`, `apple-touch-icon.png` | Veckotipsets appikon och logga (bytt 2026-12-18). Alla adresser till ikonerna har `?v=<TILLGANGSVERSION>`, så **höj `TILLGANGSVERSION` i `app/vy.php` när en ikon byts** – annars visar webbläsaren och appen den sparade gamla. `sw.js` (`vt-5`) hämtar sina ikoner förbi webbläsarens cache. En installerad app på hemskärmen kan behålla den gamla ikonen tills telefonen uppdaterar den |
+| `installera_kort()` + slutet av `app.js` | Rutan "Ha Veckotipset som en app" på huvudadressen, tipsets startsida och Mina sidor. Android/Chrome får en *Installera appen*-knapp, iPhone en instruktion (Dela → Lägg till på hemskärmen). "Inte nu" döljer den i 30 dagar |
+
+Annat som kom till samtidigt:
+
+- **Skanna en lapp** på startsidan när rundan är öppen. Den inbyggda skannern öppnar lappen i samma app, så att deltagaren känns igen.
+  Skannern godtar nu även lappadresser med tipsets sökväg (`/ronneby/p/<kod>`) – tidigare godtogs bara `/p/<kod>`, så den
+  avvisade lapparna som skrivits ut efter 2026-12-17.
+- **Inloggning med kod.** Inloggningsmejlet har nu både länk och en sexsiffrig kod per person. På iPhone har appen på hemskärmen
+  egna kakor och mejllänken öppnas i Safari, så där loggar man in genom att skriva koden i appen. Koden gäller 30 minuter,
+  en gång, och bara ihop med rätt e-postadress (högst 6 försök per adress och halvtimme).
+- Startsidan har en länk *Redan registrerad? Logga in* för den som inte känns igen. Utloggning tömmer appens sparade sidor.
+
+### Push-notiser
+
+Rutan **Notiser** (startsidan, Mina sidor och avslutningen) låter deltagaren slå på notiser och välja vilka:
+
+| Notis | När |
+| --- | --- |
+| Nya frågor är ute | Första jobbkörningen efter kl. 8 när veckans runda är godkänd och öppen (normalt lördag morgon; godkänns rundan senare skickas den då) |
+| Påminnelse | Torsdag från kl. 17, bara till inloggade som har frågor kvar ("Du har 4 frågor kvar") |
+| Resultatet är klart | När resultatet har publicerats i admin |
+| Eget meddelande | Admin → Översikt → *Notiser i appen* → *Skicka ett eget meddelande* (t.ex. "Lapp 7 har flyttats"), högst 5 per dygn |
+
+- Koden ligger i `app/push.php`. Inga externa bibliotek: notisen skickas **utan innehåll** och signeras med VAPID (ES256, openssl),
+  och telefonens service worker hämtar texten från `/api/push/meddelande`. Därför behövs ingen kryptering av innehållet.
+- VAPID-nycklarna skapas automatiskt första gången och sparas i `installningar` (nyckeln `vapid`). **Ta inte bort dem** – då slutar
+  alla påslagna notiser att fungera, och deltagarna måste slå på dem igen.
+- Notiserna skickas av de schemalagda jobben (`jobb_push`), aldrig mellan kl. 21 och 8. Med cron var 10:e minut kommer
+  lördagsnotisen strax efter kl. 8. Utan cron skickas den vid första sidvisningen efter kl. 8.
+- Telefoner som avinstallerat appen eller stängt av notiserna tas bort automatiskt (svar 404/410 från push-tjänsten).
+- **iPhone:** notiser fungerar bara när tipset ligger på hemskärmen (iOS 16.4 eller senare). Rutan säger det i Safari.
+- En telefon får notiser för ett tips i taget – det senaste den slog på notiser i.
+- *Skicka en testnotis* i rutan är det snabbaste sättet att se att allt fungerar efter uppladdningen.
+
+### Små förbättringar i appen
+
+- **Skanna QR-kod** (2026-12-18): knappen finns alltid på tipsets startsida och på huvudadressen, även när rundan är stängd. Skannern godtar både lappar (`/<tips>/p/<kod>`) och quiz-QR-koder (`/<tips>/q/<kod>`). När alla lappar är besvarade blir knappen sekundär, så att ett quiz fortfarande går att skanna.
+- Startsidan visar vilka lappar som är kvar, och när alla är besvarade visas en knapp till avslutningen.
+- **Siffra på appikonen** med antalet frågor kvar (installerad app på Android, iPhone och dator). Den nollställs när allt är klart.
+- **Ficklampa** i skannern (Android/Chrome) och en kort vibration när lappen hittas.
+- Skannerns QR-läsare för iPhone (jsQR) hämtas i förväg och sparas, så att skannern startar direkt.
+- En ruta längst ner visar hur många svar som väntar på täckning. De skickas också när appen öppnas igen.
+- **Utmana en vän** på avslutningssidan: telefonens delningsmeny (eller kopiera länken).
+- Villkorstexten (standardtexten) nämner notiserna. Har tipset en egen villkorstext behöver den uppdateras för hand.
+
+Bra att veta:
+
+- Appen kräver https (det har sajten). Notiserna behöver tabellen `push_prenumerationer`; den skapas automatiskt (schemaversion 13).
+- **iPhone:** kameran i telefonen öppnar QR-koder i Safari, inte i appen. Använd *Skanna en lapp* i appen. Första gången i appen
+  loggar man in med koden från mejlet (eller registrerar sig direkt i appen).
+- **Android:** Chrome installerar en riktig app (WebAPK). Då öppnas oftast även lappar som skannas med kameran direkt i appen.
+- **Swish senare:** återhoppet från Swish-appen hamnar i webbläsaren, inte i hemskärmsappen på iPhone. Det behöver lösas
+  (t.ex. att sidan `/betald` säger "gå tillbaka till appen" och appen kollar betalningen) när Swish slås på.
+- Inte testat mot PHP: datorn har ingen PHP. Manifestet, service workern, installationsrutan, offlinesidan, skannergenvägen,
+  notisrutan (med låtsad push-tjänst), kön och delningen är testade i webbläsaren mot en kopia av startsidan. Omvandlingen av
+  signaturen till ES256 är kontrollerad i Python. Testa efter uppladdning:
+  1. `https://veckotipset.cedconab.se/manifest.webmanifest` ska visa JSON med namnet Veckotipset.
+  2. Logga in med koden från mejlet.
+  3. Lägg appen på hemskärmen, slå på notiser och tryck *Skicka en testnotis*. Kommer ingen notis: titta i `data/logg/` efter
+     rader som börjar med `push:`.
+
+## Sidhuvud och QR-koder (2026-12-18)
+
+- **Sidhuvudet** (`sida_start()` i `app/vy.php`) visar *[ikon] Veckotipset / [tipsets logga] Tipsets namn*. Veckotipset
+  leder till huvudadressen med alla tips, tipsets namn till tipsets startsida (i admin till översikten, med "· admin").
+  Huvudadressen visar bara Veckotipset. Under 520 px bredd döljs ordet Veckotipset och bara ikonen står kvar.
+- **QR-koder utan webbadress:** QR-lapparna (`admin_skriv_ut_lappar()`), quizaffischen (`admin_quiz_affisch()`) och
+  storbilden visar aldrig adressen i text. Lapparna säger "Skanna med mobilkameran eller appen", affischen
+  "Skanna med mobilkameran eller appen och var med!".
+
+## Lapparnas karta och rundans längd (2026-12-19)
+
+- **Dra-kartan i admin** (Admin → Lappar, `admin_lappar()` + `assets/admin.js`): flygfoto eller stigkarta med alla lappar
+  som har position, numrerade prickar, radiecirklar och en streckad linje 1 → 13. Dra en prick så sparas positionen
+  när man släpper (samma anrop som "Placera här", `atgard=position`). Går sparandet fel hoppar pricken tillbaka.
+  📍 visar telefonens egen position (följer med när man går). "Placera här" finns kvar.
+- **Kartsidan för deltagare** (`/<tips>/karta`, `sida_karta()` i `app/sidor.php`): stigkarta med flygfoto som val,
+  numrerade lappar, 📍 för egen position och – för inloggad deltagare – gröna lappar som är besvarade den här veckan.
+  Knappen *Karta över lapparna* på tipsets startsida visas bara när minst en lapp har position. Sidan kräver ingen inloggning.
+- **Rundans längd:** fritextfältet *Rundans längd* i Admin → Inställningar (kolumnen `slingor.langd`, schemaversion 20),
+  t.ex. "2,5 km". Visas på startsidan ("…13 lappar längs slingan, ca 2,5 km.") och på kartsidan. Tomt = visas inte.
+
+## Familjetestet borttaget (2026-12-19)
+
+Familjetestet (en egen runda, vecka 2000-01-01, via `/test` med knappen "Nästa fråga") är borttaget. Migration v21
+raderade testrundorna i alla tips med frågor, registreringar, svar, avslutningsbilder och mediamappar; deltagarna finns
+kvar. Gamla länkar till `/<tips>/test` och `/<tips>/test/<nr>` skickas till tipsets startsida. För att prova en runda:
+godkänn veckans runda och skanna lapparna (se *Testa utan att vänta på lördag*).
+Kontrollerat på testdomänen samma dag: testrundorna var borta i alla tips och `/test`-länkarna gick till startsidan.
+
+## Admin: steglista, testinfo och bocka i alla (2026-12-19)
+
+- **Steglista på Översikt** (`admin_steglista()` i `app/admin.php`): veckans och nästa rundas steg (veckopaket uppladdat,
+  lapp 13 granskad, frågorna granskade och rundan godkänd, priser ifyllda, flaggade svar granskade, resultatet
+  publicerat, Facebook-inlägget) med ✓/○, länk till var steget görs och sista dag
+  ("senast fredag · om 3 dagar"). Gul markering när det är högst en dag kvar, röd när steget är försenat. Förberedelser ska
+  vara klara fredagen före rundan, resultatstegen fredagen efter. Lokal admin ser alla steg men har bara länkar till sina
+  egna; huvudadminens steg står som "(görs av huvudadmin)". Facebook-steget är en bock som admin sätter själv
+  (`rundor.facebook_tid`, schemaversion 19).
+- **Testinfo:** så länge tipset inte tar betalt (ingen Swish, `testinfo()` i `app/betalning.php`) visas rutan
+  "Vi kör några veckors testning, innan vi börjar samla in pengar och dela ut priser." på registreringen och
+  tipsets startsida. Den försvinner av sig själv när Swish slås på.
+- **Bocka i alla på Svar** (Admin → Svar, `admin_svar()` + `assets/admin.js`): knappen under rubriken *Granskad*
+  bockar i alla flaggade svar som inte är granskade och byter till *Bocka ur alla*. Inget sparas förrän man trycker
+  *Markera valda som granskade*, som finns både ovanför och under tabellen. Knappen syns bara när det finns rutor.
+
+## Egna quiz
+
+Varje tips kan göra egna quiz under **Admin → Quiz**: en QR-kod (`/<tips>/q/<kod>`), start- och sluttid, fyrvalsfrågor
+och en kartfråga sist. Quizen fungerar även när tipset är vilande. Koden ligger i `app/quiz.php`.
+
+- **Kostnad och priser:** ett pris per quiz (0 = gratis) som betalas med Swish vid Starta, och ett pris per placering
+  med text och bild. Quizens Swish-intäkter räknas in på Ändamålssidan.
+- **Storbild och resultat:** storbild för projektor med QR-kod, topplista och priser, och facit när quizet har stängt.
+- **Flöde (2026-12-18):** mellansidan "Visa fråga" (där klockan startar) visas bara före första frågan och före
+  kartfrågan. Efter "Nästa fråga" laddas bilden och en vanlig fyrvalsfråga visas direkt. Mellansidan visas ändå om
+  bilden inte laddades eller om frågan redan har öppnats (efter omladdning). Logiken ligger i `nasta()`/`visa()` i quizdelen
+  av `assets/app.js`.
+- **Vinnarbilder (2026-12-18):** efter sista frågan visas rutan "Ta en vinnarbild!" överst på resultatsidan (kameran
+  eller bildgalleriet, samtycke till visning på storbild och resultatsida). Bara vuxna, en bild per deltagare, som kan
+  bytas eller tas bort. Bilden sparas som JPEG (högst 1600 px) i `data/quizbilder/<quiz>/` och visas via
+  `/<tips>/q/<kod>/bild/<fil>`. Med minst 5 bilder visar resultatsidan och storbilden ett bildspel utan namn (ny bild var
+  5:e sekund, listan hämtas från `/api/quiz/bilder` var 30:e sekund). Admin ser bilderna under quizets Resultat, med
+  Ta bort och zip. Rensningsjobbet raderar dem 30 dagar efter att quizet stängt; de raderas direkt när quizet eller
+  deltagaren tas bort. Koden ligger i `app/quizbilder.php`, tabellen `quizbilder` (schemaversion 18).
+
+### Quizbanken (2026-12-18)
+
+En gemensam bank med färdiga frågor, under **Hämta frågor ur quizbanken** på quizets sida (`/admin/quiz/bank?id=<quiz>`).
+Koden ligger i `app/quizbank.php` och tabellerna `quizbank` och `quizbestallningar` (schemaversion 16–17).
+
+| Källa | Hur den kommer in |
+| --- | --- |
+| Beställda | Frågeagentens frågor från beställningar (nedan) |
+| Veckofrågor | Fyrval och kartfrågor från rundor vars resultat har publicerats |
+| Delade | Egna quizfrågor med "Dela" ikryssat (av som standard), först när quizet har stängt |
+
+- Banken fylls på automatiskt när banksidan eller agentens API används. Ingen cron behövs.
+- Lokala frågor syns bara för sitt tips. En fråga kopieras med bild till quizet och kan ändras där.
+- Huvudadmin kan **Ta bort ur banken**. Raden döljs (`borttagen = 1`) i stället för att raderas, så att den inte importeras igen.
+
+### Beställningar till frågeagenten
+
+På quizets sida kan admin beställa 1–20 frågor med tema, målgrupp, lokal anknytning, kartfråga och fritt önskemål.
+Frågeagenten (`../frageagent`, instruktionerna i `QUIZ.md`) hämtar beställningarna varje dag kl. 07 och levererar via
+API:t med agentnyckeln (samma som för granskningen):
+
+| Adress | Vad |
+| --- | --- |
+| `GET /api/agent/quizbestallningar` | Öppna beställningar med tipsets ort och källor och bankens frågetexter. Markerar dem som påbörjade |
+| `POST /api/agent/quizfraga` | En fråga som JSON, med bilden som base64 (högst 3 MB). Läggs i banken och i quizet om ingen har börjat det |
+| `POST /api/agent/quizklar` | Avslutar beställningen som levererad eller misslyckad, med ett meddelande till admin |
+
+## Inte byggt än
+
+- Swish i drift och återbetalning (se ovan).
+- Frågorna i förbättringsförslaget. Avslutningen har i stället "Tipsa om en lokal handlare" (där priserna köps, alltid till fullpris).
+- Granskning av frågeagentens förslag direkt i admin, med kommentarer tillbaka till agenten. Agentens `granskning.xlsx` används som förut.
+- En huvudsida på huvuddomänen med alla slingor på en karta.

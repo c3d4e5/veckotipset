@@ -1,0 +1,83 @@
+[
+  {
+    "id": "Q1-01",
+    "kategori": "Historia",
+    "svarstyp": "Flerval",
+    "lokal": false,
+    "fraga": "Fyrtornet på Faros räknades till antikens sju underverk. Vid vilken stad stod det?",
+    "alt": {
+      "A": "Aten",
+      "B": "Alexandria",
+      "C": "Rhodos",
+      "D": "Kartago"
+    },
+    "ratt": "B",
+    "bild": "Q1-01.jpg",
+    "bildlicens": "Foto: Віщун, CC BY-SA 4.0, Wikimedia Commons",
+    "visste_du_att": "Fyren byggdes på 200-talet f.Kr. och förstördes av jordbävningar under medeltiden. Ön Faros har gett namn åt ordet för fyr på flera språk, till exempel franskans phare.",
+    "kallor": [
+      "https://snl.no/Faros",
+      "https://lex.dk/Faros",
+      "https://www.nationalgeographic.com/history/history-magazine/article/this-wonder-of-the-ancient-world-shone-brightly-for-more-than-a-thousand-years"
+    ]
+  },
+  {
+    "id": "Q1-02",
+    "kategori": "Allmänt",
+    "svarstyp": "Flerval",
+    "lokal": false,
+    "fraga": "Vilken färg har lanternan på ett fartygs babordssida?",
+    "alt": {
+      "A": "Grön",
+      "B": "Vit",
+      "C": "Gul",
+      "D": "Röd"
+    },
+    "ratt": "D",
+    "bild": "Q1-02.jpg",
+    "bildlicens": "Foto: Alfred Worthington, Public domain, Wikimedia Commons",
+    "visste_du_att": "Babord är vänster sida sett i färdriktningen och har röd lanterna, styrbord har grön.",
+    "kallor": [
+      "https://snl.no/lanterne_-_lys_p%C3%A5_fart%C3%B8y",
+      "https://www.biltema.se/guider/bat/snabbguide-till-batbelysning-och-lanternor-pa-baten/"
+    ]
+  },
+  {
+    "id": "Q1-03",
+    "kategori": "Allmänt",
+    "svarstyp": "Flerval",
+    "lokal": false,
+    "fraga": "Hur många meter är en nautisk mil?",
+    "alt": {
+      "A": "1 852 m",
+      "B": "1 609 m",
+      "C": "1 000 m",
+      "D": "10 000 m"
+    },
+    "ratt": "A",
+    "bild": "Q1-03.jpg",
+    "bildlicens": "Foto: Alvesgaspar, CC BY-SA 3.0, Wikimedia Commons",
+    "visste_du_att": "En knop är en nautisk mil per timme. Längden bestämdes internationellt 1929 och motsvarar ungefär en bågminut längs en meridian.",
+    "kallor": [
+      "https://snl.no/nautisk_mil",
+      "https://en.wikipedia.org/wiki/Nautical_mile"
+    ]
+  },
+  {
+    "id": "Q1-K",
+    "kategori": "Geografi",
+    "svarstyp": "GeoPunkt",
+    "lokal": false,
+    "fraga": "Sätt ut Långe Jan, Sveriges högsta fyr, på kartan.",
+    "lat": 56.1966,
+    "lon": 16.3994,
+    "grans_km": 20,
+    "bild": "Q1-K.jpg",
+    "bildlicens": "Foto: Marcus Bornestav, CC BY-SA 4.0, Wikimedia Commons",
+    "visste_du_att": "Långe Jan på Ölands södra udde är knappt 42 meter hög och tändes första gången 1785.",
+    "kallor": [
+      "https://sjofartsverket.se/en/about-us/visningsfyrar/south-cape-of-oland--lange-jan",
+      "https://en.wikipedia.org/wiki/L%C3%A5nge_Jan"
+    ]
+  }
+]
