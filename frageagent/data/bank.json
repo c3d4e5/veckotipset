@@ -34,35 +34,6 @@
     "status": "Reserv"
   },
   {
-    "id": "2026-12-12-V05",
-    "grupp": "Vuxen",
-    "kategori": "Geografi",
-    "veckans": true,
-    "amne": "Smygehuk",
-    "slinga": "",
-    "svarstyp": "GeoPunkt",
-    "intro": "Längst ner i Sverige, där havet breder ut sig åt alla håll, står en skylt som pekar mot landets nordligaste punkt.",
-    "fraga": "Var ligger Smygehuk, Sveriges sydligaste udde? Sätt ut platsen på kartan.",
-    "alt": {},
-    "ratt": "Smygehuk",
-    "lat": 55.3369,
-    "lon": 13.3594,
-    "grans_km": 25,
-    "kartstart": "Sverige",
-    "bild": "2026-12-12-V05.jpg",
-    "bildlicens": "Foto: Klugschnacker, CC BY-SA 3.0, Wikimedia Commons",
-    "spotify": "",
-    "visste_du_att": "Smygehuk ligger i Trelleborgs kommun. Vid udden står en skylt som pekar mot Treriksröset, Sveriges nordligaste punkt.",
-    "lank_fredag": "",
-    "giltig_till": "",
-    "kallor": [
-      "https://sv.wikipedia.org/wiki/Smygehuk",
-      "https://en.wikipedia.org/wiki/Smygehuk"
-    ],
-    "skapad": "2026-12-07",
-    "status": "Förslag"
-  },
-  {
     "id": "2026-12-12-V06",
     "grupp": "Vuxen",
     "kategori": "Geografi",
@@ -89,47 +60,13 @@
       "https://en.wikipedia.org/wiki/Angkor_Wat"
     ],
     "skapad": "2026-12-07",
-    "status": "Reserv"
-  },
-  {
-    "id": "2026-12-12-V08",
-    "grupp": "Vuxen",
-    "kategori": "Musik",
-    "veckans": true,
-    "amne": "Tänd ett ljus",
-    "slinga": "",
-    "svarstyp": "Musik",
-    "intro": "Tre röster, nästan inga instrument och en uppmaning att tända ljus i mörkret.",
-    "fraga": "Vilket år kom den här julsången?",
-    "alt": {
-      "A": "1984",
-      "B": "1987",
-      "C": "1990",
-      "D": "1993"
-    },
-    "ratt": "B",
-    "lat": null,
-    "lon": null,
-    "grans_km": null,
-    "kartstart": "",
-    "bild": "2026-12-12-V08.jpg",
-    "bildlicens": "Foto: PtrQs, CC BY-SA 4.0, Wikimedia Commons",
-    "spotify": "https://open.spotify.com/track/0WeT9UnF79pGH5ohYHsnD9",
-    "visste_du_att": "Triad bestod av Lasse Lindbom, Janne Bark och Niklas Strömstedt och var aktiv bara 1987–1988 – men låten spelas varje jul.",
-    "lank_fredag": "",
-    "giltig_till": "",
-    "kallor": [
-      "https://sv.wikipedia.org/wiki/Tänd_ett_ljus",
-      "https://sv.wikipedia.org/wiki/Triad_(musikgrupp)"
-    ],
-    "skapad": "2026-12-07",
     "status": "Förslag"
   },
   {
     "id": "2026-12-12-V11",
     "grupp": "Vuxen",
     "kategori": "Lokal",
-    "veckans": false,
+    "veckans": true,
     "amne": "Kockums emaljerverk",
     "slinga": "ronneby",
     "svarstyp": "Flerval",
@@ -146,8 +83,8 @@
     "lon": null,
     "grans_km": null,
     "kartstart": "",
-    "bild": "",
-    "bildlicens": "",
+    "bild": "2026-12-12-V11.jpg",
+    "bildlicens": "Foto: Blekinge museum, CC BY-SA 4.0, Wikimedia Commons",
     "spotify": "",
     "visste_du_att": "Kockums emaljverk gjorde muggar, kannor, hinkar och grytor som exporterades över stora delar av världen. Tillverkningen upphörde 1971.",
     "lank_fredag": "",
@@ -155,211 +92,6 @@
     "kallor": [
       "https://sv.wikipedia.org/wiki/Kockums_Emaljerverk",
       "https://www.visitblekinge.se/en/ronneby/ronnebys-historia"
-    ],
-    "skapad": "2026-12-07",
-    "status": "Reserv"
-  },
-  {
-    "id": "2026-12-12-V12",
-    "grupp": "Vuxen",
-    "kategori": "Lokal",
-    "veckans": false,
-    "amne": "Stadsprivilegier",
-    "slinga": "ronneby",
-    "svarstyp": "Flerval",
-    "intro": "Ronneby räknas som Blekinges äldsta stad. Ett gammalt privilegiebrev visar hur länge den har varit stad.",
-    "fraga": "Från vilket år är de äldsta kända stadsprivilegierna?",
-    "alt": {
-      "A": "1387",
-      "B": "1487",
-      "C": "1587",
-      "D": "1680"
-    },
-    "ratt": "A",
-    "lat": null,
-    "lon": null,
-    "grans_km": null,
-    "kartstart": "",
-    "bild": "2026-12-12-V12.jpg",
-    "bildlicens": "Foto: Blekinge museum, CC0, Wikimedia Commons",
-    "spotify": "",
-    "visste_du_att": "Ronneby förlorade sina stadsrättigheter när Karlskrona grundades 1680 och fick tillbaka dem först 1882.",
-    "lank_fredag": "",
-    "giltig_till": "",
-    "kallor": [
-      "https://sv.wikipedia.org/wiki/Ronneby",
-      "https://en.wikipedia.org/wiki/Ronneby",
-      "https://www.visitblekinge.se/en/ronneby/ronnebys-historia"
-    ],
-    "skapad": "2026-12-07",
-    "status": "Förslag"
-  },
-  {
-    "id": "2026-12-12-V15",
-    "grupp": "Vuxen",
-    "kategori": "Mat",
-    "veckans": false,
-    "amne": "Saffran",
-    "slinga": "",
-    "svarstyp": "Flerval",
-    "intro": "Doften av nybakade lussekatter sprider sig i köken så här års, och det är saffranet som ger både färg och smak.",
-    "fraga": "Saffran kommer från en blomma. Vilken?",
-    "alt": {
-      "A": "Krokus",
-      "B": "Ringblomma",
-      "C": "Iris",
-      "D": "Tagetes"
-    },
-    "ratt": "A",
-    "lat": null,
-    "lon": null,
-    "grans_km": null,
-    "kartstart": "",
-    "bild": "2026-12-12-V15.jpg",
-    "bildlicens": "Foto: erik forsberg from Helsingborg, Sweden, CC BY 2.0, Wikimedia Commons",
-    "spotify": "",
-    "visste_du_att": "Saffran är de torkade pistillmärkena från saffranskrokus. Det går åt 100 000–150 000 blommor till ett kilo – därför är det världens dyraste krydda.",
-    "lank_fredag": "",
-    "giltig_till": "",
-    "kallor": [
-      "https://sv.wikipedia.org/wiki/Saffran",
-      "https://en.wikipedia.org/wiki/Saffron"
-    ],
-    "skapad": "2026-12-07",
-    "status": "Förslag"
-  },
-  {
-    "id": "2026-12-12-V16",
-    "grupp": "Vuxen",
-    "kategori": "Historia",
-    "veckans": false,
-    "amne": "Kalenderbytet",
-    "slinga": "",
-    "svarstyp": "Flerval",
-    "intro": "En gång i svensk historia gick man och lade sig en onsdag i februari och vaknade på torsdagen – den 1 mars.",
-    "fraga": "Vilket år bytte Sverige till den gregorianska kalendern?",
-    "alt": {
-      "A": "1700",
-      "B": "1712",
-      "C": "1734",
-      "D": "1753"
-    },
-    "ratt": "D",
-    "lat": null,
-    "lon": null,
-    "grans_km": null,
-    "kartstart": "",
-    "bild": "2026-12-12-V16.jpg",
-    "bildlicens": "Foto: R. Henrik Nilsson, CC BY 4.0, Wikimedia Commons",
-    "spotify": "",
-    "visste_du_att": "Sverige tog bort elva dagar i ett svep: onsdagen den 17 februari 1753 följdes direkt av torsdagen den 1 mars. År 1712 hade Sverige däremot en 30 februari, när man gav upp ett tidigare försök att byta kalender.",
-    "lank_fredag": "",
-    "giltig_till": "",
-    "kallor": [
-      "https://sv.wikipedia.org/wiki/Gregorianska_kalendern",
-      "https://en.wikipedia.org/wiki/Swedish_calendar"
-    ],
-    "skapad": "2026-12-07",
-    "status": "Förslag"
-  },
-  {
-    "id": "2026-12-12-V19",
-    "grupp": "Vuxen",
-    "kategori": "Film",
-    "veckans": false,
-    "amne": "Ensam hemma",
-    "slinga": "",
-    "svarstyp": "Flerval",
-    "intro": "En pojke blir glömd hemma när hela familjen åker på julresa till Paris. Filmen har blivit en självklar del av julen i många hem.",
-    "fraga": "Ensam hemma hade svensk biopremiär den 14 december. Vilket år?",
-    "alt": {
-      "A": "1984",
-      "B": "1987",
-      "C": "1990",
-      "D": "1993"
-    },
-    "ratt": "C",
-    "lat": null,
-    "lon": null,
-    "grans_km": null,
-    "kartstart": "",
-    "bild": "2026-12-12-V19.jpg",
-    "bildlicens": "Foto: Famartin, CC BY-SA 4.0, Wikimedia Commons",
-    "spotify": "",
-    "visste_du_att": "Filmen blev 1990 års mest populära film och gjorde Macaulay Culkin till en av de mest kända barnskådespelarna någonsin.",
-    "lank_fredag": "",
-    "giltig_till": "",
-    "kallor": [
-      "https://sv.wikipedia.org/wiki/Ensam_hemma",
-      "https://en.wikipedia.org/wiki/Home_Alone"
-    ],
-    "skapad": "2026-12-07",
-    "status": "Förslag"
-  },
-  {
-    "id": "2026-12-12-V22",
-    "grupp": "Vuxen",
-    "kategori": "Historia",
-    "veckans": false,
-    "amne": "Nobelpriset",
-    "slinga": "",
-    "svarstyp": "Flerval",
-    "intro": "Varje år den 10 december delas Nobelprisen ut i Stockholm. Första gången var 1901.",
-    "fraga": "Vem var Sveriges kung då?",
-    "alt": {
-      "A": "Oscar II",
-      "B": "Gustaf V",
-      "C": "Karl XV",
-      "D": "Oscar I"
-    },
-    "ratt": "A",
-    "lat": null,
-    "lon": null,
-    "grans_km": null,
-    "kartstart": "",
-    "bild": "2026-12-12-V22.jpg",
-    "bildlicens": "Foto: Berlin-George, CC BY-SA 3.0, Wikimedia Commons",
-    "spotify": "",
-    "visste_du_att": "Oscar II var kung 1872–1907. De första Nobelprisen delades ut den 10 december 1901.",
-    "lank_fredag": "",
-    "giltig_till": "",
-    "kallor": [
-      "https://sv.wikipedia.org/wiki/Oscar_II",
-      "https://en.wikipedia.org/wiki/Nobel_Prize"
-    ],
-    "skapad": "2026-12-07",
-    "status": "Förslag"
-  },
-  {
-    "id": "2026-12-12-V24",
-    "grupp": "Vuxen",
-    "kategori": "Natur",
-    "veckans": false,
-    "amne": "Nationalfågel",
-    "slinga": "",
-    "svarstyp": "Flerval",
-    "intro": "Både 1962 och 2015 fick svenskarna rösta fram en fågel som skulle få kallas Sveriges nationalfågel.",
-    "fraga": "Vilken fågel vann båda gångerna?",
-    "alt": {
-      "A": "Talgoxe",
-      "B": "Koltrast",
-      "C": "Domherre",
-      "D": "Rödhake"
-    },
-    "ratt": "B",
-    "lat": null,
-    "lon": null,
-    "grans_km": null,
-    "kartstart": "",
-    "bild": "2026-12-12-V24.jpg",
-    "bildlicens": "Foto: W.carter, CC BY-SA 4.0, Wikimedia Commons",
-    "spotify": "",
-    "visste_du_att": "Koltrasten vann omröstningarna 1962 och 2015. 1962 kom domherren knapp tvåa.",
-    "lank_fredag": "",
-    "giltig_till": "",
-    "kallor": [
-      "https://sv.wikipedia.org/wiki/Koltrast",
-      "https://birdlife.se/nationalfagel/"
     ],
     "skapad": "2026-12-07",
     "status": "Förslag"
@@ -457,40 +189,6 @@
     "status": "Reserv"
   },
   {
-    "id": "2026-12-12-B08",
-    "grupp": "Barn",
-    "kategori": "Musik",
-    "veckans": true,
-    "amne": "Lejonkungen",
-    "slinga": "",
-    "svarstyp": "Musik",
-    "intro": "I Lejonkungen träffar Simba två glada vänner som sjunger om att inte oroa sig.",
-    "fraga": "Vilket djur är Pumbaa?",
-    "alt": {
-      "A": "En surikat",
-      "B": "Ett vårtsvin",
-      "C": "Ett lejon",
-      "D": "En flodhäst"
-    },
-    "ratt": "B",
-    "lat": null,
-    "lon": null,
-    "grans_km": null,
-    "kartstart": "",
-    "bild": "2026-12-12-B08.jpg",
-    "bildlicens": "Foto: Daniel Case, CC BY-SA 4.0, Wikimedia Commons",
-    "spotify": "https://open.spotify.com/track/2GUFGAsD35p1fEFo3g1RRr",
-    "visste_du_att": "Timon är surikaten och Pumbaa är vårtsvinet. ”Hakuna matata” betyder ungefär ”inga bekymmer” på swahili.",
-    "lank_fredag": "",
-    "giltig_till": "",
-    "kallor": [
-      "https://sv.wikipedia.org/wiki/Pumbaa",
-      "https://en.wikipedia.org/wiki/Pumbaa"
-    ],
-    "skapad": "2026-12-07",
-    "status": "Förslag"
-  },
-  {
     "id": "2026-12-12-B11",
     "grupp": "Barn",
     "kategori": "Lokal",
@@ -525,315 +223,6 @@
     "status": "Reserv"
   },
   {
-    "id": "2026-12-12-B13",
-    "grupp": "Barn",
-    "kategori": "Årstid",
-    "veckans": false,
-    "amne": "Advent",
-    "slinga": "",
-    "svarstyp": "Flerval",
-    "intro": "I december blir det mörkt tidigt, så vi tänder ljus i fönstren. På söndag är det fjärde advent.",
-    "fraga": "Hur många ljus brinner då i adventsljusstaken?",
-    "alt": {
-      "A": "1",
-      "B": "2",
-      "C": "3",
-      "D": "4"
-    },
-    "ratt": "D",
-    "lat": null,
-    "lon": null,
-    "grans_km": null,
-    "kartstart": "",
-    "bild": "2026-12-12-B13.jpg",
-    "bildlicens": "Foto: Wildfeuer, CC BY 2.5, Wikimedia Commons",
-    "spotify": "",
-    "visste_du_att": "Man tänder ett nytt ljus varje söndag i advent. På fjärde advent brinner alla fyra – och då är det snart jul!",
-    "lank_fredag": "",
-    "giltig_till": "2026-12-24",
-    "kallor": [
-      "https://sv.wikipedia.org/wiki/Adventsljusstake",
-      "https://sv.wikipedia.org/wiki/Advent"
-    ],
-    "skapad": "2026-12-07",
-    "status": "Förslag"
-  },
-  {
-    "id": "2026-12-12-B16",
-    "grupp": "Barn",
-    "kategori": "Djur",
-    "veckans": false,
-    "amne": "Igelkott",
-    "slinga": "",
-    "svarstyp": "Flerval",
-    "intro": "När det blir kallt och mörkt gör djuren på olika sätt. Några är vakna hela vintern, andra inte.",
-    "fraga": "Vilket av de här djuren sover i vinterdvala?",
-    "alt": {
-      "A": "Ekorren",
-      "B": "Räven",
-      "C": "Igelkotten",
-      "D": "Haren"
-    },
-    "ratt": "C",
-    "lat": null,
-    "lon": null,
-    "grans_km": null,
-    "kartstart": "",
-    "bild": "2026-12-12-B16.jpg",
-    "bildlicens": "Foto: Scott Wylie, CC BY 4.0, Wikimedia Commons",
-    "spotify": "",
-    "visste_du_att": "Igelkotten äter sig fet på hösten och sover sedan hela vintern. Ekorren är vaken men kan stanna i boet när det är dåligt väder.",
-    "lank_fredag": "",
-    "giltig_till": "",
-    "kallor": [
-      "https://sv.wikipedia.org/wiki/Igelkott",
-      "https://en.wikipedia.org/wiki/European_hedgehog",
-      "https://sv.wikipedia.org/wiki/Ekorre"
-    ],
-    "skapad": "2026-12-07",
-    "status": "Förslag"
-  },
-  {
-    "id": "2026-12-12-B18",
-    "grupp": "Barn",
-    "kategori": "Kroppen",
-    "veckans": false,
-    "amne": "Mjölktänder",
-    "slinga": "",
-    "svarstyp": "Flerval",
-    "intro": "När man är liten får man sina första tänder. Sedan börjar de lossna, en efter en.",
-    "fraga": "Hur många mjölktänder har ett barn när alla har kommit?",
-    "alt": {
-      "A": "20",
-      "B": "24",
-      "C": "28",
-      "D": "32"
-    },
-    "ratt": "A",
-    "lat": null,
-    "lon": null,
-    "grans_km": null,
-    "kartstart": "",
-    "bild": "2026-12-12-B18.jpg",
-    "bildlicens": "Foto: Shixart1985, CC BY 2.0, Wikimedia Commons",
-    "spotify": "",
-    "visste_du_att": "Tio uppe och tio nere. Vuxna får sedan upp till 32 tänder.",
-    "lank_fredag": "",
-    "giltig_till": "",
-    "kallor": [
-      "https://sv.wikipedia.org/wiki/Mjölktand",
-      "https://en.wikipedia.org/wiki/Deciduous_teeth"
-    ],
-    "skapad": "2026-12-07",
-    "status": "Förslag"
-  },
-  {
-    "id": "2026-12-12-B20",
-    "grupp": "Barn",
-    "kategori": "Mat",
-    "veckans": false,
-    "amne": "Popcorn",
-    "slinga": "",
-    "svarstyp": "Flerval",
-    "intro": "Filmkväll! Skålen står framme och det smäller och poppar i kastrullen.",
-    "fraga": "Vad görs popcorn av?",
-    "alt": {
-      "A": "Ris",
-      "B": "Vete",
-      "C": "Majs",
-      "D": "Potatis"
-    },
-    "ratt": "C",
-    "lat": null,
-    "lon": null,
-    "grans_km": null,
-    "kartstart": "",
-    "bild": "2026-12-12-B20.jpg",
-    "bildlicens": "Foto: jon collier from waltham, ma, usa, CC BY-SA 2.0, Wikimedia Commons",
-    "spotify": "",
-    "visste_du_att": "När majskornet blir varmt blir vattnet inuti ånga, och till slut smäller skalet: pop!",
-    "lank_fredag": "",
-    "giltig_till": "",
-    "kallor": [
-      "https://sv.wikipedia.org/wiki/Popcorn",
-      "https://en.wikipedia.org/wiki/Popcorn"
-    ],
-    "skapad": "2026-12-07",
-    "status": "Förslag"
-  },
-  {
-    "id": "2026-12-19-V01",
-    "grupp": "Vuxen",
-    "kategori": "Sport",
-    "veckans": true,
-    "amne": "Dart",
-    "slinga": "",
-    "svarstyp": "Flerval",
-    "intro": "Dart-VM pågår på Alexandra Palace i London ända fram till nyår, och publiken jublar högt vid varje perfekt kast.",
-    "fraga": "Hur många poäng är det högsta man kan få med tre pilar?",
-    "alt": {
-      "A": "150",
-      "B": "170",
-      "C": "180",
-      "D": "200"
-    },
-    "ratt": "C",
-    "lat": null,
-    "lon": null,
-    "grans_km": null,
-    "kartstart": "",
-    "bild": "2026-12-19-V01.jpg",
-    "bildlicens": "Foto: Acabashi, CC BY-SA 4.0, Wikimedia Commons",
-    "spotify": "",
-    "visste_du_att": "180 poäng får man när alla tre pilarna träffar trippel 20. 170 är däremot den högsta utgång man kan göra, eftersom sista pilen måste sitta i en dubbel eller i bullseye.",
-    "lank_fredag": "",
-    "giltig_till": "",
-    "kallor": [
-      "https://en.wikipedia.org/wiki/Darts",
-      "https://sv.wikipedia.org/wiki/Dart",
-      "https://en.wikipedia.org/wiki/2027_PDC_World_Darts_Championship"
-    ],
-    "skapad": "2026-12-15",
-    "status": "Förslag"
-  },
-  {
-    "id": "2026-12-19-V02",
-    "grupp": "Vuxen",
-    "kategori": "Lokal",
-    "veckans": true,
-    "amne": "Asplundvillan",
-    "slinga": "ronneby",
-    "svarstyp": "Flerval",
-    "intro": "Längs Övre Brunnsvägen i Ronneby står en villa från 1909, byggd åt en överbanmästare vid järnvägen.",
-    "fraga": "Vilken känd arkitekt ritade villan – hans allra första egna verk?",
-    "alt": {
-      "A": "Ivar Tengbom",
-      "B": "Ragnar Östberg",
-      "C": "Sigurd Lewerentz",
-      "D": "Gunnar Asplund"
-    },
-    "ratt": "D",
-    "lat": null,
-    "lon": null,
-    "grans_km": null,
-    "kartstart": "",
-    "bild": "2026-12-19-V02.jpg",
-    "bildlicens": "Foto: Georg Dembowski, CC BY 2.5, Wikimedia Commons",
-    "spotify": "",
-    "visste_du_att": "Gunnar Asplund ritade senare bland annat Stockholms stadsbibliotek och skapade Skogskyrkogården tillsammans med Sigurd Lewerentz.",
-    "lank_fredag": "",
-    "giltig_till": "",
-    "kallor": [
-      "https://sv.wikipedia.org/wiki/Ronneby",
-      "https://sv.wikipedia.org/wiki/Gunnar_Asplund"
-    ],
-    "skapad": "2026-12-15",
-    "status": "Förslag"
-  },
-  {
-    "id": "2026-12-19-V03",
-    "grupp": "Vuxen",
-    "kategori": "Årstid",
-    "veckans": false,
-    "amne": "Tomten-dikten",
-    "slinga": "",
-    "svarstyp": "Flerval",
-    "intro": "Midvinternattens köld är hård och stjärnorna gnistra och glimma – så börjar en av Sveriges mest kända juldikter.",
-    "fraga": "Vem skrev dikten Tomten?",
-    "alt": {
-      "A": "Esaias Tegnér",
-      "B": "Zacharias Topelius",
-      "C": "Viktor Rydberg",
-      "D": "Gustaf Fröding"
-    },
-    "ratt": "C",
-    "lat": null,
-    "lon": null,
-    "grans_km": null,
-    "kartstart": "",
-    "bild": "2026-12-19-V03.jpg",
-    "bildlicens": "Foto: W.carter, CC BY-SA 4.0, Wikimedia Commons",
-    "spotify": "",
-    "visste_du_att": "Viktor Rydbergs Tomten publicerades i Ny Illustrerad Tidning 1881. Jenny Nyström illustrerade den och använde sin egen far som förebild för tomten.",
-    "lank_fredag": "",
-    "giltig_till": "",
-    "kallor": [
-      "https://sv.wikipedia.org/wiki/Tomten_(dikt)",
-      "https://en.wikipedia.org/wiki/Tomten_(poem)"
-    ],
-    "skapad": "2026-12-15",
-    "status": "Förslag"
-  },
-  {
-    "id": "2026-12-19-V04",
-    "grupp": "Vuxen",
-    "kategori": "Årstid",
-    "veckans": false,
-    "amne": "Vintersolståndet",
-    "slinga": "",
-    "svarstyp": "Flerval",
-    "intro": "Mörkret lägger sig redan på eftermiddagen, men snart vänder det och dagarna börjar bli längre igen.",
-    "fraga": "Vilket datum infaller vintersolståndet 2026?",
-    "alt": {
-      "A": "20 december",
-      "B": "21 december",
-      "C": "22 december",
-      "D": "23 december"
-    },
-    "ratt": "B",
-    "lat": null,
-    "lon": null,
-    "grans_km": null,
-    "kartstart": "",
-    "bild": "2026-12-19-V04.jpg",
-    "bildlicens": "Foto: W.carter, CC BY-SA 4.0, Wikimedia Commons",
-    "spotify": "",
-    "visste_du_att": "Solståndet inträffar den 21 december klockan 21.50 svensk tid. Det är årets kortaste dag och längsta natt, ibland kallad höknatten.",
-    "lank_fredag": "",
-    "giltig_till": "2026-12-24",
-    "kallor": [
-      "https://sv.wikipedia.org/wiki/Vintersolståndet",
-      "https://www.timeanddate.com/calendar/seasons.html?year=2026&n=1393"
-    ],
-    "skapad": "2026-12-15",
-    "status": "Förslag"
-  },
-  {
-    "id": "2026-12-19-V05",
-    "grupp": "Vuxen",
-    "kategori": "Evenemang",
-    "veckans": false,
-    "amne": "Revy",
-    "slinga": "ronneby",
-    "svarstyp": "Flerval",
-    "intro": "Ronneby Folkteaters nyårsrevy Nygammalt har premiär den 5 januari på Vesperklockan i Ronneby.",
-    "fraga": "Vad kallas den humoristiska, ofta dagsaktuella sång som hör till en revy?",
-    "alt": {
-      "A": "Kantat",
-      "B": "Sonett",
-      "C": "Motett",
-      "D": "Kuplett"
-    },
-    "ratt": "D",
-    "lat": null,
-    "lon": null,
-    "grans_km": null,
-    "kartstart": "",
-    "bild": "2026-12-19-V05.jpg",
-    "bildlicens": "Foto: Isaacvp, CC BY-SA 4.0, Wikimedia Commons",
-    "spotify": "",
-    "visste_du_att": "Ordet kuplett kommer från franskans couplet. Kupletter sjungs ofta till kända melodier med nyskriven text om sådant som hänt under året.",
-    "lank_fredag": "https://www.visitblekinge.se/nygammalt-revy-2027",
-    "giltig_till": "2027-01-04",
-    "kallor": [
-      "https://sv.wikipedia.org/wiki/Kuplett",
-      "https://sv.wikipedia.org/wiki/Revy",
-      "https://www.visitblekinge.se/nygammalt-revy-2027"
-    ],
-    "skapad": "2026-12-15",
-    "status": "Förslag"
-  },
-  {
     "id": "2026-12-19-V06",
     "grupp": "Vuxen",
     "kategori": "Lokal",
@@ -854,8 +243,8 @@
     "lon": null,
     "grans_km": null,
     "kartstart": "",
-    "bild": "",
-    "bildlicens": "",
+    "bild": "2026-12-19-V06.jpg",
+    "bildlicens": "Foto: Eskil Malmberg, Public domain, Wikimedia Commons",
     "spotify": "",
     "visste_du_att": "Grodan visades i gips på världsutställningen i Paris 1889. Bronsen i Brunnsparken göts 1917 och är en av flera gjutningar runt om i Sverige.",
     "lank_fredag": "",
@@ -918,8 +307,8 @@
     "lon": -51.7361,
     "grans_km": 250,
     "kartstart": "Världen",
-    "bild": "",
-    "bildlicens": "",
+    "bild": "2026-12-19-V08.jpg",
+    "bildlicens": "Foto: amanderson2, CC BY 2.0, Wikimedia Commons",
     "spotify": "",
     "visste_du_att": "Nuuk ligger på cirka 64 grader nord och är världens nordligaste huvudstad – några kilometer nordligare än Reykjavik.",
     "lank_fredag": "",
@@ -928,40 +317,6 @@
       "https://sv.wikipedia.org/wiki/Nuuk",
       "https://en.wikipedia.org/wiki/Nuuk",
       "https://www.openstreetmap.org/search?query=Nuuk"
-    ],
-    "skapad": "2026-12-15",
-    "status": "Reserv"
-  },
-  {
-    "id": "2026-12-19-V09",
-    "grupp": "Vuxen",
-    "kategori": "Djur",
-    "veckans": false,
-    "amne": "Idisslare",
-    "slinga": "",
-    "svarstyp": "Flerval",
-    "intro": "Kon står i ladugården och tuggar och tuggar – samma gräs flera gånger om.",
-    "fraga": "Hur många avdelningar har kons mage?",
-    "alt": {
-      "A": "Två",
-      "B": "Tre",
-      "C": "Fyra",
-      "D": "Fem"
-    },
-    "ratt": "C",
-    "lat": null,
-    "lon": null,
-    "grans_km": null,
-    "kartstart": "",
-    "bild": "",
-    "bildlicens": "",
-    "spotify": "",
-    "visste_du_att": "Våm, nätmage, bladmage och löpmage. Det är bara löpmagen som motsvarar en vanlig mage som vår.",
-    "lank_fredag": "",
-    "giltig_till": "",
-    "kallor": [
-      "https://sv.wikipedia.org/wiki/Idisslare",
-      "https://en.wikipedia.org/wiki/Ruminant"
     ],
     "skapad": "2026-12-15",
     "status": "Reserv"
@@ -1104,244 +459,6 @@
     "status": "Reserv"
   },
   {
-    "id": "2026-12-19-B01",
-    "grupp": "Barn",
-    "kategori": "Sport",
-    "veckans": true,
-    "amne": "Dart",
-    "slinga": "",
-    "svarstyp": "Flerval",
-    "intro": "Just nu spelas dart-VM i London. Spelarna kastar små pilar mot en rund tavla.",
-    "fraga": "Hur många pilar kastar man varje gång det är ens tur?",
-    "alt": {
-      "A": "1",
-      "B": "2",
-      "C": "3",
-      "D": "4"
-    },
-    "ratt": "C",
-    "lat": null,
-    "lon": null,
-    "grans_km": null,
-    "kartstart": "",
-    "bild": "2026-12-19-B01.jpg",
-    "bildlicens": "Foto: Acabashi, CC BY-SA 4.0, Wikimedia Commons",
-    "spotify": "",
-    "visste_du_att": "Man kastar tre pilar. Om alla tre träffar det smala fältet vid 20 får man 180 poäng – det mesta som går!",
-    "lank_fredag": "",
-    "giltig_till": "",
-    "kallor": [
-      "https://en.wikipedia.org/wiki/Darts",
-      "https://sv.wikipedia.org/wiki/Dart"
-    ],
-    "skapad": "2026-12-15",
-    "status": "Förslag"
-  },
-  {
-    "id": "2026-12-19-B02",
-    "grupp": "Barn",
-    "kategori": "Lokal",
-    "veckans": true,
-    "amne": "Ronnebyån",
-    "slinga": "ronneby",
-    "svarstyp": "Flerval",
-    "intro": "Ronnebyån forsar genom Ronneby, förbi Brunnsparken och ner till hamnen.",
-    "fraga": "Vilket hav rinner ån ut i?",
-    "alt": {
-      "A": "Östersjön",
-      "B": "Nordsjön",
-      "C": "Atlanten",
-      "D": "Medelhavet"
-    },
-    "ratt": "A",
-    "lat": null,
-    "lon": null,
-    "grans_km": null,
-    "kartstart": "",
-    "bild": "2026-12-19-B02.jpg",
-    "bildlicens": "Foto: nakhon100, CC BY 2.0, Wikimedia Commons",
-    "spotify": "",
-    "visste_du_att": "Ronnebyån mynnar i Östersjön vid Ronneby hamn. Ån är ungefär 85 kilometer lång.",
-    "lank_fredag": "",
-    "giltig_till": "",
-    "kallor": [
-      "https://sv.wikipedia.org/wiki/Ronnebyån",
-      "https://sv.wikipedia.org/wiki/Ronneby"
-    ],
-    "skapad": "2026-12-15",
-    "status": "Förslag"
-  },
-  {
-    "id": "2026-12-19-B03",
-    "grupp": "Barn",
-    "kategori": "Årstid",
-    "veckans": false,
-    "amne": "Juldagen",
-    "slinga": "",
-    "svarstyp": "Flerval",
-    "intro": "På julafton får vi julklappar och äter god mat. Sedan sover vi, och nästa morgon är det en ny helgdag.",
-    "fraga": "Vad heter dagen efter julafton?",
-    "alt": {
-      "A": "Annandag jul",
-      "B": "Juldagen",
-      "C": "Trettondagen",
-      "D": "Lucia"
-    },
-    "ratt": "B",
-    "lat": null,
-    "lon": null,
-    "grans_km": null,
-    "kartstart": "",
-    "bild": "2026-12-19-B03.jpg",
-    "bildlicens": "Foto: Карл Ларссон (1853–1919), Швеція, Public domain, Wikimedia Commons",
-    "spotify": "",
-    "visste_du_att": "Julafton är den 24 december och juldagen den 25 december. Den 26 december är annandag jul.",
-    "lank_fredag": "",
-    "giltig_till": "",
-    "kallor": [
-      "https://sv.wikipedia.org/wiki/Juldagen",
-      "https://sv.wikipedia.org/wiki/Julafton"
-    ],
-    "skapad": "2026-12-15",
-    "status": "Förslag"
-  },
-  {
-    "id": "2026-12-19-B04",
-    "grupp": "Barn",
-    "kategori": "Historia",
-    "veckans": false,
-    "amne": "Runor",
-    "slinga": "",
-    "svarstyp": "Flerval",
-    "intro": "Vikingarna ristade bokstäver i stora stenar. Många av stenarna står kvar än i dag.",
-    "fraga": "Vad kallas vikingarnas bokstäver?",
-    "alt": {
-      "A": "Runor",
-      "B": "Hieroglyfer",
-      "C": "Noter",
-      "D": "Emojier"
-    },
-    "ratt": "A",
-    "lat": null,
-    "lon": null,
-    "grans_km": null,
-    "kartstart": "",
-    "bild": "2026-12-19-B04.jpg",
-    "bildlicens": "Foto: Isaac Newton, CC BY-SA 2.5, Wikimedia Commons",
-    "spotify": "",
-    "visste_du_att": "Under vikingatiden användes en runrad med bara 16 runor. Den kallas futhark efter de första bokstäverna.",
-    "lank_fredag": "",
-    "giltig_till": "",
-    "kallor": [
-      "https://sv.wikipedia.org/wiki/Yngre_futhark",
-      "https://en.wikipedia.org/wiki/Younger_Futhark"
-    ],
-    "skapad": "2026-12-15",
-    "status": "Förslag"
-  },
-  {
-    "id": "2026-12-19-B05",
-    "grupp": "Barn",
-    "kategori": "Film",
-    "veckans": false,
-    "amne": "Rudolf",
-    "slinga": "",
-    "svarstyp": "Flerval",
-    "intro": "Tomtens släde flyger genom dimman, och längst fram lyser en röd mule som en lampa.",
-    "fraga": "Vad heter renen med den röda mulen?",
-    "alt": {
-      "A": "Bamse",
-      "B": "Rudolf",
-      "C": "Pelle",
-      "D": "Olle"
-    },
-    "ratt": "B",
-    "lat": null,
-    "lon": null,
-    "grans_km": null,
-    "kartstart": "",
-    "bild": "2026-12-19-B05.jpg",
-    "bildlicens": "Foto: John Linnell, Norsk institutt for naturforskning, CC BY-SA 4.0, Wikimedia Commons",
-    "spotify": "",
-    "visste_du_att": "Rudolf hittades på 1939 av Robert L. May. Först tänkte han kalla renen Rollo eller Reginald.",
-    "lank_fredag": "",
-    "giltig_till": "",
-    "kallor": [
-      "https://sv.wikipedia.org/wiki/Rudolf_med_röda_mulen",
-      "https://en.wikipedia.org/wiki/Rudolph_the_Red-Nosed_Reindeer"
-    ],
-    "skapad": "2026-12-15",
-    "status": "Förslag"
-  },
-  {
-    "id": "2026-12-19-B06",
-    "grupp": "Barn",
-    "kategori": "Natur",
-    "veckans": false,
-    "amne": "Snöflinga",
-    "slinga": "",
-    "svarstyp": "Flerval",
-    "intro": "Snön singlar ner. Titta noga på en snöflinga på vanten – den ser ut som en liten stjärna.",
-    "fraga": "Hur många armar har en snöstjärna?",
-    "alt": {
-      "A": "3",
-      "B": "4",
-      "C": "5",
-      "D": "6"
-    },
-    "ratt": "D",
-    "lat": null,
-    "lon": null,
-    "grans_km": null,
-    "kartstart": "",
-    "bild": "2026-12-19-B06.jpg",
-    "bildlicens": "Foto: W.carter, CC BY-SA 4.0, Wikimedia Commons",
-    "spotify": "",
-    "visste_du_att": "Snöstjärnor har sex armar, eftersom iskristaller växer i sexkanter. Ingen snöstjärna är helt perfekt.",
-    "lank_fredag": "",
-    "giltig_till": "",
-    "kallor": [
-      "https://sv.wikipedia.org/wiki/Snö",
-      "https://en.wikipedia.org/wiki/Snowflake"
-    ],
-    "skapad": "2026-12-15",
-    "status": "Förslag"
-  },
-  {
-    "id": "2026-12-19-B07",
-    "grupp": "Barn",
-    "kategori": "Årstid",
-    "veckans": false,
-    "amne": "Vintersolståndet",
-    "slinga": "",
-    "svarstyp": "Flerval",
-    "intro": "I december blir det mörkt redan på eftermiddagen. Runt den 21 december är dagen som allra kortast.",
-    "fraga": "Vad kallas årets kortaste dag?",
-    "alt": {
-      "A": "Midsommar",
-      "B": "Vintersolståndet",
-      "C": "Valborg",
-      "D": "Påskafton"
-    },
-    "ratt": "B",
-    "lat": null,
-    "lon": null,
-    "grans_km": null,
-    "kartstart": "",
-    "bild": "",
-    "bildlicens": "",
-    "spotify": "",
-    "visste_du_att": "Efter vintersolståndet blir dagarna lite längre för varje dag, ända fram till midsommar.",
-    "lank_fredag": "",
-    "giltig_till": "",
-    "kallor": [
-      "https://sv.wikipedia.org/wiki/Vintersolståndet",
-      "https://en.wikipedia.org/wiki/December_solstice"
-    ],
-    "skapad": "2026-12-15",
-    "status": "Reserv"
-  },
-  {
     "id": "2026-12-19-B08",
     "grupp": "Barn",
     "kategori": "Djur",
@@ -1478,36 +595,6 @@
     "status": "Reserv"
   },
   {
-    "id": "2026-12-19-B12",
-    "grupp": "Barn",
-    "kategori": "Geografi",
-    "veckans": true,
-    "amne": "Ronneby",
-    "slinga": "",
-    "svarstyp": "GeoPunkt",
-    "intro": "Det är här tipspromenaden går! Staden ligger vid en å nära havet i Blekinge.",
-    "fraga": "Var ligger Ronneby? Sätt ut staden på kartan.",
-    "alt": {},
-    "ratt": "Ronneby",
-    "lat": 56.2094,
-    "lon": 15.2776,
-    "grans_km": 60,
-    "kartstart": "Sverige",
-    "bild": "2026-12-19-B12.jpg",
-    "bildlicens": "Foto: nakhon100, CC BY 2.0, Wikimedia Commons",
-    "spotify": "",
-    "visste_du_att": "Ronneby ligger i Blekinge, mellan Karlshamn och Karlskrona.",
-    "lank_fredag": "",
-    "giltig_till": "",
-    "kallor": [
-      "https://sv.wikipedia.org/wiki/Ronneby",
-      "https://en.wikipedia.org/wiki/Ronneby",
-      "https://www.openstreetmap.org/search?query=Ronneby"
-    ],
-    "skapad": "2026-12-15",
-    "status": "Förslag"
-  },
-  {
     "id": "2026-12-19-B13",
     "grupp": "Barn",
     "kategori": "Geografi",
@@ -1535,40 +622,6 @@
     ],
     "skapad": "2026-12-15",
     "status": "Reserv"
-  },
-  {
-    "id": "2026-12-19-B14",
-    "grupp": "Barn",
-    "kategori": "Kroppen",
-    "veckans": false,
-    "amne": "Hjärtat",
-    "slinga": "",
-    "svarstyp": "Flerval",
-    "intro": "Lägg handen på bröstet och känn: dunk, dunk, dunk!",
-    "fraga": "Vilken del av kroppen pumpar runt blodet?",
-    "alt": {
-      "A": "Lungorna",
-      "B": "Magen",
-      "C": "Hjärnan",
-      "D": "Hjärtat"
-    },
-    "ratt": "D",
-    "lat": null,
-    "lon": null,
-    "grans_km": null,
-    "kartstart": "",
-    "bild": "2026-12-19-B14.jpg",
-    "bildlicens": "Foto: Fjmustak, CC BY-SA 4.0, Wikimedia Commons",
-    "spotify": "",
-    "visste_du_att": "Hjärtat är en muskel som pumpar blodet runt i hela kroppen, både när du sover och när du springer.",
-    "lank_fredag": "",
-    "giltig_till": "",
-    "kallor": [
-      "https://sv.wikipedia.org/wiki/Hjärta",
-      "https://en.wikipedia.org/wiki/Heart"
-    ],
-    "skapad": "2026-12-15",
-    "status": "Förslag"
   },
   {
     "id": "2026-12-19-B15",
@@ -1636,7 +689,7 @@
     "bild": "2026-12-17-V01.jpg",
     "bildlicens": "Foto: Bonoahx, CC BY-SA 4.0, Wikimedia Commons",
     "skapad": "2026-12-17",
-    "status": "Reserv"
+    "status": "Förslag"
   },
   {
     "veckans": true,
@@ -1670,7 +723,7 @@
     "bild": "2026-12-17-V02.jpg",
     "bildlicens": "Foto: Photos2Use, CC0, Wikimedia Commons",
     "skapad": "2026-12-17",
-    "status": "Reserv"
+    "status": "Förslag"
   },
   {
     "veckans": true,
@@ -1699,7 +752,7 @@
     "bild": "2026-12-17-V03.jpg",
     "bildlicens": "Foto: Sb2s3, CC BY-SA 4.0, Wikimedia Commons",
     "skapad": "2026-12-17",
-    "status": "Reserv"
+    "status": "Förslag"
   },
   {
     "veckans": true,
@@ -1763,7 +816,7 @@
     "bild": "2026-12-17-V05.jpg",
     "bildlicens": "Foto: Saruwine, CC BY 4.0, Wikimedia Commons",
     "skapad": "2026-12-17",
-    "status": "Reserv"
+    "status": "Förslag"
   },
   {
     "veckans": true,
@@ -1831,7 +884,7 @@
     "bild": "2026-12-17-V07.jpg",
     "bildlicens": "Foto: JIP, CC BY-SA 4.0, Wikimedia Commons",
     "skapad": "2026-12-17",
-    "status": "Reserv"
+    "status": "Förslag"
   },
   {
     "veckans": true,
@@ -1899,7 +952,7 @@
     "bild": "2026-12-17-V09.jpg",
     "bildlicens": "Foto: Johannes Jansson, CC BY 2.5 dk, Wikimedia Commons",
     "skapad": "2026-12-17",
-    "status": "Reserv"
+    "status": "Förslag"
   },
   {
     "veckans": false,
@@ -1967,7 +1020,7 @@
     "bild": "2026-12-17-V11.jpg",
     "bildlicens": "Foto: Niklas from Östersund, Sweden, CC BY 2.0, Wikimedia Commons",
     "skapad": "2026-12-17",
-    "status": "Reserv"
+    "status": "Förslag"
   },
   {
     "veckans": false,
@@ -2035,7 +1088,7 @@
     "bild": "2026-12-17-V13.jpg",
     "bildlicens": "Foto: Miguel Vieira from Redwood City, CA, USA, CC BY 2.0, Wikimedia Commons",
     "skapad": "2026-12-17",
-    "status": "Reserv"
+    "status": "Förslag"
   },
   {
     "veckans": false,
@@ -2069,7 +1122,7 @@
     "bild": "2026-12-17-V14.jpg",
     "bildlicens": "Foto: Emőke Dénes, CC BY-SA 4.0, Wikimedia Commons",
     "skapad": "2026-12-17",
-    "status": "Reserv"
+    "status": "Förslag"
   },
   {
     "veckans": false,
@@ -2137,7 +1190,7 @@
     "bild": "2026-12-17-V16.jpg",
     "bildlicens": "Foto: Charles J. Sharp, CC BY-SA 4.0, Wikimedia Commons",
     "skapad": "2026-12-17",
-    "status": "Reserv"
+    "status": "Förslag"
   },
   {
     "veckans": false,
@@ -2171,7 +1224,7 @@
     "bild": "2026-12-17-V17.jpg",
     "bildlicens": "Foto: Holger Uwe Schmitt, CC BY-SA 4.0, Wikimedia Commons",
     "skapad": "2026-12-17",
-    "status": "Reserv"
+    "status": "Förslag"
   },
   {
     "veckans": false,
@@ -2240,7 +1293,7 @@
     "bild": "2026-12-17-V19.jpg",
     "bildlicens": "Foto: Jacek Halicki, CC BY-SA 4.0, Wikimedia Commons",
     "skapad": "2026-12-17",
-    "status": "Reserv"
+    "status": "Förslag"
   },
   {
     "veckans": false,
@@ -2274,7 +1327,7 @@
     "bild": "2026-12-17-V20.jpg",
     "bildlicens": "Foto: Lance Vanlewen, CC BY-SA 4.0, Wikimedia Commons",
     "skapad": "2026-12-17",
-    "status": "Reserv"
+    "status": "Förslag"
   },
   {
     "veckans": false,
@@ -2342,7 +1395,7 @@
     "bild": "2026-12-17-V22.jpg",
     "bildlicens": "Foto: Lukasz Kobus, European Commission, CC BY 4.0, Wikimedia Commons",
     "skapad": "2026-12-17",
-    "status": "Reserv"
+    "status": "Förslag"
   },
   {
     "veckans": false,
@@ -2411,7 +1464,7 @@
     "bild": "2026-12-17-V24.jpg",
     "bildlicens": "Foto: Los Perros pueden Cocinar, CC BY-SA 4.0, Wikimedia Commons",
     "skapad": "2026-12-17",
-    "status": "Reserv"
+    "status": "Förslag"
   },
   {
     "veckans": false,
@@ -2445,7 +1498,7 @@
     "bild": "2026-12-17-V25.jpg",
     "bildlicens": "Foto: Txllxt TxllxT, CC BY-SA 4.0, Wikimedia Commons",
     "skapad": "2026-12-17",
-    "status": "Reserv"
+    "status": "Förslag"
   },
   {
     "veckans": false,
@@ -2479,7 +1532,7 @@
     "bild": "2026-12-17-V26.jpg",
     "bildlicens": "Foto: Hmioannou, CC BY 3.0, Wikimedia Commons",
     "skapad": "2026-12-17",
-    "status": "Reserv"
+    "status": "Förslag"
   },
   {
     "veckans": false,
@@ -2547,7 +1600,7 @@
     "bild": "2026-12-17-V28.jpg",
     "bildlicens": "Foto: Forest and Kim Starr, CC BY 2.0, Wikimedia Commons",
     "skapad": "2026-12-17",
-    "status": "Reserv"
+    "status": "Förslag"
   },
   {
     "veckans": false,
@@ -2615,7 +1668,7 @@
     "bild": "2026-12-17-V30.jpg",
     "bildlicens": "Foto: Luis Miguel Bugallo Sánchez (Lmbuga), CC BY-SA 4.0, Wikimedia Commons",
     "skapad": "2026-12-17",
-    "status": "Reserv"
+    "status": "Förslag"
   },
   {
     "veckans": false,
@@ -2683,7 +1736,7 @@
     "bild": "2026-12-17-V32.jpg",
     "bildlicens": "Foto: Shiv's fotografia, CC BY-SA 4.0, Wikimedia Commons",
     "skapad": "2026-12-17",
-    "status": "Reserv"
+    "status": "Förslag"
   },
   {
     "veckans": false,
@@ -2751,7 +1804,7 @@
     "bild": "2026-12-17-V34.jpg",
     "bildlicens": "Foto: DiscoA340, CC BY-SA 4.0, Wikimedia Commons",
     "skapad": "2026-12-17",
-    "status": "Reserv"
+    "status": "Förslag"
   },
   {
     "veckans": false,
@@ -2887,7 +1940,7 @@
     "bild": "2026-12-17-V38.jpg",
     "bildlicens": "Foto: Marybquick, CC BY-SA 4.0, Wikimedia Commons",
     "skapad": "2026-12-17",
-    "status": "Reserv"
+    "status": "Förslag"
   },
   {
     "veckans": false,
@@ -2921,7 +1974,7 @@
     "bild": "2026-12-17-V39.jpg",
     "bildlicens": "Foto: Kane Reinholdtsen kanereinholdtsen, CC0, Wikimedia Commons",
     "skapad": "2026-12-17",
-    "status": "Reserv"
+    "status": "Förslag"
   },
   {
     "veckans": false,
@@ -2955,7 +2008,7 @@
     "bild": "2026-12-17-V40.jpg",
     "bildlicens": "Foto: Liridon, CC BY-SA 4.0, Wikimedia Commons",
     "skapad": "2026-12-17",
-    "status": "Reserv"
+    "status": "Förslag"
   },
   {
     "veckans": true,
@@ -3023,7 +2076,7 @@
     "bild": "2026-12-17-B02.jpg",
     "bildlicens": "Foto: DEEPAN RAJA .M, CC BY-SA 4.0, Wikimedia Commons",
     "skapad": "2026-12-17",
-    "status": "Reserv"
+    "status": "Förslag"
   },
   {
     "veckans": true,
@@ -3057,7 +2110,7 @@
     "bild": "2026-12-17-B03.jpg",
     "bildlicens": "Foto: RCraig09, CC BY-SA 4.0, Wikimedia Commons",
     "skapad": "2026-12-17",
-    "status": "Reserv"
+    "status": "Förslag"
   },
   {
     "veckans": true,
@@ -3086,7 +2139,7 @@
     "bild": "2026-12-17-B04.jpg",
     "bildlicens": "Foto: PotMart186, CC BY-SA 4.0, Wikimedia Commons",
     "skapad": "2026-12-17",
-    "status": "Reserv"
+    "status": "Förslag"
   },
   {
     "veckans": true,
@@ -3115,7 +2168,7 @@
     "bild": "2026-12-17-B05.jpg",
     "bildlicens": "Foto: Benjamin D. Esham (bdesham), CC BY-SA 4.0, Wikimedia Commons",
     "skapad": "2026-12-17",
-    "status": "Reserv"
+    "status": "Förslag"
   },
   {
     "veckans": true,
@@ -3183,7 +2236,7 @@
     "bild": "2026-12-17-B07.jpg",
     "bildlicens": "Foto: Nasko, Public domain, Wikimedia Commons",
     "skapad": "2026-12-17",
-    "status": "Reserv"
+    "status": "Förslag"
   },
   {
     "veckans": true,
@@ -3217,7 +2270,7 @@
     "bild": "2026-12-17-B08.jpg",
     "bildlicens": "Foto: RandomKatze, CC0, Wikimedia Commons",
     "skapad": "2026-12-17",
-    "status": "Reserv"
+    "status": "Förslag"
   },
   {
     "veckans": true,
@@ -3285,7 +2338,7 @@
     "bild": "2026-12-17-B10.jpg",
     "bildlicens": "Foto: Sendelbach (talk), CC BY-SA 3.0, Wikimedia Commons",
     "skapad": "2026-12-17",
-    "status": "Reserv"
+    "status": "Förslag"
   },
   {
     "veckans": true,
@@ -3319,7 +2372,7 @@
     "bild": "2026-12-17-B11.jpg",
     "bildlicens": "Foto: Gegik, CC BY-SA 3.0, Wikimedia Commons",
     "skapad": "2026-12-17",
-    "status": "Reserv"
+    "status": "Förslag"
   },
   {
     "veckans": true,
@@ -3387,7 +2440,7 @@
     "bild": "2026-12-17-B13.jpg",
     "bildlicens": "Foto: Saffron Blaze, CC BY-SA 3.0, Wikimedia Commons",
     "skapad": "2026-12-17",
-    "status": "Reserv"
+    "status": "Förslag"
   },
   {
     "veckans": false,
@@ -3421,7 +2474,7 @@
     "bild": "2026-12-17-B14.jpg",
     "bildlicens": "Foto: Rauenstein, CC BY-SA 3.0, Wikimedia Commons",
     "skapad": "2026-12-17",
-    "status": "Reserv"
+    "status": "Förslag"
   },
   {
     "veckans": false,
@@ -3455,7 +2508,7 @@
     "bild": "2026-12-17-B15.jpg",
     "bildlicens": "Foto: Thomas Quine, CC BY 2.0, Wikimedia Commons",
     "skapad": "2026-12-17",
-    "status": "Reserv"
+    "status": "Förslag"
   },
   {
     "veckans": false,
@@ -3489,7 +2542,7 @@
     "bild": "2026-12-17-B16.jpg",
     "bildlicens": "Foto: Thamizhpparithi Maari, CC BY-SA 3.0, Wikimedia Commons",
     "skapad": "2026-12-17",
-    "status": "Reserv"
+    "status": "Förslag"
   },
   {
     "veckans": false,
@@ -3523,7 +2576,7 @@
     "bild": "2026-12-17-B17.jpg",
     "bildlicens": "Foto: R. Henrik Nilsson, CC BY 4.0, Wikimedia Commons",
     "skapad": "2026-12-17",
-    "status": "Reserv"
+    "status": "Förslag"
   },
   {
     "veckans": false,
@@ -3591,7 +2644,7 @@
     "bild": "2026-12-17-B19.jpg",
     "bildlicens": "Foto: John Severns (Severnjc), Public domain, Wikimedia Commons",
     "skapad": "2026-12-17",
-    "status": "Reserv"
+    "status": "Förslag"
   },
   {
     "veckans": false,
@@ -3659,7 +2712,7 @@
     "bild": "2026-12-17-B21.jpg",
     "bildlicens": "Foto: Christian Ferrer, CC BY 4.0, Wikimedia Commons",
     "skapad": "2026-12-17",
-    "status": "Reserv"
+    "status": "Förslag"
   },
   {
     "veckans": false,
@@ -3693,7 +2746,7 @@
     "bild": "2026-12-17-B22.jpg",
     "bildlicens": "Foto: Leimenide, CC BY 2.0, Wikimedia Commons",
     "skapad": "2026-12-17",
-    "status": "Reserv"
+    "status": "Förslag"
   },
   {
     "veckans": false,
@@ -3761,7 +2814,7 @@
     "bild": "2026-12-17-B24.jpg",
     "bildlicens": "Foto: Toby Hudson, CC BY-SA 3.0, Wikimedia Commons",
     "skapad": "2026-12-17",
-    "status": "Reserv"
+    "status": "Förslag"
   },
   {
     "veckans": false,
@@ -3863,7 +2916,7 @@
     "bild": "2026-12-17-B27.jpg",
     "bildlicens": "Foto: Paweł Kuźniar (Jojo_1, Jojo), CC BY-SA 3.0, Wikimedia Commons",
     "skapad": "2026-12-17",
-    "status": "Reserv"
+    "status": "Förslag"
   },
   {
     "veckans": false,
@@ -3931,7 +2984,7 @@
     "bild": "2026-12-17-B29.jpg",
     "bildlicens": "Foto: Tony Webster from Minneapolis, Minnesota, United States, CC BY-SA 2.0, Wikimedia Commons",
     "skapad": "2026-12-17",
-    "status": "Reserv"
+    "status": "Förslag"
   },
   {
     "veckans": false,
@@ -3999,7 +3052,7 @@
     "bild": "2026-12-17-B31.jpg",
     "bildlicens": "Foto: IRRI Images, CC BY 2.0, Wikimedia Commons",
     "skapad": "2026-12-17",
-    "status": "Reserv"
+    "status": "Förslag"
   },
   {
     "veckans": false,
@@ -4033,7 +3086,7 @@
     "bild": "2026-12-17-B32.jpg",
     "bildlicens": "Foto: and (c)2007 Derek Ramsey (Ram-Man). Co-attribution must be given to the Chanticl, CC BY-SA 3.0, Wikimedia Commons",
     "skapad": "2026-12-17",
-    "status": "Reserv"
+    "status": "Förslag"
   },
   {
     "veckans": false,
@@ -4067,7 +3120,7 @@
     "bild": "2026-12-17-B33.jpg",
     "bildlicens": "Foto: Luc Viatour, CC BY-SA 3.0, Wikimedia Commons",
     "skapad": "2026-12-17",
-    "status": "Reserv"
+    "status": "Förslag"
   },
   {
     "veckans": false,
@@ -4101,7 +3154,7 @@
     "bild": "2026-12-17-B34.jpg",
     "bildlicens": "Foto: Photo Brainandforce, edited from raw by Cart, CC BY 4.0, Wikimedia Commons",
     "skapad": "2026-12-17",
-    "status": "Reserv"
+    "status": "Förslag"
   },
   {
     "veckans": false,
@@ -4135,7 +3188,7 @@
     "bild": "2026-12-17-B35.jpg",
     "bildlicens": "Foto: Whyistheskyblue1, CC BY-SA 4.0, Wikimedia Commons",
     "skapad": "2026-12-17",
-    "status": "Reserv"
+    "status": "Förslag"
   },
   {
     "veckans": false,
@@ -4169,7 +3222,7 @@
     "bild": "2026-12-17-B36.jpg",
     "bildlicens": "Foto: Basile Morin, CC BY-SA 4.0, Wikimedia Commons",
     "skapad": "2026-12-17",
-    "status": "Reserv"
+    "status": "Förslag"
   },
   {
     "veckans": false,
@@ -4203,7 +3256,7 @@
     "bild": "2026-12-17-B37.jpg",
     "bildlicens": "Foto: Basile Morin, CC BY-SA 4.0, Wikimedia Commons",
     "skapad": "2026-12-17",
-    "status": "Reserv"
+    "status": "Förslag"
   },
   {
     "veckans": false,
