@@ -816,7 +816,8 @@
     "bild": "2026-12-17-V05.jpg",
     "bildlicens": "Foto: Saruwine, CC BY 4.0, Wikimedia Commons",
     "skapad": "2026-12-17",
-    "status": "Förslag"
+    "status": "Parkerad",
+    "granskare": "Bild: bilden visar ett av alternativen (pukor syns nere till vänster i orkesterbilden). (granskaren 2026-12-26)"
   },
   {
     "veckans": true,
@@ -836,12 +837,12 @@
     "intro": "En sång om Napoleons nederlag blev startskottet för en svensk världskarriär.",
     "fraga": "Vilket år vann låten Eurovision Song Contest?",
     "alt": {
-      "A": "1974",
-      "B": "1972",
+      "A": "1972",
+      "B": "1974",
       "C": "1976",
       "D": "1978"
     },
-    "ratt": "A",
+    "ratt": "B",
     "visste_du_att": "Waterloo vann först Melodifestivalen den 9 februari 1974 och sedan Eurovision i Brighton i England samma vår.",
     "kallor": [
       "https://sv.wikipedia.org/wiki/Waterloo_(sång)",
@@ -850,7 +851,7 @@
     "bild": "2026-12-17-V06.jpg",
     "bildlicens": "Foto: ProtoplasmaKid, CC BY-SA 3.0, Wikimedia Commons",
     "skapad": "2026-12-17",
-    "status": "Reserv"
+    "status": "Förslag"
   },
   {
     "veckans": true,
@@ -1122,7 +1123,8 @@
     "bild": "2026-12-17-V14.jpg",
     "bildlicens": "Foto: Emőke Dénes, CC BY-SA 4.0, Wikimedia Commons",
     "skapad": "2026-12-17",
-    "status": "Förslag"
+    "status": "Parkerad",
+    "granskare": "Rätt alternativ sticker ut: 'Svamp och alg i samarbete' är längre och annorlunda formulerat än de tre 'En sorts …'/'En ung …'. (granskaren 2026-12-26)"
   },
   {
     "veckans": false,
@@ -1143,11 +1145,11 @@
     "fraga": "Vad heter ämnet som gör växternas blad gröna?",
     "alt": {
       "A": "Karoten",
-      "B": "Antocyan",
-      "C": "Melanin",
-      "D": "Klorofyll"
+      "B": "Klorofyll",
+      "C": "Antocyan",
+      "D": "Melanin"
     },
-    "ratt": "D",
+    "ratt": "B",
     "visste_du_att": "Klorofyll fångar solljuset i fotosyntesen. Namnet kommer från grekiskans ord för ljusgrön.",
     "kallor": [
       "https://sv.wikipedia.org/wiki/Klorofyll",
@@ -1156,7 +1158,7 @@
     "bild": "2026-12-17-V15.jpg",
     "bildlicens": "Foto: Frankie Fouganthin, CC BY-SA 4.0, Wikimedia Commons",
     "skapad": "2026-12-17",
-    "status": "Reserv"
+    "status": "Förslag"
   },
   {
     "veckans": false,
@@ -1892,12 +1894,12 @@
     "intro": "Sedan 2006 har en bokstav fått en egen plats i det svenska alfabetet.",
     "fraga": "Hur många bokstäver har det svenska alfabetet?",
     "alt": {
-      "A": "29",
-      "B": "26",
-      "C": "28",
+      "A": "26",
+      "B": "28",
+      "C": "29",
       "D": "30"
     },
-    "ratt": "A",
+    "ratt": "C",
     "visste_du_att": "26 latinska grundbokstäver plus å, ä och ö. W blev egen bokstav i Svenska Akademiens ordlista 2006 – innan dess var de 28.",
     "kallor": [
       "https://sv.wikipedia.org/wiki/Svenska_alfabetet",
@@ -1906,7 +1908,7 @@
     "bild": "2026-12-17-V37.jpg",
     "bildlicens": "Foto: Petar Milošević, CC BY-SA 4.0, Wikimedia Commons",
     "skapad": "2026-12-17",
-    "status": "Reserv"
+    "status": "Förslag"
   },
   {
     "veckans": false,
@@ -2008,7 +2010,8 @@
     "bild": "2026-12-17-V40.jpg",
     "bildlicens": "Foto: Liridon, CC BY-SA 4.0, Wikimedia Commons",
     "skapad": "2026-12-17",
-    "status": "Förslag"
+    "status": "Parkerad",
+    "granskare": "Visste du att stämmer inte: lagtexter av särskild betydelse publiceras även på rätoromanska (språklagen SR 441.1 art. 11), inte bara på tyska, franska och italienska. (granskaren 2026-12-26)"
   },
   {
     "veckans": true,
@@ -3018,7 +3021,7 @@
     "bild": "2026-12-17-B30.jpg",
     "bildlicens": "Foto: EvanCarroll, CC BY-SA 4.0, Wikimedia Commons",
     "skapad": "2026-12-17",
-    "status": "Reserv"
+    "status": "Förslag"
   },
   {
     "veckans": false,
@@ -3052,7 +3055,8 @@
     "bild": "2026-12-17-B31.jpg",
     "bildlicens": "Foto: IRRI Images, CC BY 2.0, Wikimedia Commons",
     "skapad": "2026-12-17",
-    "status": "Förslag"
+    "status": "Parkerad",
+    "granskare": "Visste du att stämmer inte med källorna: stigbygeln är ca 2–3 mm enligt en.wikipedia (Stapes) och 2,6–3,4 mm enligt Guinness, inte ca 5 mm. (granskaren 2026-12-26)"
   },
   {
     "veckans": false,

@@ -1,0 +1,34 @@
+[
+  {
+    "id": "2026-12-17-V05",
+    "grupp": "Vuxen",
+    "fraga": "Vilket instrument spelar samma rytm genom hela stycket?",
+    "ersatt_med": "2026-12-17-V06",
+    "orsak": "Bild: bilden visar ett av alternativen (pukor syns nere till vänster i orkesterbilden).",
+    "tid": "2026-12-19T23:57:43"
+  },
+  {
+    "id": "2026-12-17-V14",
+    "grupp": "Vuxen",
+    "fraga": "Vad är en lav egentligen?",
+    "ersatt_med": "2026-12-17-V15",
+    "orsak": "Rätt alternativ sticker ut: 'Svamp och alg i samarbete' är längre och annorlunda formulerat än de tre 'En sorts …'/'En ung …'.",
+    "tid": "2026-12-19T23:57:43"
+  },
+  {
+    "id": "2026-12-17-V40",
+    "grupp": "Vuxen",
+    "fraga": "Hur många nationella språk har Schweiz?",
+    "ersatt_med": "2026-12-17-V37",
+    "orsak": "Visste du att stämmer inte: lagtexter av särskild betydelse publiceras även på rätoromanska (språklagen SR 441.1 art. 11), inte bara på tyska, franska och italienska.",
+    "tid": "2026-12-19T23:57:43"
+  },
+  {
+    "id": "2026-12-17-B31",
+    "grupp": "Barn",
+    "fraga": "Var i kroppen sitter det minsta benet?",
+    "ersatt_med": "2026-12-17-B30",
+    "orsak": "Visste du att stämmer inte med källorna: stigbygeln är ca 2–3 mm enligt en.wikipedia (Stapes) och 2,6–3,4 mm enligt Guinness, inte ca 5 mm.",
+    "tid": "2026-12-19T23:57:43"
+  }
+]
