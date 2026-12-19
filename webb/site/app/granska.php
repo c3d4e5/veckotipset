@@ -767,7 +767,7 @@ function api_agent_granskad(): void
     $godkanda = $problem = [];
     foreach ($rundor as $r) {
         q('UPDATE rundor SET granskar_status = ?, granskar_tid = ?, granskar_rapport = ? WHERE id = ?', [$status, nu_sql(), $rapport, $r['id']]);
-        if ($misslyckad || $vecka < rundans_lordag()) {
+        if ($misslyckad || $vecka <= rundans_lordag()) {
             continue;
         }
         $namn = (string)varde('SELECT namn FROM slingor WHERE id = ?', [$r['slinga_id']]);
