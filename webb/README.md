@@ -68,6 +68,9 @@ Domänen finns bara i konfig och databas, inte i koden.
    behålls vid domänbytet, men QR-koder som redan tryckts med testadressen slutar fungera om testadressen tas bort.
    Låt den gamla adressen vidarebefordra till den nya så länge sådana lappar sitter uppe.
 
+5. Ändra `VECKOTIPSET_BAS_URL` och domänen i nätverksspärren i molnmiljön **Veckotipset** på claude.ai, annars når
+   frågeagenten och quizagenten inte sajten (se `frageagent/README.md`).
+
 Kakor som satts på testadressen följer inte med till den nya domänen. Deltagarna känns då igen via e-postinloggningen.
 
 ## Slå på Swish senare
@@ -212,6 +215,16 @@ Kontrollerat på testdomänen samma dag: testrundorna var borta i alla tips och 
 - **Bocka i alla på Svar** (Admin → Svar, `admin_svar()` + `assets/admin.js`): knappen under rubriken *Granskad*
   bockar i alla flaggade svar som inte är granskade och byter till *Bocka ur alla*. Inget sparas förrän man trycker
   *Markera valda som granskade*, som finns både ovanför och under tabellen. Knappen syns bara när det finns rutor.
+
+## Frågeagenten i molnet och veckopaketet via API (2026-12-19)
+
+- Frågeagenten och quizagenten körs som schemalagda uppgifter i molnet från GitHub-repot `c3d4e5/veckotipset`.
+  Datorn behöver inte vara igång. Detaljer i `frageagent/README.md`.
+- Nytt agent-API: `POST /api/agent/veckopaket?nyckel=…&vecka=YYYY-MM-DD` med zip-filen i fältet `paket`.
+  Paketet läses in som utkast i alla aktiva tips, precis som uppladdningen under Admin → Frågor.
+  Svarar 409 om vecka redan har börjat eller om någon runda den veckan är godkänd eller publicerad – en godkänd runda
+  skrivs aldrig över. Admin kan göra om rundan till utkast och ladda upp paketet själv.
+- `config/config.php` och `frageagent/data/sajt.json` ligger aldrig i repot (`.gitignore`).
 
 ## Egna quiz
 
