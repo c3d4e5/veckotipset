@@ -383,6 +383,16 @@ function migrera(): void
         }
         satt_installning('schemaversion', '21');
     }
+    if ($v < 22) {
+        // Granskningsagenten (2026-12-19): granskar veckans omgång före Martin, byter ut och parkerar frågor
+        if (!rad("SHOW COLUMNS FROM fragor LIKE 'granskare'")) {
+            q('ALTER TABLE fragor ADD granskare TEXT NULL');
+        }
+        if (!rad("SHOW COLUMNS FROM rundor LIKE 'granskar_status'")) {
+            q("ALTER TABLE rundor ADD granskar_status VARCHAR(12) NOT NULL DEFAULT '', ADD granskar_tid DATETIME NULL, ADD granskar_rapport MEDIUMTEXT NULL");
+        }
+        satt_installning('schemaversion', '22');
+    }
 }
 
 /** Nyckel som frågeagenten använder för att hämta granskningen (härledd, behöver inte sparas). */

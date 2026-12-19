@@ -31,13 +31,18 @@ Om något inte går (t.ex. en källa svarar inte) – hoppa över det, ta fram e
    Martin kan skriva en kommentar till varje fråga (fältet "kommentar" i utskriften). Kommentarer väger tyngst –
    särskilt på borttagna frågor, där de säger varför.
    Skriver verktyget "VARNING: kunde inte nå sajten": kör vidare, men skriv det i sammanfattningen.
+   **Granskningsagenten** (`GRANSKARE.md`) granskar omgången efter dig och byter ut frågor som bryter mot
+   `granskningsregler.md`. De utbytta frågorna blir **Parkerade** i banken med granskarens motivering. Martin lägger
+   tillbaka dem (beslut `Tillbaka`, frågan blir reserv igen) eller kastar dem. Läs förra veckans
+   `veckor/<förra veckan>/granskarrapport.md`: varje byte är en signal om ett misstag du ska undvika.
 3. **Lär dig.** Läs `preferenser.md` och resultatet från steg 2. Uppdatera `preferenser.md`:
    - Lägg till eller skärp mönster under "Gillar" och "Kastar ofta" (t.ex. kategorier, frågetyper, svårighet, formuleringar).
    - Kommentarer väger tyngst. En kastad fråga i den föreslagna omgången är en stark signal; en kastad reserv en svagare.
    - Skriv en rad under "Lärt sig per vecka": `V – <vad du lärt dig>`.
    - Ta aldrig bort rader som börjar med "Martin:".
 4. **Läs reglerna.** Kör `python verktyg.py tips` – det visar sajtens aktiva tips och vilken kommunfil varje tips har.
-   Läs `kommuner/*.md` (källor per kommun) och regelavsnittet nedan.
+   Läs `kommuner/*.md` (källor per kommun), regelavsnittet nedan och `granskningsregler.md` – granskningsagenten byter
+   ut varje fråga som bryter mot en regel där, så följ dem redan när du tar fram och väljer frågor.
    **Tipsets källor på sajten:** `tips` visar också källorna som tipsets admin (ofta en idrottsklubb) har fyllt i på
    sajten. De är godkända – använd dem direkt, tillsammans med kommunfilen om det finns en:
    - *Klubbens nyheter:* klubbens egen nyhetssida. Bra för lokala frågor (jubileer, framgångar, ungdomsverksamhet),
@@ -71,6 +76,7 @@ Om något inte går (t.ex. en källa svarar inte) – hoppa över det, ta fram e
    - Skriv alla nya frågor till `veckor/V/nya.json` (format nedan).
 7. **Föreslå omgången.** Välj 12 gemensamma frågor per grupp (lapp 1–12) och, för varje tips, en lokal vuxenfråga och
    en lokal barnfråga (lapp 13). Prioritera frågor med status "Sparad" och sådana som liknar det Martin gillar.
+   Frågor med status "Parkerad" får inte ingå i omgången (bygget stoppar dem) – de väntar på Martins beslut.
    Skriv `veckor/V/omgang.json`:
    ```json
    {"Vuxen": ["id1", "... 12 st"], "Barn": ["id1", "... 12 st"],
@@ -80,7 +86,7 @@ Om något inte går (t.ex. en källa svarar inte) – hoppa över det, ta fram e
 8. **Bygg.** Kör `python verktyg.py bygg --vecka V`. Om det står FEL: rätta i `nya.json`/`omgang.json` (eller i
    `data/bank.json` för äldre frågor) och kör igen tills bygget lyckas. Läs VARNINGAR och åtgärda dem du kan.
 8b. **Ladda upp.** Kör `python verktyg.py ladda-upp --vecka V`. Paketet läses in som utkast i alla tips; rundan öppnar
-   inte förrän Martin har granskat och godkänt. Står det `FEL` (t.ex. att rundan redan är godkänd): ladda inte upp igen,
+   inte förrän granskningsagenten (onsdag kl. 21) och sedan Martin har granskat och godkänt. Står det `FEL` (t.ex. att rundan redan är godkänd): ladda inte upp igen,
    skriv felet i sammanfattningen.
 9. **Kommunfiler.** Hittade du bra nya källor: lägg till dem under "Föreslagna källor" i rätt kommunfil, med motivering och datum.
 10. **Sammanfattning.** Skriv `veckor/V/sammanfattning.md` (kort, på svenska):
@@ -100,7 +106,7 @@ Om något inte går (t.ex. en källa svarar inte) – hoppa över det, ta fram e
 
 ### Banken (Martin 2026-12-17)
 - Det ska alltid finnas **100 vuxenfrågor och 100 barnfrågor** redo i `data/bank.json` (förslag, reserver och sparade
-  räknas, inte frågor som redan använts eller kastats).
+  räknas, inte frågor som redan använts, kastats eller är parkerade av granskningsagenten).
 - **Minst 5 frågor redo i varje kategori** (lokala: minst 5 per slinga):
   - Vuxen: Sport, Geografi, Musik, Lokal, Historia, Natur, Djur, Vetenskap, Film, Mat, Teknik, Litteratur, Språk.
   - Barn: Sport, Geografi, Musik, Lokal, Historia, Natur, Djur, Film, Mat, Kroppen, Rymden, Språk.

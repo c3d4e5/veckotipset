@@ -226,7 +226,8 @@ Facebook-inlägget och lördagsmejlet.
 | --- | --- | --- |
 | Varje dag 07.00 | Quizagenten (molnet) | Gör beställda quizfrågor, skickar dem till sajten och sparar i GitHub. Avslutar direkt om inget är beställt. |
 | Onsdag 18.00 | Frågeagenten (molnet) | Hämtar granskningen, gör nästa veckas frågor, laddar upp dem som utkast i alla tips och sparar i GitHub. |
-| Onsdag kväll – fredag | Huvudadmin | Läser sammanfattningen, granskar frågorna och godkänner rundan. |
+| Onsdag 21.00 | Granskningsagenten (molnet) | Granskar omgången mot `granskningsregler.md`, byter ut frågor som bryter mot en regel, laddar upp på nytt, markerar rundan granskad och mejlar huvudadmin via Brevo. |
+| Onsdag kväll – fredag | Huvudadmin | Läser granskarens rapport, granskar frågorna, avgör de parkerade och godkänner rundan. |
 | Fram till lördag 00.00 | Lokala admins | Granskar tipsets egna frågor på lapp 13. |
 | Torsdag 23.59 | Sajten | Rundan stänger. |
 | Fredag | Sajten, mejl via Brevo | Rättar om saknade svar och mejlar admins att resultatet väntar på godkännande. |
@@ -273,6 +274,24 @@ one.com:s `mail()` kunde inte skicka: cedconab.se:s e-post sköts av Microsoft 3
   Svarar 409 om vecka redan har börjat eller om någon runda den veckan är godkänd eller publicerad – en godkänd runda
   skrivs aldrig över. Admin kan göra om rundan till utkast och ladda upp paketet själv.
 - `config/config.php` och `frageagent/data/sajt.json` ligger aldrig i repot (`.gitignore`).
+
+## Granskningsagenten (2026-12-19)
+
+En molnagent granskar frågeagentens omgång onsdag kl. 21, innan huvudadmin gör det. Instruktioner och regler:
+`frageagent/GRANSKARE.md` och `frageagent/granskningsregler.md` (se `frageagent/README.md`). På sajten:
+
+- Schemaversion 22: `fragor.granskare` (motivering till en parkerad fråga), `rundor.granskar_status`
+  (`''`, `klar`, `misslyckad`), `granskar_tid` och `granskar_rapport`.
+- **Parkerade frågor:** paketets kolumn Status = `Parkerad` (och kolumnen `Granskaren` med motiveringen) läses in med
+  `granskning = 'parkerad'`. De används aldrig som reserv. Huvudadmin avgör dem under **Parkerade av
+  granskningsagenten** i granskningens översikt: Tillbaka till banken eller Kasta (förs över till alla tips).
+- Nytt agent-API: `POST /api/agent/granskad?nyckel=…` med JSON `{vecka, rapport, misslyckad}`. Markerar veckans
+  utkast som granskade (eller misslyckade), sparar rapporten och mejlar huvudadmins med länk till granskningen.
+- **Spärr:** Godkänn rundan kräver `granskar_status = klar`. Annars visas **Godkänn utan granskning** (med fråga, loggas).
+  Ett nytt veckopaket nollställer granskningen.
+- `POST /api/agent/veckopaket` svarar 409 om granskningen redan har börjat (någon fråga godkänd, kastad, ändrad eller
+  kommenterad), så att en sen agent aldrig skriver över huvudadmins arbete.
+- Översiktens steglista har steget **Granskningsagenten klar**.
 
 ## Egna quiz
 

@@ -34,7 +34,7 @@ try {
         }
         $meddelanden[] = 'Tabellerna är skapade (befintliga lämnades orörda).';
         if (installning('schemaversion') === '' && (int)varde('SELECT COUNT(*) FROM slingor') === 0) {
-            satt_installning('schemaversion', '21'); // ny installation: schema.sql är redan senaste versionen
+            satt_installning('schemaversion', '22'); // ny installation: schema.sql är redan senaste versionen
         }
 
         $vard = strtolower((string)parse_url(konfig('bas_url'), PHP_URL_HOST));

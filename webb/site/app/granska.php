@@ -105,6 +105,9 @@ function admin_granska(): void
             if ($lokal_admin && (($f && (int)$f['nr'] !== LOKAL_LAPP) || post('atgard') === 'godkann_rundan')) {
                 throw new RuntimeException('De gemensamma frågorna granskas av huvudadmin. Du granskar tipsets lokala fråga på lapp 13.');
             }
+            if ($f && $f['granskning'] === 'parkerad' && !str_starts_with(post('atgard'), 'parkerad_')) {
+                throw new RuntimeException('Frågan är parkerad av granskningsagenten. Lägg tillbaka den eller kasta den under Parkerade i översikten.');
+            }
             switch (post('atgard')) {
                 case 'godkann':
                     if (!$f) {
@@ -138,8 +141,27 @@ function admin_granska(): void
                     }
                     flash('Bilden är bytt. Tryck Godkänn när frågan ser bra ut.');
                     break;
+                case 'parkerad_tillbaka':
+                case 'parkerad_kasta':
+                    // En fråga som granskningsagenten bytte ut: tillbaka som reserv (kan användas en annan vecka) eller kasta
+                    if (!$f || $f['granskning'] !== 'parkerad') {
+                        throw new RuntimeException('Frågan är inte parkerad.');
+                    }
+                    $kasta = post('atgard') === 'parkerad_kasta';
+                    q('UPDATE fragor SET granskning = ?, kommentar = ? WHERE id = ?',
+                        [$kasta ? 'kastad' : '', granska_text('kommentar') ?: null, $f['id']]);
+                    if (!$f['lokal']) {
+                        sprid_fraga($runda, (int)$f['id']);
+                    }
+                    flash($kasta ? 'Frågan är kastad.' : 'Frågan är tillbaka i banken och kan användas en annan vecka.');
+                    $vidare = granska_url($vecka, '&oversikt=1#parkerade');
+                    break;
                 case 'godkann_rundan':
                     // Huvudadmin godkänner de gemensamma frågorna (lapp 1–12). Lapp 13 behöver inte vara granskad.
+                    // Granskningsagenten ska ha granskat rundan först, men huvudadmin kan godkänna utan (2026-12-19).
+                    if ($runda['granskar_status'] !== 'klar' && post('utan_granskning') !== '1') {
+                        throw new RuntimeException('Granskningsagenten har inte granskat rundan än. Vänta på den, eller välj Godkänn utan granskning.');
+                    }
                     $kvar = count(array_filter(granska_ordning((int)$runda['id']), fn($x) => $x['granskning'] !== 'godkand' && granska_gemensam($x)));
                     if ($kvar) {
                         throw new RuntimeException("$kvar gemensamma frågor är inte godkända än.");
@@ -157,6 +179,9 @@ function admin_granska(): void
                         }
                         q("UPDATE rundor SET status = 'klar' WHERE id = ?", [$r['id']]);
                         $oppna[] = $namn;
+                    }
+                    if ($oppna && $runda['granskar_status'] !== 'klar') {
+                        logg('granskning: rundan ' . $vecka . ' godkändes utan granskningsagenten');
                     }
                     flash(($oppna ? 'Godkänd i ' . implode(', ', $oppna) . '. Rundan öppnar ' . veckodag_text($vecka) . ' kl. 00.00.' : 'Ingen runda godkändes.')
                         . ($problem ? ' Kunde inte godkännas: ' . implode(' · ', $problem) : ''));
@@ -263,7 +288,7 @@ function granska_ersatt(array $runda, array $f): array
 {
     $gemensam = granska_gemensam($f);
     // Reserver som inte redan används i något tips den här veckan (en gemensam reserv kan sitta på ett tips lapp 13)
-    $reserver = rader("SELECT * FROM fragor WHERE runda_id = ? AND grupp = ? AND vald = 0 AND granskning <> 'kastad'
+    $reserver = rader("SELECT * FROM fragor WHERE runda_id = ? AND grupp = ? AND vald = 0 AND granskning NOT IN ('kastad', 'parkerad')
                        AND svarstyp IN ('Flerval', 'Bildval', 'Musik', 'GeoPunkt', 'GeoOmråde')
                        AND (lokal = 1 OR extern_id NOT IN (SELECT f2.extern_id FROM fragor f2 JOIN rundor r2 ON r2.id = f2.runda_id
                                                           WHERE r2.vecka = ? AND f2.vald = 1 AND f2.extern_id <> ''))
@@ -480,6 +505,9 @@ function granska_fraga(array $runda, array $f, array $ordning): void
     if ($lokal_admin && !$egen) {
         $last = 'Den här frågan granskas av huvudadmin.';
     }
+    if ($f['granskning'] === 'parkerad') {
+        $last = 'Frågan är parkerad av granskningsagenten: ' . (string)$f['granskare'] . ' Lägg tillbaka den eller kasta den under Parkerade i översikten.';
+    }
     echo '<section class="kort granska-huvud"><h1>' . ($lokal_admin ? 'Granska tipsets lokala fråga' : 'Granska frågorna') . '</h1>' . veckoval($vecka, '/admin/granska')
         . '<p>' . $godkanda . ' av ' . count($ordning) . ' godkända' . ($lokal_admin ? '' : ' · <a href="' . h(url('/admin/fragor?vecka=' . $vecka)) . '">Frågelistan</a>') . '</p>'
         . ($egen ? '<p class="hjalp">Lapp 13 är ' . h(slinga()['namn']) . 's egen fråga. Ändringar här gäller bara det här tipset'
@@ -573,6 +601,23 @@ function granska_oversikt(array $runda, array $ordning): void
     if ($fel && !$lokal_admin) {
         echo '<div class="varning"><strong>Behöver åtgärdas innan rundan kan godkännas:</strong><ul><li>' . implode('</li><li>', array_map('h', $fel)) . '</li></ul></div>';
     }
+    // Granskningsagenten (2026-12-19): granskar omgången före huvudadmin och byter ut frågor som bryter mot reglerna
+    $gstatus = (string)($runda['granskar_status'] ?? '');
+    if (!$lokal_admin) {
+        if ($gstatus === 'klar') {
+            echo '<p class="ok">✓ Granskningsagenten granskade rundan ' . h(substr((string)$runda['granskar_tid'], 0, 16)) . '.</p>';
+        } elseif ($gstatus === 'misslyckad') {
+            echo '<p class="varning">Granskningsagenten blev inte klar (' . h(substr((string)$runda['granskar_tid'], 0, 16)) . '). Se rapporten nedan. '
+                . 'Du kan granska och godkänna rundan utan den.</p>';
+        } elseif ($runda['status'] === 'utkast') {
+            echo '<p class="varning">Granskningsagenten har inte granskat rundan än (den körs onsdag kl. 21). '
+                . 'Börjar du granska innan dess hoppar den över veckan.</p>';
+        }
+        if (!empty($runda['granskar_rapport'])) {
+            echo '<details class="granskarrapport"' . ($gstatus === 'misslyckad' || $kvar ? ' open' : '') . '><summary><strong>Granskningsagentens rapport</strong></summary>'
+                . '<div style="white-space: pre-wrap; margin-top: .5rem">' . h((string)$runda['granskar_rapport']) . '</div></details>';
+        }
+    }
     foreach (['Vuxen', 'Barn'] as $g) {
         echo '<h2>' . $g . '</h2><table class="tabell"><tr><th>Lapp</th><th>Status</th><th>Kategori</th><th>Fråga</th><th>Rätt svar</th></tr>';
         foreach (array_filter($ordning, fn($x) => $x['grupp'] === $g) as $x) {
@@ -590,6 +635,7 @@ function granska_oversikt(array $runda, array $ordning): void
         }
         echo '</ul>';
     }
+    granska_parkerade($runda, $lokal_admin, $last);
     if ($lokal_admin) {
         echo '<p>' . ($runda['status'] === 'utkast' ? 'De gemensamma frågorna är inte godkända än.' : '✓ Veckans runda är godkänd' . ($kvar ? '' : ' och den lokala frågan är granskad') . '.') . '</p>';
         if ($kvar) {
@@ -598,13 +644,61 @@ function granska_oversikt(array $runda, array $ordning): void
     } elseif ($runda['status'] === 'klar') {
         echo '<p class="ok">✓ Rundan är godkänd och öppnar ' . h(veckodag_text($vecka)) . ' kl. 00.00.</p>';
     } elseif (!$last && !$kvar && !$fel) {
-        echo '<form method="post" class="knapprad">' . csrf_falt() . '<input type="hidden" name="vecka" value="' . h($vecka) . '">'
-            . '<button class="knapp stor" name="atgard" value="godkann_rundan">Godkänn rundan i alla tips</button></form>';
+        $form = '<form method="post" class="knapprad">' . csrf_falt() . '<input type="hidden" name="vecka" value="' . h($vecka) . '">';
+        if ($gstatus === 'klar') {
+            echo $form . '<button class="knapp stor" name="atgard" value="godkann_rundan">Godkänn rundan i alla tips</button></form>';
+        } else {
+            echo '<p class="hjalp">Godkänn är spärrat tills granskningsagenten har granskat rundan.</p>'
+                . $form . '<input type="hidden" name="utan_granskning" value="1">'
+                . '<button class="knapp fara" name="atgard" value="godkann_rundan" onclick="return confirm(\'Godkänna rundan utan att granskningsagenten har granskat den?\')">Godkänn utan granskning</button></form>';
+        }
     } elseif ($kvar) {
         echo '<p><a class="knapp" href="' . h(url(granska_url($vecka))) . '">Fortsätt granska (' . $kvar . ' kvar)</a></p>';
     }
     echo '</section>';
     sida_slut();
+}
+
+/**
+ * Frågor som granskningsagenten har bytt ut. Huvudadmin lägger tillbaka dem i banken (frågeagenten kan använda dem
+ * en annan vecka) eller kastar dem. Parkerade frågor från tidigare veckor följer med i paketet tills de är avgjorda.
+ */
+function granska_parkerade(array $runda, bool $lokal_admin, string $last): void
+{
+    $lista = rader("SELECT * FROM fragor WHERE runda_id = ? AND granskning = 'parkerad'" . ($lokal_admin ? ' AND lokal = 1' : '')
+        . ' ORDER BY grupp DESC, id', [$runda['id']]);
+    if (!$lista) {
+        return;
+    }
+    echo '<h2 id="parkerade">Parkerade av granskningsagenten (' . count($lista) . ')</h2>'
+        . '<p class="hjalp">Frågor som granskningsagenten bytte ut. Lägg tillbaka dem i banken så kan frågeagenten använda dem en annan vecka, '
+        . 'eller kasta dem. Din kommentar går till frågeagenten.</p>';
+    foreach ($lista as $f) {
+        $alt = json_decode($f['alt'] ?? '', true) ?: [];
+        echo '<div class="kort" style="margin: .75rem 0">'
+            . ($f['bild'] ? '<img src="' . h(media_url((int)$f['runda_id'], $f['bild'])) . '" alt="" style="max-width: 220px; border-radius: 6px; float: right; margin: 0 0 .5rem .75rem">' : '')
+            . '<p class="lappnr">' . h($f['grupp'] . ' · ' . $f['kategori'] . ' · ' . $f['svarstyp']) . ($f['lokal'] ? ' · lokal' : '') . '</p>'
+            . ($f['intro'] ? '<p><em>' . h((string)$f['intro']) . '</em></p>' : '')
+            . '<p><strong>' . h($f['fraga']) . '</strong></p>';
+        if ($alt && !str_starts_with($f['svarstyp'], 'Geo')) {
+            echo '<ul>';
+            foreach ($alt as $k => $t) {
+                echo '<li>' . ($k === $f['ratt'] ? '<strong>' . h($k . ': ' . $t) . ' ✓</strong>' : h($k . ': ' . $t)) . '</li>';
+            }
+            echo '</ul>';
+        } else {
+            echo '<p>Rätt svar: <strong>' . h(ratt_svar_text($f)) . '</strong></p>';
+        }
+        echo '<p class="varning" style="clear: both"><strong>Granskningsagenten:</strong> ' . h((string)($f['granskare'] ?: 'ingen motivering')) . '</p>';
+        if (!$last && !$lokal_admin) {
+            echo '<form method="post" class="formular">' . csrf_falt() . '<input type="hidden" name="vecka" value="' . h($runda['vecka']) . '">'
+                . '<input type="hidden" name="id" value="' . (int)$f['id'] . '">'
+                . '<label class="falt"><span>Kommentar till frågeagenten (frivilligt)</span><input name="kommentar" value="' . h((string)($f['kommentar'] ?? '')) . '"></label>'
+                . '<div class="knapprad"><button class="knapp" name="atgard" value="parkerad_tillbaka">Tillbaka till banken</button> '
+                . '<button class="knapp fara" name="atgard" value="parkerad_kasta">Kasta</button></div></form>';
+        }
+        echo '</div>';
+    }
 }
 
 // ------------------------------------------------------------------ frågeagenten
@@ -640,11 +734,58 @@ function api_agent_granskning(): void
                 'vald' => $f['lokal'] ? (bool)$f['vald'] : isset($valda[$f['extern_id']]), 'nr' => $f['nr'] === null ? null : (int)$f['nr'],
                 'granskning' => $f['granskning'], 'andrad' => (bool)$f['andrad'], 'veckans' => (bool)$f['veckans'],
                 'intro' => (string)$f['intro'], 'fraga' => $f['fraga'], 'alt' => json_decode($f['alt'] ?? '', true) ?: new stdClass(),
-                'visste_du_att' => (string)$f['visste_du_att'], 'kommentar' => (string)($f['kommentar'] ?? ''), 'bild' => $f['bild'], 'bildlicens' => $f['bildlicens'], 'bild_kalla' => $f['bild_kalla'],
+                'visste_du_att' => (string)$f['visste_du_att'], 'kommentar' => (string)($f['kommentar'] ?? ''),
+                'granskare' => (string)($f['granskare'] ?? ''), 'bild' => $f['bild'], 'bildlicens' => $f['bildlicens'], 'bild_kalla' => $f['bild_kalla'],
                 'bild_url' => $f['bild'] !== '' ? media_url((int)$runda['id'], $f['bild']) : ''];
         }
     }
     json_svar(['vecka' => $vecka, 'finns' => true, 'status' => $rundor[0]['status'], 'fragor' => array_values($ut)]);
+}
+
+/**
+ * Granskningsagenten är klar (2026-12-19): POST /api/agent/granskad?nyckel=… med JSON {vecka, rapport, misslyckad}.
+ * Sparar rapporten i veckans rundor som är utkast och markerar dem granskade (eller misslyckade), så att huvudadmin kan
+ * godkänna rundan. Huvudadmins får ett mejl med länk till granskningen.
+ */
+function api_agent_granskad(): void
+{
+    if (!hash_equals(agent_nyckel(), (string)($_GET['nyckel'] ?? ''))) {
+        json_svar(['fel' => 'Fel nyckel'], 403);
+    }
+    $in = json_decode((string)file_get_contents('php://input'), true) ?: [];
+    $vecka = (string)($in['vecka'] ?? '');
+    if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $vecka)) {
+        json_svar(['fel' => 'vecka ska vara YYYY-MM-DD'], 400);
+    }
+    $rapport = trim(str_replace("\r\n", "\n", (string)($in['rapport'] ?? '')));
+    if ($rapport === '') {
+        json_svar(['fel' => 'rapport saknas'], 400);
+    }
+    $rapport = mb_substr($rapport, 0, 100000);
+    $misslyckad = !empty($in['misslyckad']);
+    $status = $misslyckad ? 'misslyckad' : 'klar';
+    $rundor = array_values(array_filter(veckans_rundor($vecka), fn($r) => $r['status'] === 'utkast'));
+    foreach ($rundor as $r) {
+        q('UPDATE rundor SET granskar_status = ?, granskar_tid = ?, granskar_rapport = ? WHERE id = ?', [$status, nu_sql(), $rapport, $r['id']]);
+    }
+    $s = rad('SELECT * FROM slingor WHERE slug = ? AND aktiv = 1', [(string)konfig('standard_slinga')])
+        ?: rad('SELECT * FROM slingor WHERE aktiv = 1 ORDER BY id LIMIT 1');
+    $lank = url('/admin/granska?vecka=' . $vecka . '&oversikt=1' . ($s ? '&tips=' . rawurlencode($s['slug']) : ''));
+    $forsta = strtok($rapport, "\n");
+    $amne = $misslyckad ? "Veckotipset: granskningsagenten blev inte klar ($vecka)" : "Veckotipset: veckans frågor är granskade ($vecka)";
+    $text = ($misslyckad
+            ? "Granskningsagenten kunde inte granska rundan som öppnar $vecka. Du kan granska och godkänna den själv (Godkänn utan granskning).\n\n"
+            : "Granskningsagenten har granskat rundan som öppnar $vecka. Nu kan du granska och godkänna den.\n\n")
+        . $forsta . "\n\nGranska: $lank\n\nHela rapporten finns överst i granskningens översikt.\n";
+    $mejlade = 0;
+    foreach (rader('SELECT epost FROM admins WHERE slinga_id IS NULL') as $a) {
+        if (skicka_mejl($a['epost'], $amne, $text, [], 'Veckotipset')) {
+            $mejlade++;
+        }
+    }
+    logg("granskningsagenten: vecka $vecka $status, " . count($rundor) . " rundor, $mejlade mejl");
+    json_svar(['ok' => true, 'meddelande' => "Vecka $vecka markerad som " . ($misslyckad ? 'misslyckad' : 'granskad') . ' i '
+        . count($rundor) . " tips. Mejl skickat till $mejlade admin."]);
 }
 
 /** Aktiva tips till frågeagenten, så att den vet vilka orter som ska ha lokala frågor. */

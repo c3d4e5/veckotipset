@@ -90,6 +90,9 @@ CREATE TABLE IF NOT EXISTS rundor (
   publicerad_tid DATETIME NULL,
   utskick_tid DATETIME NULL,
   facebook_tid DATETIME NULL,             -- när admin bockade av Facebook-inlägget (översiktens steglista)
+  granskar_status VARCHAR(12) NOT NULL DEFAULT '',  -- granskningsagenten: '' = inte granskad, klar, misslyckad
+  granskar_tid DATETIME NULL,
+  granskar_rapport MEDIUMTEXT NULL,
   UNIQUE KEY (slinga_id, vecka),
   FOREIGN KEY (slinga_id) REFERENCES slingor(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_swedish_ci;
@@ -122,10 +125,11 @@ CREATE TABLE IF NOT EXISTS fragor (
   giltig_till DATE NULL,
   kallor TEXT NULL,
   agent_status VARCHAR(20) NOT NULL DEFAULT '',
-  granskning VARCHAR(10) NOT NULL DEFAULT '',   -- '' = ej granskad, godkand, kastad (admin/granska)
+  granskning VARCHAR(10) NOT NULL DEFAULT '',   -- '' = ej granskad, godkand, kastad, parkerad (utbytt av granskningsagenten)
   andrad TINYINT(1) NOT NULL DEFAULT 0,          -- texten eller bilden ändrad vid granskningen
   bild_kalla VARCHAR(255) NOT NULL DEFAULT '',   -- Commons-sida för en bild som bytts vid granskningen
   kommentar TEXT NULL,                           -- Martins kommentar till frågeagenten vid granskningen
+  granskare TEXT NULL,                           -- granskningsagentens motivering till en parkerad fråga
   KEY (runda_id, grupp, vald),
   FOREIGN KEY (runda_id) REFERENCES rundor(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_swedish_ci;

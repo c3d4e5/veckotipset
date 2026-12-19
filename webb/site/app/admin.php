@@ -367,6 +367,9 @@ function admin_steglista(array $s, string $vecka, string $rubrik, bool $lokal): 
     // [text, klar, länk (null = huvudadmin gör det), sista dag, extra]
     $steg = [
         ['Veckopaket uppladdat', $antal > 0, '/admin/fragor' . $v, $fore, $antal ? "$antal frågor" : '', true],
+        // Granskningsagenten (onsdag kl. 21) granskar omgången före huvudadmin (2026-12-19)
+        ['Granskningsagenten klar', ($runda['granskar_status'] ?? '') === 'klar' || $status !== 'utkast', '/admin/granska' . $v . '&oversikt=1', $fore,
+            ($runda['granskar_status'] ?? '') === 'misslyckad' ? 'blev inte klar' : '', true],
         ['Lapp 13 granskad (tipsets lokala fråga)', $lapp13 && !array_filter($lapp13, fn($r) => $r['granskning'] !== 'godkand'), '/admin/granska' . $v, $fore, '', false],
         ['Frågorna granskade och rundan godkänd', $status !== 'utkast', '/admin/granska' . $v, $fore, '', true],
         ['Veckans priser ifyllda', trim((string)($runda['priser'] ?? '')) !== '', '/admin/resultat' . $v, $fore, '', false],

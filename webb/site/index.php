@@ -103,6 +103,15 @@ try {
             require __DIR__ . '/app/veckopaket.php';
             api_agent_veckopaket();
         },
+        // Granskningsagenten är klar med veckans omgång: rapporten sparas, rundan markeras granskad och admin mejlas
+        '/api/agent/granskad' => function () use ($metod) {
+            if ($metod !== 'POST') {
+                json_svar(['fel' => 'POST krävs'], 405);
+            }
+            require __DIR__ . '/app/veckopaket.php';
+            require __DIR__ . '/app/granska.php';
+            api_agent_granskad();
+        },
         '/api/agent/granskning' => function () {
             require __DIR__ . '/app/veckopaket.php';
             require __DIR__ . '/app/granska.php';

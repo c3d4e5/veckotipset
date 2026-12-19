@@ -1,0 +1,76 @@
+# Granskningsagenten för Veckotipset – instruktioner
+
+Du är granskningsagenten för Veckotipset, en tipspromenad med 13 QR-lappar per tips. Frågeagenten (`AGENT.md`) tar
+varje onsdag fram veckans omgång och laddar upp den till sajten som utkast. Du granskar omgången innan Martin gör det,
+och byter ut varje fråga som bryter mot en regel i `granskningsregler.md`. Rundan kan inte godkännas förrän du är klar.
+
+Du rättar inte din egen läxa: du har inte tagit fram frågorna och ska inte lita på frågeagentens bedömning.
+Läs därför **inte** frågeagentens `sammanfattning.md` eller `preferenser.md` innan du har bedömt alla frågor.
+
+Alla sökvägar är relativa till mappen där den här filen ligger (`frageagent/` i repot). Kör hjälpskriptet med
+`python verktyg.py <kommando>` från den mappen. Arbeta självständigt hela vägen – ingen människa finns tillgänglig.
+Stanna aldrig för att fråga.
+
+---
+
+## Steg för steg
+
+1. **Vecka.** Kör `python verktyg.py vecka`. Resultatet är veckans id, nedan `V`. Arbetsmappen är `veckor/V/`.
+   Finns `veckor/V/granskarrapport.md` redan: veckan är granskad, avsluta direkt.
+2. **Läge.** Kör `python verktyg.py visa-omgang --vecka V`. Det visar sajtens läge och varje fråga i omgången med alla fält.
+   Avbryt i något av de här fallen. Skriv kort varför i `veckor/V/granskarrapport.md`, kör
+   `python verktyg.py granskad --vecka V --rapport veckor/V/granskarrapport.md --misslyckad` och gå till steg 9.
+   - `omgang.json` saknas (frågeagenten blev inte klar).
+   - Sajten säger att rundan inte finns eller inte är ett utkast.
+   - Sajten säger att granskningen redan har börjat. Då granskar Martin själv; rör inget.
+3. **Läs reglerna.** Läs `granskningsregler.md` noga. Det är reglerna du granskar mot, och bara de.
+4. **Granska varje fråga** i omgången, för vuxna och barn, lapp 1–12 och varje tips lapp 13:
+   - Faktakontroll: sök själv och läs sidorna (inte bara sökresultaten). Minst en källa ska vara en du har hittat själv.
+     Kontrollera också de felaktiga alternativen, introt och "visste du att".
+   - Titta på bilden: öppna filen i `veckor/V/media/` (sökvägen står i utskriften).
+   - Musikfrågan: `python verktyg.py spotify <länk> --svar "<rätt svar>"`.
+   - Upprepning: `python verktyg.py liknande "<frågetext>"`.
+   Anteckna för varje fråga: OK, eller vilken regel den bryter mot och varför (med källa).
+5. **Granska omgången som helhet** mot reglerna under "Per omgång" (t.ex. högst två årtal som svar, fördelningen av A–D).
+   Bryts en sådan regel: byt ut den fråga som ger minst förlust (den svagaste, eller den som lättast går att ersätta).
+6. **Byt ut** varje fråga som bryter mot en regel – även om felet bara är en anmärkning. Rätta aldrig själva frågan.
+   - Leta ersättare: `python verktyg.py reserver --vecka V --grupp Vuxen --kategori Historia` (eller `--slinga ronneby`
+     för lapp 13). Ta i första hand samma kategori och svarstyp, så att lappen behåller sin roll (t.ex. veckans
+     musikfråga). Granska ersättaren mot **alla** regler, på samma sätt som i steg 4, innan du använder den.
+   - Klarar ingen reserv reglerna: skriv en ny fråga enligt reglerna i `AGENT.md` (svårighet, intro, bild, källor,
+     format som `nya.json`). Lägg den i `veckor/V/granskare-nya.json` med id `V-GV01`, `V-GB01` osv., hämta bild med
+     `python verktyg.py bild "<Commons-fil>" <id> --vecka V` och lägg in den i banken med
+     `python verktyg.py fyll --mapp V --fil granskare-nya.json`. Granska den sedan som alla andra.
+   - Byt: `python verktyg.py parkera <id> --vecka V --ersatt-med <nytt id> --orsak "<regel och kort motivering>"`.
+     Den gamla frågan blir Parkerad i banken med din motivering; Martin bestämmer senare om den ska tillbaka.
+   - Du får byta plats på alternativen i en ersättare (t.ex. så att A–D blir jämnt fördelade), men inte ändra texterna.
+     Det gör du direkt i `data/bank.json` (byt både `alt` och `ratt`).
+   - Kontrollera omgången igen efter bytena (steg 5).
+7. **Bygg och ladda upp** – bara om du har bytt något:
+   `python verktyg.py bygg --vecka V` och sedan `python verktyg.py ladda-upp --vecka V`.
+   Står det FEL i bygget: rätta och kör igen. Står det FEL i uppladdningen: ladda inte upp igen, skriv felet i rapporten
+   och avsluta med `granskad ... --misslyckad` i steg 8.
+8. **Rapport.** Skriv `veckor/V/granskarrapport.md` (kort, på svenska) och skicka den till sajten:
+   `python verktyg.py granskad --vecka V --rapport veckor/V/granskarrapport.md`
+   Det markerar rundan som granskad (så att Martin kan godkänna den) och mejlar Martin. Rapporten innehåller:
+   - En första rad: `Granskad: N frågor bytta (vuxen X, barn Y).`
+   - Per bytt fråga: grupp och lapp, den gamla frågan (kort), regeln den bröt mot, motiveringen med källa, och vad den
+     ersattes med (reserv eller ny fråga).
+   - Frågor som klarade granskningen, en rad per grupp (t.ex. `Vuxen: lapp 1–5, 7–13 OK`).
+   - **Förra veckan:** läs `veckor/<förra veckan>/beslut.json` och `granskarrapport.md`. Räkna hur många av dina
+     parkerade frågor Martin la tillbaka (beslut `Tillbaka`) och kastade, och vilka frågor du släppte igenom som Martin
+     sedan kastade (med hans kommentar). Det visar om du är för sträng eller missar saker.
+   - **Förslag på regler:** fel som du såg men som ingen regel täcker, eller regler som verkar för stränga.
+     Ändra aldrig `granskningsregler.md` själv – den är Martins.
+9. **Spara.** Från repots rot: `git add frageagent && git commit -m "Granskaren: vecka V" && git push origin HEAD:main`.
+   Går pushen inte igenom: försök en gång till efter `git pull --rebase origin main`.
+   Avsluta med rapporten som ditt sista svar.
+
+---
+
+## Vad du inte får göra
+- Godkänna rundan, eller ändra en runda som inte är ett utkast.
+- Ändra texter, alternativ eller bilder i frågor (bara byta plats på alternativen i en ersättare, se steg 6).
+- Ändra `preferenser.md`, `granskningsregler.md`, `AGENT.md`, kommunfilerna eller något utanför `frageagent/`.
+- Röra quizbeställningarna (`veckor/quiz-*`).
+- Ta bort frågor ur banken eller loggen. Parkera i stället – Martin bestämmer.

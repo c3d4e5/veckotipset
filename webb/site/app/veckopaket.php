@@ -160,6 +160,12 @@ function api_agent_veckopaket(): void
         json_svar(['fel' => 'Rundan är redan godkänd i ' . implode(', ', $lasta) . ' – paketet laddas inte upp. '
             . 'Admin kan göra om rundan till utkast och ladda upp paketet själv.'], 409);
     }
+    // Har admin börjat granska ska ett nytt paket inte skriva över det (t.ex. granskningsagenten som körs sent)
+    $borjat = (int)varde("SELECT COUNT(*) FROM fragor f JOIN rundor r ON r.id = f.runda_id WHERE r.vecka = ?
+                          AND (f.granskning IN ('godkand', 'kastad') OR f.andrad = 1 OR COALESCE(f.kommentar, '') <> '')", [$vecka]);
+    if ($borjat) {
+        json_svar(['fel' => "Granskningen har redan börjat på sajten ($borjat frågor granskade eller ändrade) – paketet laddas inte upp."], 409);
+    }
     try {
         $text = importera_veckopaket_alla($vecka, $fil['tmp_name']);
     } catch (Throwable $e) {
@@ -178,7 +184,7 @@ function fyll_lokal_lapp(array $runda, ?array $lappar = null): void
         if (varde('SELECT COUNT(*) FROM fragor WHERE runda_id = ? AND grupp = ? AND vald = 1 AND nr = ?', [$runda['id'], $g, $lapp])) {
             continue;
         }
-        $r = rad("SELECT * FROM fragor WHERE runda_id = ? AND grupp = ? AND vald = 0 AND lokal = 0 AND granskning <> 'kastad' AND svarstyp = 'Flerval'
+        $r = rad("SELECT * FROM fragor WHERE runda_id = ? AND grupp = ? AND vald = 0 AND lokal = 0 AND granskning NOT IN ('kastad', 'parkerad') AND svarstyp = 'Flerval'
                   AND extern_id NOT IN (SELECT f2.extern_id FROM fragor f2 JOIN rundor r2 ON r2.id = f2.runda_id WHERE r2.vecka = ? AND f2.vald = 1 AND f2.extern_id <> '')
                   ORDER BY id LIMIT 1", [$runda['id'], $g, $runda['vecka']]);
         if ($r) {
@@ -317,9 +323,15 @@ function importera_veckopaket(array $runda, string $zipfil): array
                 $alt[$k] = $r["Alt $k"];
             }
         }
+        // Parkerad = utbytt av granskningsagenten: ingen reserv förrän admin lagt tillbaka den (2026-12-19)
+        $parkerad = ($r['Status'] ?? '') === 'Parkerad';
+        if ($parkerad) {
+            $vald = 0;
+            $nr = null;
+        }
         q('INSERT INTO fragor (runda_id, extern_id, grupp, nr, vald, svarstyp, kategori, lokal, veckans, intro, fraga, bild, bildlicens, spotify, alt, ratt,
-                               lat, lon, grans_km, kartstart, visste_du_att, lank_fredag, giltig_till, kallor, agent_status)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', [
+                               lat, lon, grans_km, kartstart, visste_du_att, lank_fredag, giltig_till, kallor, agent_status, granskning, granskare)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', [
             $runda['id'], $r['Id'] ?? '', $grupp, $nr, $vald, $typ, $r['Kategori'] ?? '', $lokal,
             in_array(mb_strtolower($r['Veckans'] ?? ''), ['ja', 'true', '1'], true) ? 1 : 0,
             $r['Intro'] ?? '', $r['Fråga'] ?? '', $r['Bild'] ?? '', $r['Bildlicens'] ?? '', $r['Spotify'] ?? '',
@@ -327,12 +339,13 @@ function importera_veckopaket(array $runda, string $zipfil): array
             is_numeric($r['Lat'] ?? '') ? (float)$r['Lat'] : null, is_numeric($r['Lon'] ?? '') ? (float)$r['Lon'] : null,
             is_numeric($r['Gräns (km)'] ?? '') ? (float)$r['Gräns (km)'] : null, $r['Kartstart'] ?? '',
             $r['Kommentar'] ?? '', $r['Länk på fredag'] ?? '', preg_match('/^\d{4}-\d{2}-\d{2}/', $r['Giltig till'] ?? '') ? substr($r['Giltig till'], 0, 10) : null,
-            $r['Källor'] ?? '', $r['Status'] ?? '',
+            $r['Källor'] ?? '', $r['Status'] ?? '', $parkerad ? 'parkerad' : '', $parkerad ? (($r['Granskaren'] ?? '') ?: null) : null,
         ]);
         $antal++;
     }
-    // Gemensamma frågor som hamnat på lapp 13 (äldre paket med 13 gemensamma) får ligga kvar där
-    q("UPDATE rundor SET status = 'utkast' WHERE id = ?", [$runda['id']]);
+    // Gemensamma frågor som hamnat på lapp 13 (äldre paket med 13 gemensamma) får ligga kvar där.
+    // Ett nytt paket ska granskas på nytt av granskningsagenten innan rundan kan godkännas.
+    q("UPDATE rundor SET status = 'utkast', granskar_status = '', granskar_tid = NULL, granskar_rapport = NULL WHERE id = ?", [$runda['id']]);
     db()->commit();
     fyll_lokal_lapp($runda);
     return ['fragor' => $antal, 'bilder' => count($bilder)];
