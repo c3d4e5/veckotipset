@@ -1,15 +1,27 @@
 <?php
 declare(strict_types=1);
 
-/** Skickar ett mejl med PHP:s mail() (one.com:s utgående e-post). Byts mot t.ex. Brevo vid volymgräns. */
-/** Avsändarnamnet är tipsets namn (t.ex. "Karlskrona-tipset"), eller $avsandare om det anges. */
+/**
+ * Skickar ett mejl. Vilken tjänst som används styrs av 'epost_tjanst' i config.php (2026-12-19):
+ * 'brevo' = Brevos API (kräver 'epost_api_nyckel' och en verifierad avsändardomän), annars PHP:s mail().
+ * Avsändarnamnet är tipsets namn (t.ex. "Karlskrona-tipset"), eller $avsandare om det anges.
+ */
 function skicka_mejl(string $till, string $amne, string $text, array $extra_huvuden = [], string $avsandare = ''): bool
 {
     if (!filter_var($till, FILTER_VALIDATE_EMAIL)) {
         return false;
     }
-    $fran = konfig('epost_fran');
+    $fran = (string)konfig('epost_fran');
     $avsandare = $avsandare !== '' ? $avsandare : (!empty($GLOBALS['vt_slinga']['namn']) ? $GLOBALS['vt_slinga']['namn'] : (string)konfig('epost_fran_namn'));
+    $tjanst = strtolower((string)(konfig('epost_tjanst') ?? 'mail'));
+    if ($tjanst === 'brevo') {
+        $fel = skicka_via_brevo($till, $amne, $text, $extra_huvuden, $fran, $avsandare);
+        if ($fel !== null) {
+            logg("Mejl misslyckades till $till: $amne – Brevo: $fel");
+        }
+        $GLOBALS['vt_senaste_mejlfel'] = $fel;
+        return $fel === null;
+    }
     $namn = '=?UTF-8?B?' . base64_encode($avsandare) . '?=';
     $huvuden = array_merge([
         'From' => "$namn <$fran>",
@@ -20,6 +32,7 @@ function skicka_mejl(string $till, string $amne, string $text, array $extra_huvu
     ], $extra_huvuden);
     if (!function_exists('mail')) {
         logg("mail() är avstängd på servern – mejlet till $till skickades inte: $amne");
+        $GLOBALS['vt_senaste_mejlfel'] = 'mail() är avstängd på servern';
         return false;
     }
     try {
@@ -31,7 +44,52 @@ function skicka_mejl(string $till, string $amne, string $text, array $extra_huvu
     if (!$ok) {
         logg("Mejl misslyckades till $till: $amne");
     }
+    $GLOBALS['vt_senaste_mejlfel'] = $ok ? null : 'mail() på servern skickade inte mejlet';
     return $ok;
+}
+
+/** Skickar ett mejl via Brevos API. Returnerar null om Brevo tog emot det, annars en kort felbeskrivning (aldrig nyckeln). */
+function skicka_via_brevo(string $till, string $amne, string $text, array $extra_huvuden, string $fran, string $avsandare): ?string
+{
+    $nyckel = trim((string)(konfig('epost_api_nyckel') ?? ''));
+    if ($nyckel === '') {
+        return 'epost_api_nyckel saknas i config.php';
+    }
+    if (!function_exists('curl_init')) {
+        return 'curl saknas på servern';
+    }
+    $data = [
+        'sender' => ['name' => $avsandare, 'email' => $fran],
+        'to' => [['email' => $till]],
+        'subject' => $amne,
+        'textContent' => $text,
+    ];
+    $huvuden = array_diff_key($extra_huvuden, array_flip(['From', 'Reply-To', 'MIME-Version', 'Content-Type', 'Content-Transfer-Encoding']));
+    if ($huvuden) {
+        $data['headers'] = array_map('strval', $huvuden);
+    }
+    $ch = curl_init('https://api.brevo.com/v3/smtp/email');
+    curl_setopt_array($ch, [
+        CURLOPT_POST => true,
+        CURLOPT_POSTFIELDS => json_encode($data, JSON_UNESCAPED_UNICODE),
+        CURLOPT_HTTPHEADER => ['accept: application/json', 'content-type: application/json', 'api-key: ' . $nyckel],
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_CONNECTTIMEOUT => 5,
+        CURLOPT_TIMEOUT => 10,
+    ]);
+    $svar = curl_exec($ch);
+    $status = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+    $curlfel = curl_error($ch);
+    curl_close($ch);
+    if ($svar === false) {
+        return 'kunde inte nå Brevo (' . $curlfel . ')';
+    }
+    if ($status >= 200 && $status < 300) {
+        return null;
+    }
+    $j = json_decode((string)$svar, true);
+    $orsak = is_array($j) ? trim(($j['code'] ?? '') . ' ' . ($j['message'] ?? '')) : mb_substr((string)$svar, 0, 200);
+    return "HTTP $status" . ($orsak !== '' ? " $orsak" : '');
 }
 
 /**

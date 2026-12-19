@@ -26,7 +26,8 @@ släpps in utan betalning med status `test`. Båda delarna byts med inställning
 3. **Konfig:** `site/config/config.php` finns redan, med slumpade nycklar (`jobb_nyckel`, `api_nyckel`,
    `install_nyckel`). Fyll i:
    - `db` – uppgifterna från steg 2.
-   - `epost_fran` – en adress på domänen som one.com får skicka från (står på `noreply@cedconab.se`).
+   - `epost_fran` – avsändaradressen, `noreply@veckotipset.cedconab.se`. Domänen måste vara verifierad i Brevo.
+   - `epost_tjanst` = `brevo` och `epost_api_nyckel` = API-nyckeln från Brevo (se *E-post via Brevo* nedan).
    - `organisation` – organisationens namn (visas i sidfoten och villkoren).
    - `bas_url` står redan på `https://veckotipset.cedconab.se`, och `testlage`/`betalning` står på test.
 4. **Ladda upp** allt i `site/` till underdomänens mapp. Uppgifterna (från kontrollpanelen 2026-12-07):
@@ -215,6 +216,22 @@ Kontrollerat på testdomänen samma dag: testrundorna var borta i alla tips och 
 - **Bocka i alla på Svar** (Admin → Svar, `admin_svar()` + `assets/admin.js`): knappen under rubriken *Granskad*
   bockar i alla flaggade svar som inte är granskade och byter till *Bocka ur alla*. Inget sparas förrän man trycker
   *Markera valda som granskade*, som finns både ovanför och under tabellen. Knappen syns bara när det finns rutor.
+
+## E-post via Brevo (2026-12-19)
+
+one.com:s `mail()` kunde inte skicka: cedconab.se:s e-post sköts av Microsoft 365, och SPF-posten
+(`include:spf.protection.outlook.com -all`) tillåter bara Microsoft att skicka i domänens namn. Därför går alla mejl
+(inloggningskoder och -länkar, adminkoder, admininbjudningar, veckomejlet, påminnelser) nu via Brevos API.
+
+- Avsändare: `noreply@veckotipset.cedconab.se`. Underdomänen verifieras i Brevo (*Senders, Domains & Dedicated IPs →
+  Domains*) med de DNS-poster Brevo visar, inlagda i one.com:s DNS för cedconab.se. Microsoft 365 påverkas inte.
+- `config.php`: `epost_tjanst` = `brevo` (eller `mail` för serverns mail()), `epost_api_nyckel` = nyckeln från
+  *SMTP & API → API Keys*. Nyckeln ligger aldrig i repot.
+- **Admin → Inställningar → E-post → Skicka testmejl** (bara huvudadmin) skickar ett mejl till din adress och visar
+  Brevos felmeddelande om det inte går. Fel loggas i `data/logg/<år-månad>.log` med Brevos felkod.
+- Gratisplanen tillåter 300 mejl per dygn. Mejl som inte kommer iväg loggas men skickas inte om. Före riktig lansering:
+  uppgradera eller sprid ut veckomejlet om fler än cirka 250 deltagare vill ha det.
+- Byts domän: verifiera den nya avsändardomänen i Brevo och ändra `epost_fran`.
 
 ## Frågeagenten i molnet och veckopaketet via API (2026-12-19)
 

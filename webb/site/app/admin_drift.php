@@ -649,6 +649,15 @@ function admin_installningar(): void
             case 'ta_bort_admin':
                 ta_bort_admin($a, (int)post('id'));
                 till('/admin/installningar');
+            case 'testmejl':
+                // Bara huvudadmin: provar e-posttjänsten (Brevo eller mail()) mot den egna adressen
+                if ($huvud) {
+                    $ok = skicka_mejl($a['epost'], 'Testmejl från Veckotipset',
+                        "Det här är ett testmejl från Admin → Inställningar.\n\nKom det fram fungerar sajtens e-post.\n", [], 'Veckotipset');
+                    flash($ok ? 'Testmejlet är skickat till ' . $a['epost'] . '. Kolla inkorgen (och skräpposten).'
+                        : 'Testmejlet kunde inte skickas: ' . ($GLOBALS['vt_senaste_mejlfel'] ?? 'okänt fel'));
+                }
+                till('/admin/installningar#epost');
             case 'losen':
                 if (password_verify(post('nuvarande'), $a['losen_hash']) && strlen(post('nytt')) >= 12) {
                     q('UPDATE admins SET losen_hash = ? WHERE id = ?', [password_hash(post('nytt'), PASSWORD_DEFAULT), $a['id']]);
@@ -694,8 +703,13 @@ function admin_installningar(): void
         echo '<h2>Villkor och integritetstext</h2><p class="hjalp">Gäller alla tips.</p><form method="post" class="formular">' . csrf_falt() . '<input type="hidden" name="atgard" value="texter">'
             . '<textarea name="text_villkor" rows="14">' . h(installning('text_villkor', standardtext_villkor())) . '</textarea><button class="knapp">Spara text</button></form>';
         // Frågeagenten hämtar granskningen med den här nyckeln (frageagent/data/sajt.json)
-        echo '<h2>Frågeagenten</h2><p class="hjalp">Agenten hämtar din granskning av frågorna härifrån. Lägg in adressen och nyckeln i '
-            . '<code>frageagent/data/sajt.json</code>.</p><pre class="kod">{"bas_url": "' . h(rtrim(konfig('bas_url'), '/')) . '", "nyckel": "' . h(agent_nyckel()) . '"}</pre>';
+        echo '<h2>Frågeagenten</h2><p class="hjalp">Agenterna hämtar granskningen och beställningarna och laddar upp veckopaketet med den här adressen och nyckeln. '
+            . 'Lokalt ligger de i <code>frageagent/data/sajt.json</code>, i molnet i miljövariablerna VECKOTIPSET_BAS_URL och VECKOTIPSET_NYCKEL.</p><pre class="kod">{"bas_url": "' . h(rtrim(konfig('bas_url'), '/')) . '", "nyckel": "' . h(agent_nyckel()) . '"}</pre>';
+        $tjanst = strtolower((string)(konfig('epost_tjanst') ?? 'mail'));
+        echo '<h2 id="epost">E-post</h2><p class="hjalp">Sajten skickar mejl som <code>' . h((string)konfig('epost_fran')) . '</code> via '
+            . ($tjanst === 'brevo' ? 'Brevo' : 'serverns mail()') . ' (ställs in i <code>config.php</code>). Testmejlet går till din adress, '
+            . h($a['epost']) . '.</p><form method="post" class="inline">' . csrf_falt() . '<input type="hidden" name="atgard" value="testmejl">'
+            . '<button class="knapp sekundar">Skicka testmejl</button></form>';
         echo '<details><summary>Äldre: värdnamn som visar det här tipset</summary><p class="hjalp">Används inte längre – tipsen har egna sökvägar. '
             . 'Ett värdnamn här styr bara vilket tips admin och agenterna utgår från.</p><ul>';
         foreach ($vardar as $v) {

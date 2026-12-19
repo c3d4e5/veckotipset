@@ -29,8 +29,12 @@ return [
         'losen' => '',
     ],
 
-    // Avsändare för mejl (inloggningslänkar, adminkoder, lördagsutskick)
-    'epost_fran' => 'noreply@cedconab.se',
+    // Avsändare för mejl (inloggningslänkar, adminkoder, lördagsutskick). Domänen måste vara verifierad hos e-posttjänsten.
+    'epost_fran' => 'noreply@veckotipset.cedconab.se',
+    // E-posttjänst: 'brevo' (Brevos API, kräver API-nyckel) eller 'mail' (serverns mail(), fungerar bara om
+    // avsändardomänens e-post ligger på samma webbhotell)
+    'epost_tjanst' => 'brevo',
+    'epost_api_nyckel' => '', // Brevo → SMTP & API → API Keys
     'epost_fran_namn' => 'Ronneby-tipset',
 
     // Admin-inloggning kräver engångskod via e-post utöver lösenord. Sätt false bara om mejlen inte går fram.
