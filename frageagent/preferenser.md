@@ -21,6 +21,10 @@ Martin får ändra fritt. Rader som Martin skrivit själv (märkta "Martin:") f�
 - Barnfrågor som är rena självklarheter i tiden (t.ex. antal ljus i adventsljusstaken veckan före jul) kastas.
 - Felalternativ som är uppenbart orimliga, även för barn: Martin bytte två alternativ (Midsommar, Påskafton) på frågan om årets kortaste dag. Alla alternativ ska vara samma sorts sak och rimliga.
 - Bilder: Martin bytte bild på 4 frågor 2026-12-19. Välj tydligare, mer typiska bilder som visar ämnet direkt.
+- Granskaren byter ut mörka bilder och siluetter (Angkor Wat i gryning, 2027-01-02) – välj ljusa dagsbilder.
+- Granskaren byter ut frågor där rätt alternativ sticker ut genom längd eller antal ord ("Amerikansk sekvoja" bland enordsalternativ, 2027-01-02) – gör alla fyra alternativen lika långa och lika formulerade.
+- Superlativfrågor ("världens snabbaste/största") där ett felalternativ kan vara rätt i vardagligt språk byts ut (pilgrimsfalk/gepard, 2027-01-02) – undvik dem eller precisera.
+- Reserver utan bild är oanvändbara för granskaren – varje ny fråga ska ha bild direkt.
 
 ## Svårighet
 
@@ -33,3 +37,4 @@ Martin får ändra fritt. Rader som Martin skrivit själv (märkta "Martin:") f�
 - 2026-12-12 – Första körningen, ingen granskning att lära av ännu. Utgår från Martins rader: resonerbara vuxenfrågor med rimliga felalternativ, lättsam ton och en lokal evenemangsfråga (annandagsbandyn). Testar en tydlig lucia-/advent-/jultema eftersom rundan omfattar luciadagen och tredje advent.
 - 2026-12-19 – Martin godkände hela förra veckans förslag (27/27) utan kommentarer eller ändringar, och inga reserver kastades. Jag behåller därför upplägget med säsongstema, resonerbara årtalsfrågor och lokala fakta. Inget nytt att undvika ännu. Reservfrågor för barn som var samma fråga som en använd vuxenfråga har tagits bort, och nu undviker jag att skriva samma fråga för båda grupperna.
 - 2026-12-26 – Granskningen av 2026-12-19: 26 använda, 2 kastade (Tomten-dikten "för enkel", adventsljusen för barn), Smygehuk "lite för enkel". Martin bytte bild på 4 frågor och två orimliga felalternativ på en barnfråga. Höjer svårigheten på vuxenfrågor, väljer mindre självklara geografiplatser, rimligare felalternativ och tydligare bilder.
+- 2027-01-02-pafyllning (2026-12-20) – Ingen ny granskning från Martin. Granskaren bytte 3 vuxenfrågor 2027-01-02: mörk siluettbild, rätt alternativ som stack ut genom längd, och en superlativfråga med två möjliga svar. Skriver nu alternativ av samma längd/form och undviker tvetydiga superlativ.
