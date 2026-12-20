@@ -23,6 +23,7 @@ kontrollera. Skriv gärna vem och när i slutet, t.ex. `(Martin 2026-12-19)`. Ä
 - Frågar frågan om ett antal går svaret inte att räkna ut från bilden.
 - Introt avslöjar inte svaret och utesluter inget felalternativ.
 - Musikfrågan: svaret syns inte i spelarens titel, artist, album eller skivomslag (kontrollera med `verktyg.py spotify`).
+- Musikfrågan: inget av felalternativen syns heller i spelarens titel, artist eller album. (Martin 2026-12-20)
 - Geografifrågan: bilden avslöjar inte platsen (inga skyltar, flaggor eller kända landmärken som ger bort svaret).
 - Rätt alternativ sticker inte ut: det är inte klart längre, mer detaljerat eller annorlunda formulerat än de andra.
 
@@ -31,6 +32,7 @@ kontrollera. Skriv gärna vem och när i slutet, t.ex. `(Martin 2026-12-19)`. Ä
 - Alternativen är korta, helst under ca 40 tecken. Frågan och alternativen går att läsa och förstå på några sekunder.
 - Inga dubbla negationer och inga "vilket av följande är INTE …"-frågor.
 - Ingen länk i intro eller fråga.
+- Intro, fråga, alternativ och "visste du att" är skrivna på korrekt svenska, utan felstavningar eller fel ord. (Martin 2026-12-20)
 
 ### Nivå och ton
 - Vuxenfrågan går att resonera sig fram till, och alla fyra alternativen är rimliga.
@@ -59,6 +61,7 @@ Gäller varje grupp (vuxen och barn) för sig, lapp 1–13 i ett tips.
 
 - Högst två svar per omgång och grupp är årtal. (Martin 2026-12-19)
 - Vuxnas veckans geografifråga har en exakt punkt som svar (GeoPunkt), inte ett land eller område – avståndet avgör lika poäng. (Martin 2026-12-20)
+  Regeln gäller bara veckans geografifråga. Frågor där man markerar ett land eller område är tillåtna för vuxna, både som vanliga frågor och som reserver – parkera dem inte för att de inte är GeoPunkt. (Martin 2026-12-20)
 - Exakt en veckans sportfråga, en veckans geografifråga och en veckans musikfråga bland lapp 1–12.
 - Rätt svar A–D är jämnt fördelade (ca 3 av varje) och aldrig tre lika i rad i lappordning.
 - Samma ämne förekommer inte två gånger.
