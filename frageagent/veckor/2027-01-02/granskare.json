@@ -1,0 +1,26 @@
+[
+  {
+    "id": "2026-12-12-V06",
+    "grupp": "Vuxen",
+    "fraga": "I vilket land ligger Angkor Wat? Markera landet.",
+    "ersatt_med": "2026-12-17-V04",
+    "orsak": "Bild: bilden är mörk – mer än halva bilden är svart siluett i gryningsljus (regeln: skarp och inte mörk).",
+    "tid": "2026-12-20T00:01:53"
+  },
+  {
+    "id": "2026-12-17-V13",
+    "grupp": "Vuxen",
+    "fraga": "Vilken trädart blir högst i världen?",
+    "ersatt_med": "2026-12-17-V35",
+    "orsak": "Rätt alternativ sticker ut: 'Amerikansk sekvoja' är det enda tvåordsalternativet och klart längre än Mammutträd/Douglasgran/Eukalyptus.",
+    "tid": "2026-12-20T00:01:53"
+  },
+  {
+    "id": "2026-12-17-V17",
+    "grupp": "Vuxen",
+    "fraga": "Vilket djur brukar räknas som världens snabbaste?",
+    "ersatt_med": "2026-12-17-V18",
+    "orsak": "Fakta/entydighet: 'över 320 km/h' är omstritt (en.wikipedia Peregrine falcon: aldrig bekräftat med radar, högsta pålitligt uppmätta 184 km/h), och gepard räknas ofta som världens snabbaste (landdjur) – felalternativet kan uppfattas som rätt.",
+    "tid": "2026-12-20T00:01:54"
+  }
+]

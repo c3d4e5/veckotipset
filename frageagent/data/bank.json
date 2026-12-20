@@ -60,7 +60,8 @@
       "https://en.wikipedia.org/wiki/Angkor_Wat"
     ],
     "skapad": "2026-12-07",
-    "status": "Förslag"
+    "status": "Parkerad",
+    "granskare": "Bild: bilden är mörk – mer än halva bilden är svart siluett i gryningsljus (regeln: skarp och inte mörk). (granskaren 2027-01-02)"
   },
   {
     "id": "2026-12-12-V11",
@@ -782,7 +783,7 @@
     "bild": "2026-12-17-V04.jpg",
     "bildlicens": "Foto: Ximonic (Simo Räsänen), CC BY-SA 4.0, Wikimedia Commons",
     "skapad": "2026-12-17",
-    "status": "Reserv"
+    "status": "Förslag"
   },
   {
     "veckans": true,
@@ -1089,7 +1090,8 @@
     "bild": "2026-12-17-V13.jpg",
     "bildlicens": "Foto: Miguel Vieira from Redwood City, CA, USA, CC BY 2.0, Wikimedia Commons",
     "skapad": "2026-12-17",
-    "status": "Förslag"
+    "status": "Parkerad",
+    "granskare": "Rätt alternativ sticker ut: 'Amerikansk sekvoja' är det enda tvåordsalternativet och klart längre än Mammutträd/Douglasgran/Eukalyptus. (granskaren 2027-01-02)"
   },
   {
     "veckans": false,
@@ -1226,7 +1228,8 @@
     "bild": "2026-12-17-V17.jpg",
     "bildlicens": "Foto: Holger Uwe Schmitt, CC BY-SA 4.0, Wikimedia Commons",
     "skapad": "2026-12-17",
-    "status": "Förslag"
+    "status": "Parkerad",
+    "granskare": "Fakta/entydighet: 'över 320 km/h' är omstritt (en.wikipedia Peregrine falcon: aldrig bekräftat med radar, högsta pålitligt uppmätta 184 km/h), och gepard räknas ofta som världens snabbaste (landdjur) – felalternativet kan uppfattas som rätt. (granskaren 2027-01-02)"
   },
   {
     "veckans": false,
@@ -1246,12 +1249,12 @@
     "intro": "I skogsbrynet står ett rådjur och betar i gryningen, med öronen på helspänn.",
     "fraga": "Vad kallas en rådjurshona?",
     "alt": {
-      "A": "Hind",
-      "B": "Kviga",
-      "C": "Get",
+      "A": "Get",
+      "B": "Hind",
+      "C": "Kviga",
       "D": "Sugga"
     },
-    "ratt": "C",
+    "ratt": "A",
     "visste_du_att": "Hanen kallas bock, honan get och ungarna kid. Hind är namnet på honan hos kronhjort.",
     "kallor": [
       "https://sv.wikipedia.org/wiki/Rådjur",
@@ -1261,7 +1264,7 @@
     "bild": "2026-12-17-V18.jpg",
     "bildlicens": "Foto: Alexandar Vujadinovic, CC BY-SA 4.0, Wikimedia Commons",
     "skapad": "2026-12-17",
-    "status": "Reserv"
+    "status": "Förslag"
   },
   {
     "veckans": false,
@@ -1826,12 +1829,12 @@
     "intro": "En man lever i 28 år på en nästan öde ö, tillsammans med en följeslagare han kallar Fredag.",
     "fraga": "Vem skrev Robinson Crusoe?",
     "alt": {
-      "A": "Jonathan Swift",
-      "B": "Daniel Defoe",
+      "A": "Daniel Defoe",
+      "B": "Jonathan Swift",
       "C": "Walter Scott",
       "D": "R. L. Stevenson"
     },
-    "ratt": "B",
+    "ratt": "A",
     "visste_du_att": "Romanen kom 1719 och räknas ofta som början på den realistiska romanen på engelska.",
     "kallor": [
       "https://sv.wikipedia.org/wiki/Robinson_Crusoe",
@@ -1840,7 +1843,7 @@
     "bild": "2026-12-17-V35.jpg",
     "bildlicens": "Foto: Vyacheslav Argenberg, CC BY 4.0, Wikimedia Commons",
     "skapad": "2026-12-17",
-    "status": "Reserv"
+    "status": "Förslag"
   },
   {
     "veckans": false,
