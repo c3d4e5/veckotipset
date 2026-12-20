@@ -351,3 +351,12 @@ API:t med agentnyckeln (samma som för granskningen):
 - Frågorna i förbättringsförslaget. Avslutningen har i stället "Tipsa om en lokal handlare" (där priserna köps, alltid till fullpris).
 - Granskning av frågeagentens förslag direkt i admin, med kommentarer tillbaka till agenten. Agentens `granskning.xlsx` används som förut.
 - En huvudsida på huvuddomänen med alla slingor på en karta.
+
+## Lika poäng (2026-12-20)
+
+- **Vuxna:** vid lika poäng vinner den vars nål låg närmast rätt punkt i veckans geografifråga (`GeoPunkt`, avståndet
+  `svar.avstand_km`). Är även avståndet lika, eller saknas svaret, avgör lotten (`registreringar.lott`).
+  Admin → Resultat visar avståndet i kolumnen Geografi.
+- **Barn:** lotten avgör.
+- Därför är vuxnas veckans geografifråga alltid en punktfråga; frågeagentens `bygg` stoppar annars, och regeln finns i
+  `frageagent/granskningsregler.md`. Land- och områdesfrågor (`GeoOmråde`) får finnas på andra lappar.
