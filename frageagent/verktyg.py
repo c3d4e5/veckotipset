@@ -165,8 +165,43 @@ def cmd_vecka(a) -> None:
         elif not (mapp / "omgang.json").exists():
             print(v)
             return
+    if a.granskare:   # alla veckor granskade: granska påfyllningar av banken som ingen har granskat
+        for mapp in pafyllningsmappar():
+            if not (mapp / "granskarrapport.md").exists():
+                print(mapp.name)
+                return
     print(f"KLAR (alla veckor till och med {agentveckor()[-1]} är "
-          + ("granskade" if a.granskare else "gjorda") + ")")
+          + ("granskade, liksom alla påfyllningar" if a.granskare else "gjorda") + ")")
+
+
+def pafyllningsmappar() -> list[Path]:
+    """Frågeagentens påfyllningar av banken (veckor/<V>-pafyllning[-N]/ med nya.json), äldst först."""
+    return sorted((m for m in VECKOR.glob("*pafyllning*") if m.is_dir() and (m / "nya.json").exists()),
+                  key=lambda m: ((m / "nya.json").stat().st_mtime, m.name))
+
+
+def cmd_visa_pafyllning(a) -> None:
+    """Frågorna i en påfyllning som fortfarande är reserver i banken, med alla fält (för granskaren)."""
+    mapp = VECKOR / a.mapp
+    fil = mapp / "nya.json"
+    if not fil.exists():
+        sys.exit(f"FEL: {fil} saknas")
+    bank = {q["id"]: q for q in las_bank()}
+    lasta = lasta_ids()
+    hoppa = []
+    for g in GRUPPER:
+        print(f"\n===== {g} =====")
+        for n in json.loads(fil.read_text(encoding="utf-8")):
+            if n.get("grupp") != g:
+                continue
+            q = bank.get(n["id"])
+            if not q or not redo(q) or n["id"] in lasta:
+                hoppa.append(f"{n['id']} ({'finns inte längre i banken' if not q else 'parkerad' if not redo(q) else 'ingår i en omgång som redan granskas'})")
+                continue
+            print(f"\n--- {n['id']} ({q.get('kategori')}{', ' + q['slinga'] if q.get('slinga') else ''}) ---")
+            print(fraga_text(q, mapp))
+    if hoppa:
+        print("\nHOPPAS ÖVER (granska inte): " + "; ".join(hoppa))
 
 
 # ---------------------------------------------------------------- sajten
@@ -1178,7 +1213,7 @@ def cmd_reserver(a) -> None:
 
 def cmd_parkera(a) -> None:
     mapp = VECKOR / a.vecka
-    omg = las_omgang(a.vecka)
+    omg = las_omgang(a.vecka) if a.ersatt_med else {}   # påfyllning: parkeras utan ersättare och utan omgång
     bank = {q["id"]: q for q in las_bank()}
     q = bank.get(a.id)
     if not q:
@@ -1217,7 +1252,7 @@ def cmd_parkera(a) -> None:
                    "orsak": a.orsak.strip(), "tid": dt.datetime.now().isoformat(timespec="seconds")})
     logg_fil.write_text(json.dumps(poster, ensure_ascii=False, indent=2), encoding="utf-8")
     print(f"PARKERAD: {a.id}" + (f" – ersatt med {a.ersatt_med} i omgang.json" if ny else "")
-          + ". Kör bygg och ladda-upp när alla byten är gjorda.")
+          + (". Kör bygg och ladda-upp när alla byten är gjorda." if ny else "."))
 
 
 def cmd_granskad(a) -> None:
@@ -1375,6 +1410,7 @@ def main() -> None:
     x = s.add_parser("ladda-upp"); x.add_argument("--vecka", required=True); x.set_defaults(f=cmd_ladda_upp)
     x = s.add_parser("fyll"); x.add_argument("--mapp", required=True); x.add_argument("--fil"); x.add_argument("--prova", action="store_true"); x.set_defaults(f=cmd_fyll)
     x = s.add_parser("visa-omgang"); x.add_argument("--vecka", required=True); x.set_defaults(f=cmd_visa_omgang)
+    x = s.add_parser("visa-pafyllning"); x.add_argument("--mapp", required=True); x.set_defaults(f=cmd_visa_pafyllning)
     x = s.add_parser("reserver"); x.add_argument("--vecka", required=True); x.add_argument("--grupp", required=True, choices=GRUPPER)
     x.add_argument("--kategori"); x.add_argument("--slinga"); x.set_defaults(f=cmd_reserver)
     x = s.add_parser("parkera"); x.add_argument("id"); x.add_argument("--vecka", required=True); x.add_argument("--orsak", required=True)

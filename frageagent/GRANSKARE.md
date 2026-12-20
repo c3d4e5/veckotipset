@@ -21,6 +21,8 @@ Stanna aldrig för att fråga.
    granskad, nedan `V`. Arbetsmappen är `veckor/V/`. Står det `KLAR`: inget att granska, avsluta direkt och skriv det.
    **Flera veckor:** när du är klar med steg 9 för en vecka, kör `python verktyg.py vecka --granskare` igen och granska
    nästa vecka på samma sätt (steg 2–9). Fortsätt tills det står `KLAR`.
+   **Påfyllning:** slutar resultatet på `pafyllning` (t.ex. `2027-01-02-pafyllning`) är det en påfyllning av banken,
+   inte en omgång. Granska den enligt avsnittet "Påfyllning" nedan, kör sedan `vecka --granskare` igen.
 2. **Läge.** Kör `python verktyg.py visa-omgang --vecka V`. Det visar sajtens läge och varje fråga i omgången med alla fält.
    Avbryt i något av de här fallen. Skriv kort varför i `veckor/V/granskarrapport.md`, kör
    `python verktyg.py granskad --vecka V --rapport veckor/V/granskarrapport.md --misslyckad` och gå till steg 9.
@@ -73,6 +75,24 @@ Stanna aldrig för att fråga.
 9. **Spara.** Från repots rot: `git add frageagent && git commit -m "Granskaren: vecka V" && git push origin HEAD:main`.
    Går pushen inte igenom: försök en gång till efter `git pull --rebase origin main`.
    Avsluta med rapporten som ditt sista svar.
+
+---
+
+## Påfyllning
+När alla veckor har omgångar fyller frågeagenten på banken med nya reserver i stället, i `veckor/P/` (`P` = mappen
+som `vecka --granskare` gav). De frågorna hamnar senare i omgångar, så granska dem nu – annars ser ingen dem förrän
+veckans granskning.
+1. Kör `python verktyg.py visa-pafyllning --mapp P`. Det visar påfyllningens frågor som fortfarande är reserver, med
+   alla fält. Frågor under "HOPPAS ÖVER" granskar du inte (de är parkerade, borta eller redan med i en omgång).
+2. Läs `granskningsregler.md` och granska varje fråga som i steg 4 (fakta, bild, Spotify, upprepning). Reglerna
+   "Per omgång" gäller inte här.
+3. Parkera varje fråga som bryter mot en regel, utan ersättare:
+   `python verktyg.py parkera <id> --vecka P --orsak "<regel och kort motivering>"`.
+   Skriv inga nya frågor, bygg inget och ladda inte upp – frågeagenten fyller på banken nästa gång.
+4. Skriv `veckor/P/granskarrapport.md` (kort, på svenska): första raden `Granskad påfyllning: N av M frågor
+   parkerade (vuxen X, barn Y).`, sedan varje parkerad fråga (id, frågan kort, regeln, motiveringen med källa) och
+   **förslag på regler** som i steg 8. Kör **inte** `verktyg.py granskad` – det finns ingen runda.
+5. Spara som i steg 9 med meddelandet "Granskaren: påfyllning P".
 
 ---
 

@@ -40,7 +40,9 @@ Om något inte går (t.ex. en källa svarar inte) – hoppa över det, ta fram e
    **Granskningsagenten** (`GRANSKARE.md`) granskar omgången efter dig och byter ut frågor som bryter mot
    `granskningsregler.md`. De utbytta frågorna blir **Parkerade** i banken med granskarens motivering. Martin lägger
    tillbaka dem (beslut `Tillbaka`, frågan blir reserv igen) eller kastar dem. Läs förra veckans
-   `veckor/<förra veckan>/granskarrapport.md`: varje byte är en signal om ett misstag du ska undvika.
+   `veckor/<förra veckan>/granskarrapport.md`: varje byte är en signal om ett misstag du ska undvika. Läs också
+   `granskarrapport.md` i påfyllningsmapparna (`veckor/*-pafyllning*/`) som du inte har läst förut – granskaren
+   parkerar där reserver som bryter mot reglerna.
 3. **Lär dig.** Läs `preferenser.md` och resultatet från steg 2. Uppdatera `preferenser.md`:
    - Lägg till eller skärp mönster under "Gillar" och "Kastar ofta" (t.ex. kategorier, frågetyper, svårighet, formuleringar).
    - Kommentarer väger tyngst. En kastad fråga i den föreslagna omgången är en stark signal; en kastad reserv en svagare.
@@ -113,7 +115,8 @@ Om något inte går (t.ex. en källa svarar inte) – hoppa över det, ta fram e
 
 ### Påfyllning (när `vecka` säger KLAR)
 Båda veckorna har redan omgångar, men banken ska ändå hållas full. Låt `V` vara veckan efter "till och med" i
-KLAR-raden (den senaste veckan) – arbetsmappen blir `veckor/V-pafyllning/` (skapa den).
+KLAR-raden (den senaste veckan) – arbetsmappen blir `veckor/V-pafyllning/` (skapa den). Finns den redan (en tidigare
+påfyllning samma vecka), ta `V-pafyllning-2`, `-3` osv. och använd det namnet i stället för `V-pafyllning` nedan.
 1. Gör steg 2–4 (granskning, lär dig, regler) som vanligt.
 2. Kör `python verktyg.py status --vecka V`. Skaffa bilder till frågor som SAKNAR BILD och ta fram så många nya frågor
    som status säger, enligt steg 6, men skriv dem till `veckor/V-pafyllning/nya.json`. Ge dem id som börjar med

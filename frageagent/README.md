@@ -51,6 +51,9 @@ Den följer `GRANSKARE.md` och granskar mot reglerna i **`granskningsregler.md`*
 - Frågeagenten väljer bild medan den skriver frågan, inte i ett eget steg efteråt.
 - När båda veckorna redan har omgångar (`vecka` säger KLAR) fyller frågeagenten på banken i stället för att avsluta:
   nya frågor och saknade bilder läggs i `veckor/<vecka>-pafyllning/` och in i banken med `fyll`. Ingen omgång byggs.
+  Granskaren granskar påfyllningen när alla veckor är granskade (`vecka --granskare` ger då påfyllningsmappen,
+  `visa-pafyllning --mapp …` visar frågorna) och parkerar reserver som bryter mot reglerna, utan ersättare.
+  Rapporten hamnar i påfyllningsmappens `granskarrapport.md`; ingen runda godkänns.
 
 ## En vecka i förväg (sedan 2026-12-19)
 
