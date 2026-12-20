@@ -1,0 +1,74 @@
+[
+  {
+    "id": "2026-12-20-V04",
+    "grupp": "Vuxen",
+    "fraga": "Markera landet där sidenvägsstaden Samarkand ligger.",
+    "ersatt_med": "",
+    "orsak": "Per omgång (Martin 2026-12-20): vuxnas geografifråga ska vara GeoPunkt – denna är GeoOmråde (land) och kan aldrig bli veckans geografifråga. Dessutom språkfel i introt: 'kakelklädda madrassor' ska vara madrasor/medresor.",
+    "tid": "2026-12-20T10:05:07"
+  },
+  {
+    "id": "2026-12-20-V07",
+    "grupp": "Vuxen",
+    "fraga": "Vad utsåg Unesco Blekinge Arkipelag till år 2011?",
+    "ersatt_med": "",
+    "orsak": "Visste du att: 'förvaltas gemensamt av Ronneby, Karlshamn och Karlskrona' är inaktuellt – Sölvesborgs kommun ingår numera i Biosfärområde Blekinge Arkipelag (naturkartan.se/ark56, Svenska Unescorådet: fyra kommuner).",
+    "tid": "2026-12-20T10:05:07"
+  },
+  {
+    "id": "2026-12-20-V14",
+    "grupp": "Vuxen",
+    "fraga": "Vilken grad på Beauforts skala betyder orkan?",
+    "ersatt_med": "",
+    "orsak": "Visste du att stämmer inte med källan: SMHI kallar i dag grad 11 'storm' ('svår storm' är äldre benämning, smhi.se/kunskapsbanken/meteorologi/vind/skalor-for-vindhastighet). Felalternativ 13 kan också betyda orkan på den utökade Beaufortskalan (grad 12–17, används i Kina/Taiwan).",
+    "tid": "2026-12-20T10:05:07"
+  },
+  {
+    "id": "2026-12-20-V25",
+    "grupp": "Vuxen",
+    "fraga": "Vad uppfann Baltzar von Platen och Carl Munters?",
+    "ersatt_med": "",
+    "orsak": "Introt utesluter felalternativ: 'en apparat utan rörliga delar' stryker dammsugare, diskmaskin och tvättmaskin (alla har motor/trumma), så svaret kan väljas genom uteslutning.",
+    "tid": "2026-12-20T10:05:07"
+  },
+  {
+    "id": "2026-12-20-B05",
+    "grupp": "Barn",
+    "fraga": "Vilket är det längsta benet i kroppen?",
+    "ersatt_med": "",
+    "orsak": "Bilden passar inte frågan: svartvit gatuscen med kvinna, barnvagn och barn – inget som visar ben/skelett, och inget en 6-åring kopplar till frågan.",
+    "tid": "2026-12-20T10:05:07"
+  },
+  {
+    "id": "2026-12-20-B06",
+    "grupp": "Barn",
+    "fraga": "Vad kallas vikingarnas krigsskepp?",
+    "ersatt_med": "",
+    "orsak": "Bilden passar inte frågan: visar runstensrepliker med runtext, inte ett vikingaskepp.",
+    "tid": "2026-12-20T10:05:07"
+  },
+  {
+    "id": "2026-12-20-B08",
+    "grupp": "Barn",
+    "fraga": "Vad äter jättepandan nästan bara?",
+    "ersatt_med": "",
+    "orsak": "Felalternativ kan vara rätt: A 'Gräs' – bambu är ett gräs (familjen gräs/Poaceae, sv.wikipedia.org/wiki/Bambu 'en grupp av gräs').",
+    "tid": "2026-12-20T10:05:07"
+  },
+  {
+    "id": "2026-12-20-B12",
+    "grupp": "Barn",
+    "fraga": "Vilken planet är närmast solen?",
+    "ersatt_med": "",
+    "orsak": "Bilden passar inte frågan: tropisk balkong med palmer i motljus – visar inga planeter eller solsystemet, och barnet känner inte igen kopplingen.",
+    "tid": "2026-12-20T10:05:08"
+  },
+  {
+    "id": "2026-12-20-B13",
+    "grupp": "Barn",
+    "fraga": "Vilken fågel kan flyga baklänges?",
+    "ersatt_med": "",
+    "orsak": "Bilden passar inte frågan: visar fuchsiablommor, ingen kolibri eller fågel.",
+    "tid": "2026-12-20T10:05:08"
+  }
+]

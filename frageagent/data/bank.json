@@ -3492,7 +3492,8 @@
       "https://sv.wikipedia.org/wiki/Samarkand"
     ],
     "skapad": "2026-12-20",
-    "status": "Reserv"
+    "status": "Parkerad",
+    "granskare": "Per omgång (Martin 2026-12-20): vuxnas geografifråga ska vara GeoPunkt – denna är GeoOmråde (land) och kan aldrig bli veckans geografifråga. Dessutom språkfel i introt: 'kakelklädda madrassor' ska vara madrasor/medresor. (granskaren 2027-01-02-pafyllning)"
   },
   {
     "id": "2026-12-20-V05",
@@ -3595,7 +3596,8 @@
       "https://www.visitblekinge.se/outdoor/biosfaromr%C3%A5de"
     ],
     "skapad": "2026-12-20",
-    "status": "Reserv"
+    "status": "Parkerad",
+    "granskare": "Visste du att: 'förvaltas gemensamt av Ronneby, Karlshamn och Karlskrona' är inaktuellt – Sölvesborgs kommun ingår numera i Biosfärområde Blekinge Arkipelag (naturkartan.se/ark56, Svenska Unescorådet: fyra kommuner). (granskaren 2027-01-02-pafyllning)"
   },
   {
     "id": "2026-12-20-V08",
@@ -3833,7 +3835,8 @@
       "https://en.wikipedia.org/wiki/Beaufort_scale"
     ],
     "skapad": "2026-12-20",
-    "status": "Reserv"
+    "status": "Parkerad",
+    "granskare": "Visste du att stämmer inte med källan: SMHI kallar i dag grad 11 'storm' ('svår storm' är äldre benämning, smhi.se/kunskapsbanken/meteorologi/vind/skalor-for-vindhastighet). Felalternativ 13 kan också betyda orkan på den utökade Beaufortskalan (grad 12–17, används i Kina/Taiwan). (granskaren 2027-01-02-pafyllning)"
   },
   {
     "id": "2026-12-20-V15",
@@ -4208,7 +4211,8 @@
       "https://en.wikipedia.org/wiki/Absorption_refrigerator"
     ],
     "skapad": "2026-12-20",
-    "status": "Reserv"
+    "status": "Parkerad",
+    "granskare": "Introt utesluter felalternativ: 'en apparat utan rörliga delar' stryker dammsugare, diskmaskin och tvättmaskin (alla har motor/trumma), så svaret kan väljas genom uteslutning. (granskaren 2027-01-02-pafyllning)"
   },
   {
     "id": "2026-12-20-B02",
@@ -4310,7 +4314,8 @@
       "https://en.wikipedia.org/wiki/Femur"
     ],
     "skapad": "2026-12-20",
-    "status": "Reserv"
+    "status": "Parkerad",
+    "granskare": "Bilden passar inte frågan: svartvit gatuscen med kvinna, barnvagn och barn – inget som visar ben/skelett, och inget en 6-åring kopplar till frågan. (granskaren 2027-01-02-pafyllning)"
   },
   {
     "id": "2026-12-20-B06",
@@ -4344,7 +4349,8 @@
       "https://en.wikipedia.org/wiki/Longship"
     ],
     "skapad": "2026-12-20",
-    "status": "Reserv"
+    "status": "Parkerad",
+    "granskare": "Bilden passar inte frågan: visar runstensrepliker med runtext, inte ett vikingaskepp. (granskaren 2027-01-02-pafyllning)"
   },
   {
     "id": "2026-12-20-B07",
@@ -4412,7 +4418,8 @@
       "https://en.wikipedia.org/wiki/Giant_panda"
     ],
     "skapad": "2026-12-20",
-    "status": "Reserv"
+    "status": "Parkerad",
+    "granskare": "Felalternativ kan vara rätt: A 'Gräs' – bambu är ett gräs (familjen gräs/Poaceae, sv.wikipedia.org/wiki/Bambu 'en grupp av gräs'). (granskaren 2027-01-02-pafyllning)"
   },
   {
     "id": "2026-12-20-B09",
@@ -4548,7 +4555,8 @@
       "https://en.wikipedia.org/wiki/Mercury_(planet)"
     ],
     "skapad": "2026-12-20",
-    "status": "Reserv"
+    "status": "Parkerad",
+    "granskare": "Bilden passar inte frågan: tropisk balkong med palmer i motljus – visar inga planeter eller solsystemet, och barnet känner inte igen kopplingen. (granskaren 2027-01-02-pafyllning)"
   },
   {
     "id": "2026-12-20-B13",
@@ -4582,7 +4590,8 @@
       "https://en.wikipedia.org/wiki/Hummingbird"
     ],
     "skapad": "2026-12-20",
-    "status": "Reserv"
+    "status": "Parkerad",
+    "granskare": "Bilden passar inte frågan: visar fuchsiablommor, ingen kolibri eller fågel. (granskaren 2027-01-02-pafyllning)"
   },
   {
     "id": "2026-12-20-B14",
