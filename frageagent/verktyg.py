@@ -797,6 +797,11 @@ def kontrollera_omgang(qs: list[dict], grupp: str) -> list[str]:
         fel.append(f"{grupp}: musikfrågan ska ha svarstyp Musik")
     if not any(q.get("svarstyp", "").startswith("Geo") for q in vanliga):
         fel.append(f"{grupp}: geografifrågan ska ha svarstyp GeoPunkt eller GeoOmråde")
+    # Vuxna: lika poäng avgörs av avståndet i veckans geografifråga – den måste ha en exakt punkt (Martin 2026-12-20)
+    if grupp == "Vuxen" and not any(q.get("veckans") and q.get("kategori") == "Geografi" and q.get("svarstyp") == "GeoPunkt"
+                                    for q in vanliga):
+        fel.append("Vuxen: veckans geografifråga ska ha svarstyp GeoPunkt (en exakt punkt) – avståndet avgör lika poäng. "
+                   "Land och område (GeoOmråde) får finnas som vanlig fråga på en annan lapp")
     if any(q.get("kategori") in ("Lokal", "Evenemang") for q in vanliga):
         fel.append(f"{grupp}: lokala frågor och evenemangsfrågor hör till ett tips och ska ligga under 'lokala'")
     # Rätt svar A–D ska vara jämnt fördelade (ca 3 av varje på 12 frågor) och aldrig tre lika i rad

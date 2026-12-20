@@ -58,6 +58,7 @@ kontrollera. Skriv gärna vem och när i slutet, t.ex. `(Martin 2026-12-19)`. Ä
 Gäller varje grupp (vuxen och barn) för sig, lapp 1–13 i ett tips.
 
 - Högst två svar per omgång och grupp är årtal. (Martin 2026-12-19)
+- Vuxnas veckans geografifråga har en exakt punkt som svar (GeoPunkt), inte ett land eller område – avståndet avgör lika poäng. (Martin 2026-12-20)
 - Exakt en veckans sportfråga, en veckans geografifråga och en veckans musikfråga bland lapp 1–12.
 - Rätt svar A–D är jämnt fördelade (ca 3 av varje) och aldrig tre lika i rad i lappordning.
 - Samma ämne förekommer inte två gånger.

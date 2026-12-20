@@ -74,8 +74,9 @@ function ratta_om_saknade(int $runda_id): int
 }
 
 /**
- * Veckans resultat för en grupp, sorterat på poäng. Lika poäng avgörs med lottning, för både vuxna och barn.
- * Lotten dras första gången resultatet räknas och sparas i registreringen, så att ordningen aldrig ändras.
+ * Veckans resultat för en grupp, sorterat på poäng. Vuxna: lika poäng avgörs av avståndet i veckans geografifråga
+ * (GeoPunkt – närmast rätt punkt vinner, Martin 2026-12-20); är även det lika, eller saknas svaret, avgör lotten.
+ * Barn: lotten avgör. Lotten dras första gången resultatet räknas och sparas i registreringen.
  */
 function veckoresultat(array $runda, string $grupp): array
 {
@@ -87,8 +88,18 @@ function veckoresultat(array $runda, string $grupp): array
                     WHERE r.runda_id = ? AND r.grupp = ? AND r.betalstatus IN (\'betald\',\'gratis\',\'test\')
                     GROUP BY r.id
                     HAVING antal_svar > 0', [$runda['id'], $grupp]);
+    // Vuxnas veckans geografifråga med en exakt punkt (lägsta lappen om det skulle finnas flera)
+    $geo = $grupp === 'Vuxen' ? varde("SELECT id FROM fragor WHERE runda_id = ? AND grupp = 'Vuxen' AND vald = 1
+                                        AND svarstyp = 'GeoPunkt' ORDER BY veckans DESC, nr LIMIT 1", [$runda['id']]) : null;
+    $km = [];
+    if ($geo) {
+        foreach (rader('SELECT registrering_id, avstand_km FROM svar WHERE fraga_id = ? AND avstand_km IS NOT NULL', [$geo]) as $s) {
+            $km[(int)$s['registrering_id']] = (float)$s['avstand_km'];
+        }
+    }
     foreach ($rader as &$r) {
         $r['poang'] = (int)$r['poang'];
+        $r['geo_km'] = $km[(int)$r['reg_id']] ?? null;
         if ($r['lott'] === null) {
             $r['lott'] = random_int(1, 1000000);
             q('UPDATE registreringar SET lott = ? WHERE id = ?', [$r['lott'], $r['reg_id']]);
@@ -96,7 +107,8 @@ function veckoresultat(array $runda, string $grupp): array
         $r['klar'] = $r['klar_tid'] ?? '9999-12-31';
     }
     unset($r);
-    usort($rader, fn($a, $b) => [$b['poang'], (int)$a['lott']] <=> [$a['poang'], (int)$b['lott']]);
+    // Saknat avstånd sorteras sist bland dem med samma poäng
+    usort($rader, fn($a, $b) => [$b['poang'], $a['geo_km'] ?? INF, (int)$a['lott']] <=> [$a['poang'], $b['geo_km'] ?? INF, (int)$b['lott']]);
     foreach ($rader as $i => &$r) {
         $r['placering'] = $i + 1;
         $r['visningsnamn'] = $grupp === 'Barn' ? fornamn($r['namn']) : $r['namn'];

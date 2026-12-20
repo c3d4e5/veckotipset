@@ -254,9 +254,11 @@ function admin_resultat(): void
     foreach (['Vuxen', 'Barn'] as $g) {
         $lista = veckoresultat($runda, $g);
         echo '<h2>' . $g . ' – ' . count($lista) . ' deltagare</h2><table class="tabell"><tr><th>#</th><th>Namn</th><th>Poäng</th>'
-            . '<th title="Avgör vid lika poäng – lägst lott vinner">Lott</th><th>Klar</th></tr>';
+            . ($g === 'Vuxen' ? '<th title="Avgör vid lika poäng – närmast rätt punkt i veckans geografifråga vinner">Geografi</th>' : '')
+            . '<th title="Avgör vid lika poäng' . ($g === 'Vuxen' ? ' och lika avstånd' : '') . ' – lägst lott vinner">Lott</th><th>Klar</th></tr>';
         foreach (array_slice($lista, 0, 30) as $r) {
             echo '<tr><td>' . $r['placering'] . '</td><td>' . h($r['namn']) . '</td><td>' . $r['poang'] . '</td><td>'
+                . ($g === 'Vuxen' ? ($r['geo_km'] === null ? '–' : number_format($r['geo_km'], 1, ',', ' ') . ' km') . '</td><td>' : '')
                 . (int)$r['lott']
                 . '</td><td>' . h(substr((string)$r['klar_tid'], 5, 11)) . '</td></tr>';
         }

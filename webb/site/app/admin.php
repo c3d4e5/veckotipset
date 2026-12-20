@@ -617,7 +617,7 @@ function admin_fragor(): void
         }
         echo '</table>';
     }
-    echo '<p class="hjalp">Lapp: 1–13. ★ = veckans fråga. Lika poäng avgörs med lottning.</p>'
+    echo '<p class="hjalp">Lapp: 1–13. ★ = veckans fråga. Lika poäng: vuxna avgörs av avståndet i veckans geografifråga, sedan lottning; barn av lottning.</p>'
         . ($runda['status'] !== 'publicerad' ? '<button class="knapp">Spara urval</button>' : '') . '</form>';
     if ($runda['status'] === 'utkast' && !$fel) {
         echo '<form method="post" class="knapprad">' . csrf_falt() . '<input type="hidden" name="vecka" value="' . h($vecka) . '"><input type="hidden" name="atgard" value="godkann"><button class="knapp stor">Godkänn rundan</button></form>';

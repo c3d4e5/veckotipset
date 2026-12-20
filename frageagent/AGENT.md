@@ -208,6 +208,10 @@ KLAR-raden (den senaste veckan) – arbetsmappen blir `veckor/V-pafyllning/` (sk
 - Växla mellan Sverige, Europa och världen (`kartstart`: Sverige / Europa / Världen) och mellan
   `GeoPunkt` (närmast punkt: `lat`, `lon`, `grans_km` = max avstånd för poäng) och
   `GeoOmråde` (rätt område: `ratt` = landskod, t.ex. `IT`, eller `lat`/`lon` + `grans_km` för en stad/ett område).
+- **Vuxnas veckans geografifråga är alltid `GeoPunkt`** – en exakt punkt som man kan hamna olika nära (Martin 2026-12-20).
+  Vid lika poäng för vuxna vinner den vars nål låg närmast. "Sätt ut landet" (`GeoOmråde`) får gärna finnas, men
+  då som en vanlig fråga på en annan lapp. Barnens geografifråga får vara båda sorterna. Bygget stoppar annars.
+  Banken ska därför alltid ha punktfrågor för vuxna bland reserverna (minst 3).
 - Bilden (t.ex. ett känt slott) får inte avslöja platsen: inga skyltar, namn, flaggor eller kända landmärken som
   ger bort svaret om frågan är "var ligger …".
 - Geografifrågan har inga alternativ: man sätter en nål på kartan inom 30 sekunder. Välj platser man hinner hitta på
