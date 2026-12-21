@@ -294,10 +294,11 @@ function admin_deltagare(): void
     $sid = (int)slinga()['id'];
     $lista = rader('SELECT d.*, (SELECT COUNT(*) FROM registreringar r JOIN rundor ru ON ru.id = r.runda_id WHERE r.deltagare_id = d.id AND ru.slinga_id = ?) AS rundor
                     FROM deltagare d
-                    WHERE (? = \'\' OR d.namn LIKE ? OR d.epost LIKE ? OR d.telefon LIKE ?)
+                    WHERE (? = \'\' OR d.namn LIKE ? OR d.epost LIKE ? OR (? <> \'\' AND d.telefon LIKE ?))
                       AND (? = 0 OR EXISTS (SELECT 1 FROM registreringar r JOIN rundor ru ON ru.id = r.runda_id WHERE r.deltagare_id = d.id AND ru.slinga_id = ?))
                     ORDER BY d.senast_aktiv DESC LIMIT 200',
-        [$sid, $sok, "%$sok%", "%$sok%", '%' . normalisera_telefon($sok) . '%', $lokal ? 1 : 0, $sid]);
+        // Telefonnumret jämförs bara när söktexten har siffror – annars blir mönstret '%%' och matchar alla
+        [$sid, $sok, "%$sok%", "%$sok%", $tel = normalisera_telefon($sok), '%' . $tel . '%', $lokal ? 1 : 0, $sid]);
 
     // Veckans svar och flaggor per deltagare
     $vecko = [];
