@@ -1,0 +1,126 @@
+[
+  {
+    "id": "Q2-01",
+    "kategori": "Sport",
+    "svarstyp": "Flerval",
+    "lokal": false,
+    "fraga": "Þórir Hergeirsson ledde Norges damlandslag i handboll till guld efter guld 2009–2024. Från vilket land kommer han?",
+    "alt": {
+      "A": "Danmark",
+      "B": "Island",
+      "C": "Sverige",
+      "D": "Färöarna"
+    },
+    "ratt": "B",
+    "bild": "Q2-01.jpg",
+    "bildlicens": "Foto: Harpagornis, CC BY-SA 4.0, Wikimedia Commons",
+    "visste_du_att": "Þórir är född i Selfoss på Island och flyttade till Norge 1986 för att studera. Han blev förbundskapten för de norska damerna 2009, efter Marit Breivik.",
+    "kallor": [
+      "https://en.wikipedia.org/wiki/%C3%9E%C3%B3rir_Hergeirsson",
+      "https://sv.wikipedia.org/wiki/%C3%9E%C3%B3rir_Hergeirsson"
+    ]
+  },
+  {
+    "id": "Q2-02",
+    "kategori": "Sport",
+    "svarstyp": "Flerval",
+    "lokal": false,
+    "fraga": "Damer spelar handboll med en mindre boll än herrar. Hur stor omkrets har bollen i damernas seniorhandboll?",
+    "alt": {
+      "A": "50–52 cm",
+      "B": "58–60 cm",
+      "C": "62–64 cm",
+      "D": "54–56 cm"
+    },
+    "ratt": "D",
+    "bild": "Q2-02.jpg",
+    "bildlicens": "Foto: Armin Kuebelbeck, CC BY-SA 3.0, Wikimedia Commons",
+    "visste_du_att": "Damerna spelar med storlek 2 (54–56 cm), herrarna med storlek 3 (58–60 cm). Damernas boll är också runt 100 gram lättare.",
+    "kallor": [
+      "https://en.wikipedia.org/wiki/Handball_(ball)",
+      "https://sv.wikipedia.org/wiki/Handboll"
+    ]
+  },
+  {
+    "id": "Q2-03",
+    "kategori": "Teknik",
+    "svarstyp": "Flerval",
+    "lokal": false,
+    "fraga": "I Mörrum i Blekinge ligger Södras massabruk. Bruket gör bland annat en specialmassa som blir till vad?",
+    "alt": {
+      "A": "Textilfibrer",
+      "B": "Glasfiber",
+      "C": "Naturgummi",
+      "D": "Stålull"
+    },
+    "ratt": "A",
+    "bild": "Q2-03.jpg",
+    "bildlicens": "Foto: Entheta, CC BY-SA 3.0, Wikimedia Commons",
+    "visste_du_att": "Mörrums bruk gör både pappersmassa och textilmassa (dissolvingmassa) av lövträ, omkring 170 000 ton textilmassa om året. Massan blir till exempel viskos till kläder.",
+    "kallor": [
+      "https://sv.wikipedia.org/wiki/S%C3%B6dra_Cell_M%C3%B6rrum",
+      "https://sv.wikipedia.org/wiki/S%C3%B6dra_skogs%C3%A4garna",
+      "https://en.wikipedia.org/wiki/S%C3%B6dra_Skogs%C3%A4garna"
+    ]
+  },
+  {
+    "id": "Q2-04",
+    "kategori": "Mat",
+    "svarstyp": "Flerval",
+    "lokal": false,
+    "fraga": "Den klassiska drinken Negroni blandas av lika delar gin, Campari och vad?",
+    "alt": {
+      "A": "Amaretto",
+      "B": "Cointreau",
+      "C": "Röd vermouth",
+      "D": "Limoncello"
+    },
+    "ratt": "C",
+    "bild": "Q2-04.jpg",
+    "bildlicens": "Foto: dana robinson from los angeles, ca, usa, CC BY-SA 2.0, Wikimedia Commons",
+    "visste_du_att": "En Negroni är 3 cl var av gin, Campari och söt röd vermouth, gärna med en apelsinskiva. Byter man till torr vermouth heter drinken Cardinale.",
+    "kallor": [
+      "https://en.wikipedia.org/wiki/Negroni",
+      "https://sv.wikipedia.org/wiki/Negroni"
+    ]
+  },
+  {
+    "id": "Q2-05",
+    "kategori": "Mat",
+    "svarstyp": "Flerval",
+    "lokal": false,
+    "fraga": "Vilken drink blandas av vodka, kaffelikör och grädde?",
+    "alt": {
+      "A": "Black Russian",
+      "B": "White Russian",
+      "C": "Espresso Martini",
+      "D": "Moscow Mule"
+    },
+    "ratt": "B",
+    "bild": "Q2-05.jpg",
+    "bildlicens": "Foto: Achim Schleuning, CC BY-SA 4.0, Wikimedia Commons",
+    "visste_du_att": "Utan grädden blir det en Black Russian. White Russian är huvudpersonen The Dudes favoritdrink i filmen The Big Lebowski.",
+    "kallor": [
+      "https://en.wikipedia.org/wiki/White_Russian_(cocktail)",
+      "https://sv.wikipedia.org/wiki/White_Russian"
+    ]
+  },
+  {
+    "id": "Q2-K",
+    "kategori": "Geografi",
+    "svarstyp": "GeoPunkt",
+    "lokal": false,
+    "fraga": "Mörrumsån är känd för sitt laxfiske, och vid ån ligger Mörrum. Sätt ut tätorten Mörrum på kartan.",
+    "lat": 56.1929,
+    "lon": 14.7533,
+    "grans_km": 10,
+    "bild": "Q2-K.jpg",
+    "bildlicens": "Foto: Håkan Dahlström from Malmö, Sweden, CC BY 2.0, Wikimedia Commons",
+    "visste_du_att": "Mörrum ligger i Karlshamns kommun i västra Blekinge, där Mörrumsån rinner ut i Östersjön.",
+    "kallor": [
+      "https://en.wikipedia.org/wiki/M%C3%B6rrum",
+      "https://www.openstreetmap.org/node/33395619",
+      "https://sv.wikipedia.org/wiki/M%C3%B6rrumsån"
+    ]
+  }
+]

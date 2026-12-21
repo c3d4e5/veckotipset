@@ -1,0 +1,27 @@
+{
+  "id": 2,
+  "status": "ny",
+  "antal": 5,
+  "tema": "Handboll, Mörrum, Drinkrecept",
+  "grupp": "Vuxen",
+  "lokal": false,
+  "karta": true,
+  "kommentar": "Gärna dam-handboll.\r\n2st kart-frågor. En med ett land och en med en punkt.",
+  "quiz": "Jacobs tips",
+  "levererade": 0,
+  "skapad": "2026-12-21 08:26:14",
+  "tips": {
+    "slug": "ronneby",
+    "namn": "Ronneby-tipset",
+    "ort": "Ronneby",
+    "kallor": []
+  },
+  "banken": [
+    "Peka ut Ronneby hamn",
+    "Testfråga: vilken färg har en grön lanterna?",
+    "Sätt ut Långe Jan, Sveriges högsta fyr, på kartan.",
+    "Hur många meter är en nautisk mil?",
+    "Vilken färg har lanternan på ett fartygs babordssida?",
+    "Fyrtornet på Faros räknades till antikens sju underverk. Vid vilken stad stod det?"
+  ]
+}
