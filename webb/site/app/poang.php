@@ -107,6 +107,25 @@ function eget_veckoresultat(array $runda, string $grupp, int $deltagare_id): ?ar
     return null;
 }
 
+/**
+ * Raderar ett borttaget resultat helt så att deltagaren kan gå rundan igen: svaren, frågevisningarna (timern) och
+ * veckans bilder. Anmälan och betalningen finns kvar. Returnerar false om resultatet inte är borttaget i den rundan.
+ */
+function radera_resultat_helt(int $reg_id, int $runda_id): bool
+{
+    if (!rad('SELECT id FROM registreringar WHERE id = ? AND runda_id = ? AND borttagen_tid IS NOT NULL', [$reg_id, $runda_id])) {
+        return false;
+    }
+    foreach (rader('SELECT fil FROM bilder WHERE registrering_id = ?', [$reg_id]) as $b) {
+        @unlink(__DIR__ . '/../data/bilder/' . $runda_id . '/' . basename($b['fil']));
+    }
+    q('DELETE FROM bilder WHERE registrering_id = ?', [$reg_id]);
+    q('DELETE FROM svar WHERE registrering_id = ?', [$reg_id]);
+    q('DELETE FROM visningar WHERE registrering_id = ?', [$reg_id]);
+    q('UPDATE registreringar SET klar_tid = NULL, utslag_svar = NULL, lott = NULL, borttagen_tid = NULL, borttagen_anledning = NULL WHERE id = ?', [$reg_id]);
+    return true;
+}
+
 function resultatrader(array $runda, string $grupp, bool $borttagna): array
 {
     $rader = rader('SELECT r.id AS reg_id, r.klar_tid, r.lott, r.borttagen_tid, r.borttagen_anledning, d.id AS deltagare_id, d.namn,

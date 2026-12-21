@@ -239,6 +239,10 @@ function admin_resultat(): void
             $n = q('UPDATE registreringar SET borttagen_tid = NULL, borttagen_anledning = NULL WHERE id = ? AND runda_id = ?',
                 [$reg, $runda['id']])->rowCount();
             flash($n ? 'Resultatet är återställt.' : 'Resultatet hittades inte.');
+        } elseif (post('atgard') === 'radera_resultat' && ($reg = (int)post('reg_id'))) {
+            flash(radera_resultat_helt($reg, (int)$runda['id'])
+                ? 'Resultatet är raderat. Deltagaren kan gå rundan igen ' . (runda_oppen($runda['vecka']) ? 'från lapp 1.' : 'nästa gång den är öppen – den här rundan har stängt.')
+                : 'Resultatet hittades inte bland de borttagna.');
         }
         till('/admin/resultat?vecka=' . $vecka);
     }
@@ -283,13 +287,19 @@ function admin_resultat(): void
             echo '<p class="hjalp">Visar de 30 första av ' . count($lista) . '.</p>';
         }
         $borta = borttagna_resultat($runda, $g);
+        $oppen = runda_oppen($runda['vecka']);
+        $radera_text = fn(string $namn) => h(addslashes('Radera ' . genitiv($namn) . ' svar, tider och bilder den här veckan? Det går inte att ångra. '
+            . ($oppen ? 'Anmälan finns kvar, så deltagaren kan gå rundan igen från lapp 1.' : 'Rundan har stängt, så deltagaren kan inte göra om den.')));
         if ($borta) {
             echo '<h3>Borttagna resultat – ' . $g . '</h3><table class="tabell"><tr><th>Namn</th><th>Poäng</th><th>Anledning</th><th>Borttaget</th><th></th></tr>';
             foreach ($borta as $r) {
                 echo '<tr><td>' . h($r['namn']) . '</td><td>' . $r['poang'] . '</td><td>' . h($r['borttagen_anledning'] ?? '–') . '</td>'
                     . '<td>' . h(substr((string)$r['borttagen_tid'], 0, 16)) . '</td><td><form method="post" class="inline">' . csrf_falt()
                     . '<input type="hidden" name="vecka" value="' . h($vecka) . '"><input type="hidden" name="atgard" value="aterstall_resultat">'
-                    . '<input type="hidden" name="reg_id" value="' . (int)$r['reg_id'] . '"><button class="knapp liten sekundar">Återställ</button></form></td></tr>';
+                    . '<input type="hidden" name="reg_id" value="' . (int)$r['reg_id'] . '"><button class="knapp liten sekundar">Återställ</button></form> '
+                    . '<form method="post" class="inline" onsubmit="return confirm(\'' . $radera_text($r['namn']) . '\')">' . csrf_falt()
+                    . '<input type="hidden" name="vecka" value="' . h($vecka) . '"><input type="hidden" name="atgard" value="radera_resultat">'
+                    . '<input type="hidden" name="reg_id" value="' . (int)$r['reg_id'] . '"><button class="knapp liten fara">Radera helt</button></form></td></tr>';
             }
             echo '</table>';
         }

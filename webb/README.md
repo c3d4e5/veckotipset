@@ -375,6 +375,9 @@ API:t med agentnyckeln (samma som för granskningen):
   (`registreringar.borttagen_tid` och `borttagen_anledning`). Svaren och betalningen finns kvar.
 - Resultatet försvinner ur veckans lista, 10-veckorslistan (veckan räknas som 0), lördagsmejlet och flödet till
   Facebook-agenten, och de andras placeringar räknas om. Det gäller även en redan publicerad vecka.
-- Under listan står *Borttagna resultat* med knappen *Återställ*.
+- Under listan står *Borttagna resultat* med knapparna *Återställ* och *Radera helt*.
+- *Radera helt* (`radera_resultat_helt()`) raderar svaren, frågevisningarna (timern per fråga) och veckans bilder, och
+  nollställer klar-tid, utslagssvar, lott och borttagen-markeringen. Anmälan och betalningen finns kvar, så deltagaren
+  kan gå rundan igen från lapp 1 utan att anmäla sig eller betala på nytt (om rundan fortfarande är öppen). Inget mejl skickas.
 - Deltagaren ser sina poäng men ingen placering: "Ditt resultat är inte med i listan den här veckan." Facit visas som vanligt.
 - Logiken ligger i `veckoresultat()`, `borttagna_resultat()` och `eget_veckoresultat()` i `app/poang.php`.
