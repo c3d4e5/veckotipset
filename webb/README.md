@@ -303,6 +303,9 @@ En molnagent granskar frågeagentens omgång onsdag kl. 21, innan huvudadmin gö
 Varje tips kan göra egna quiz under **Admin → Quiz**: en QR-kod (`/<tips>/q/<kod>`), start- och sluttid, fyrvalsfrågor
 och kartfrågor. Quizen fungerar även när tipset är vilande. Koden ligger i `app/quiz.php`.
 
+- **Ta bort quiz (2026-12-21):** knappen *Ta bort* i quizlistan på Admin → Quiz eller *Ta bort quizet* längst ner på
+  quizets sida (`quiz_radera()`). Frågor, svar, priser och bilder raderas; betalningarna finns kvar. Ett quiz som är
+  öppet just nu kan inte tas bort.
 - **Kartfrågor (2026-12-21, schemaversion 24):** hur många som helst, var som helst i ordningen. *Punktfråga*
   (`GeoPunkt`): poäng inom gränsen. *Landfråga* (`GeoOmråde`, landskod i `ratt`): poäng om nålen hamnar i rätt land,
   uppslaget via Nominatim som i tipset (`land_for_punkt`); svarade uppslaget inte rättas svaret om när resultatet visas.

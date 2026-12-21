@@ -251,12 +251,38 @@ function ta_bort_quizbild(array $q, string $fil): void
 }
 
 // ================================================================== admin
+/**
+ * Raderar ett quiz med frågor, svar, priser, frågebilder och vinnarbilder. Betalningarna finns kvar (bokföringen).
+ * Ett quiz som är öppet just nu går inte att ta bort.
+ */
+function quiz_radera(array $q): void
+{
+    if (quiz_lage($q) === 'oppet') {
+        throw new RuntimeException('Quizet är öppet och kan tas bort när det har stängt.');
+    }
+    $id = (int)$q['id'];
+    foreach (array_merge(glob(quiz_bildmapp($q) . '/*') ?: [], glob(quizbild_mapp($id) . '/*') ?: []) as $fil) {
+        @unlink($fil);
+    }
+    @rmdir(quiz_bildmapp($q));
+    @rmdir(quizbild_mapp($id));
+    q('DELETE FROM quiz WHERE id = ?', [$id]);
+}
+
 function admin_quiz(): void
 {
     krav_admin();
     $s = slinga();
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         kontrollera_csrf();
+        if (post('atgard') === 'ta_bort' && ($q = rad('SELECT * FROM quiz WHERE id = ? AND slinga_id = ?', [(int)post('id'), $s['id']]))) {
+            try {
+                quiz_radera($q);
+                flash('Quizet "' . $q['namn'] . '" är borttaget, med alla svar.');
+            } catch (RuntimeException $e) {
+                flash($e->getMessage());
+            }
+        }
         if (post('atgard') === 'nytt') {
             $start = nu()->modify('+1 day')->setTime(18, 0);
             q('INSERT INTO quiz (slinga_id, kod, namn, kostnad, start, slut, skapad) VALUES (?, ?, ?, ?, ?, ?, ?)',
@@ -284,7 +310,12 @@ function admin_quiz(): void
             echo '<tr><td><a href="' . h(url('/admin/quiz/redigera?id=' . $q['id'])) . '">' . h($q['namn']) . '</a></td>'
                 . '<td>' . h(quiz_tid_text($q['start'])) . '<br><small>till ' . h(quiz_tid_text($q['slut'])) . '</small></td>'
                 . '<td>' . h($lage) . '</td><td>' . (int)$q['fragor'] . '</td><td>' . (int)$q['deltagare'] . '</td>'
-                . '<td><a href="' . h(url('/admin/quiz/resultat?id=' . $q['id'])) . '">Resultat</a></td></tr>';
+                . '<td><a href="' . h(url('/admin/quiz/resultat?id=' . $q['id'])) . '">Resultat</a> '
+                . (quiz_lage($q) === 'oppet' ? '<small class="hjalp">öppet – kan inte tas bort</small>'
+                    : '<form method="post" class="inline" onsubmit="return confirm(\'' . h(addslashes('Ta bort ' . $q['namn'] . ' med frågor'
+                        . ((int)$q['deltagare'] ? ', ' . (int)$q['deltagare'] . ' deltagares svar' : '') . ' och bilder? Det går inte att ångra.')) . '\')">'
+                    . csrf_falt() . '<input type="hidden" name="atgard" value="ta_bort"><input type="hidden" name="id" value="' . (int)$q['id'] . '">'
+                    . '<button class="knapp liten fara">Ta bort</button></form>') . '</td></tr>';
         }
         echo '</table>';
     }
@@ -477,12 +508,7 @@ function admin_quiz_redigera(): void
                     flash('Quizet är ett utkast igen och syns inte för deltagarna.');
                     break;
                 case 'ta_bort':
-                    foreach (array_merge(glob(quiz_bildmapp($q) . '/*') ?: [], glob(quizbild_mapp($id) . '/*') ?: []) as $fil) {
-                        @unlink($fil);
-                    }
-                    @rmdir(quiz_bildmapp($q));
-                    @rmdir(quizbild_mapp($id));
-                    q('DELETE FROM quiz WHERE id = ?', [$id]);
+                    quiz_radera($q);
                     flash('Quizet "' . $q['namn'] . '" är borttaget, med alla svar.');
                     till('/admin/quiz');
             }
@@ -578,8 +604,9 @@ function admin_quiz_redigera(): void
 
     echo quiz_bestallning_html($q, $har_svar);
 
-    echo '<section class="kort"><h2>Ta bort quizet</h2><form method="post" onsubmit="return confirm(\'Quizet, alla frågor och alla svar tas bort. Det går inte att ångra. Fortsätta?\')">'
-        . csrf_falt() . '<input type="hidden" name="id" value="' . $id . '"><button class="knapp fara" name="atgard" value="ta_bort">Ta bort quizet</button></form></section>';
+    echo '<section class="kort"><h2>Ta bort quizet</h2>' . ($lage === 'oppet' ? '<p>Quizet är öppet och kan tas bort när det har stängt.</p>'
+        : '<form method="post" onsubmit="return confirm(\'Quizet, alla frågor och alla svar tas bort. Det går inte att ångra. Fortsätta?\')">'
+        . csrf_falt() . '<input type="hidden" name="id" value="' . $id . '"><button class="knapp fara" name="atgard" value="ta_bort">Ta bort quizet</button></form>') . '</section>';
     sida_slut();
 }
 
