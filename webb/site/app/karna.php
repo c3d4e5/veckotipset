@@ -393,6 +393,13 @@ function migrera(): void
         }
         satt_installning('schemaversion', '22');
     }
+    if ($v < 23) {
+        // Beställaren av quizfrågor får mejl när agenten är klar (2026-12-21)
+        if (!rad("SHOW COLUMNS FROM quizbestallningar LIKE 'admin_id'")) {
+            q('ALTER TABLE quizbestallningar ADD admin_id INT UNSIGNED NULL AFTER quiz_id');
+        }
+        satt_installning('schemaversion', '23');
+    }
 }
 
 /** Nyckel som frågeagenten använder för att hämta granskningen (härledd, behöver inte sparas). */

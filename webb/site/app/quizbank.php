@@ -303,10 +303,10 @@ function quiz_bestallning_post(array $q): bool
         if ($tema === '') {
             throw new RuntimeException('Skriv ett tema för frågorna.');
         }
-        q('INSERT INTO quizbestallningar (slinga_id, quiz_id, antal, tema, grupp, lokal, karta, kommentar, skapad) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
-            [$q['slinga_id'], $q['id'], max(1, min(QUIZBANK_MAX_BESTALLNING, (int)post('antal'))), $tema, post('grupp') === 'Barn' ? 'Barn' : 'Vuxen',
+        q('INSERT INTO quizbestallningar (slinga_id, quiz_id, admin_id, antal, tema, grupp, lokal, karta, kommentar, skapad) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+            [$q['slinga_id'], $q['id'], admin()['id'] ?? null, max(1, min(QUIZBANK_MAX_BESTALLNING, (int)post('antal'))), $tema, post('grupp') === 'Barn' ? 'Barn' : 'Vuxen',
                 post('lokal') === '1' ? 1 : 0, post('karta') === '1' ? 1 : 0, mb_substr(trim(post('kommentar')), 0, 1000) ?: null, nu_sql()]);
-        flash('Beställningen är skickad. Frågeagenten tar den inom ett dygn, och frågorna dyker upp här i quizet.');
+        flash('Beställningen är skickad. Frågeagenten tar den inom ett dygn, och frågorna dyker upp här i quizet. Du får ett mejl när de är klara.');
         return true;
     }
     if (post('atgard') === 'avbestall') {
@@ -436,5 +436,52 @@ function api_agent_quizklar(): void
     $ok = (int)$best['levererade'] > 0 && empty($in['misslyckad']);
     q('UPDATE quizbestallningar SET status = ?, meddelande = ?, levererad = ? WHERE id = ?',
         [$ok ? 'levererad' : 'misslyckad', mb_substr(trim((string)($in['meddelande'] ?? '')), 0, 2000) ?: null, nu_sql(), $best['id']]);
-    json_svar(['ok' => true, 'status' => $ok ? 'levererad' : 'misslyckad']);
+    $mejlade = quiz_bestallning_mejla(rad('SELECT * FROM quizbestallningar WHERE id = ?', [$best['id']]), $ok);
+    json_svar(['ok' => true, 'status' => $ok ? 'levererad' : 'misslyckad', 'mejlade' => $mejlade]);
+}
+
+/**
+ * Mejlar beställaren när agenten är klar med en beställning, eller inte kunde göra den (2026-12-21).
+ * Beställningar utan beställare (från före 2026-12-21) går till tipsets lokala admins, annars till huvudadmin.
+ */
+function quiz_bestallning_mejla(array $best, bool $ok): int
+{
+    $t = rad('SELECT * FROM slingor WHERE id = ?', [$best['slinga_id']]);
+    if (!$t) {
+        return 0;
+    }
+    satt_slinga($t);
+    $till = $best['admin_id'] !== null ? array_column(rader('SELECT epost FROM admins WHERE id = ?', [$best['admin_id']]), 'epost') : [];
+    if (!$till) {
+        $till = array_column(rader('SELECT epost FROM admins WHERE slinga_id = ?', [$t['id']]), 'epost')
+            ?: array_column(rader('SELECT epost FROM admins WHERE slinga_id IS NULL'), 'epost');
+    }
+    $q = $best['quiz_id'] !== null ? rad('SELECT * FROM quiz WHERE id = ?', [$best['quiz_id']]) : null;
+    $i_quizet = $q ? (int)varde('SELECT COUNT(*) FROM quizfragor qf JOIN quizbank b ON b.id = qf.bank_id WHERE qf.quiz_id = ? AND b.bestallning_id = ?',
+        [$q['id'], $best['id']]) : 0;
+    $lev = (int)$best['levererade'];
+    $tema = mb_strimwidth($best['tema'], 0, 60, '…');
+    $amne = $ok ? "{$t['namn']}: dina quizfrågor är klara ($tema)" : "{$t['namn']}: quizbeställningen kunde inte göras ($tema)";
+    $lank = $q ? url('/admin/quiz/redigera?id=' . $q['id'] . '&tips=' . rawurlencode($t['slug']) . '#fragor') : url('/admin?tips=' . rawurlencode($t['slug']));
+    $text = "Hej!\n\n"
+        . ($ok ? "Frågeagenten är klar med din beställning av quizfrågor.\n\n" : "Frågeagenten kunde inte göra din beställning av quizfrågor.\n\n")
+        . ($q ? "Quiz: {$q['namn']}\n" : '')
+        . "Tema: {$best['tema']}\nGrupp: " . ($best['grupp'] === 'Barn' ? 'barn' : 'vuxna') . "\n"
+        . "Levererade frågor: $lev av {$best['antal']}" . ($best['karta'] ? ' (med kartfråga)' : '') . "\n";
+    if ($lev > 0) {
+        $text .= $q ? "I quizet: $i_quizet" . ($i_quizet < $lev ? ' – resten ligger i quizbanken (t.ex. om någon redan hade börjat quizet eller quizet redan hade en kartfråga)' : '') . "\n"
+            : "Frågorna ligger i quizbanken.\n";
+    }
+    if (trim((string)$best['meddelande']) !== '') {
+        $text .= "\nFrån frågeagenten:\n" . trim((string)$best['meddelande']) . "\n";
+    }
+    $text .= "\n" . ($ok ? 'Granska frågorna och ändra dem om du vill' : 'Du kan beställa igen, gärna med ett annat eller tydligare tema') . ":\n$lank\n";
+    $n = 0;
+    foreach (array_unique($till) as $e) {
+        if (skicka_mejl($e, $amne, $text)) {
+            $n++;
+        }
+    }
+    logg("quizbeställning {$best['id']} " . ($ok ? 'levererad' : 'misslyckad') . ", mejl till $n av " . count($till));
+    return $n;
 }
