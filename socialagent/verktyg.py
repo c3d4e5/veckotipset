@@ -479,7 +479,7 @@ def cmd_paminnelse(a) -> None:
     if not r["oppen"]:
         fel(f"INGEN RUNDA: {data['namn']} har ingen öppen runda den här veckan (status {r['status']}).", 2)
     mapp = VECKOR / f"{'test-' if a.test else ''}{a.tips}-{r['vecka']}-paminnelse"
-    if not a.test and (INLAGG / a.tips / f"{r['vecka']}-paminnelse" / "facebook.txt").exists():
+    if not a.test and not a.igen and (INLAGG / a.tips / f"{r['vecka']}-paminnelse" / "facebook.txt").exists():
         fel(f"KLAR REDAN: påminnelsen för {a.tips} {r['vecka']} är redan skickad.", 3)
     mapp.mkdir(parents=True, exist_ok=True)
     data.update({"typ": "paminnelse", "tips": a.tips, "slinga": data["namn"], "vecka": r["vecka"],
@@ -583,7 +583,9 @@ def main() -> None:
     s = p.add_subparsers(required=True)
     x = s.add_parser("hamta"); x.add_argument("--vecka"); x.add_argument("--tips"); x.add_argument("--test", action="store_true"); x.set_defaults(f=cmd_hamta)
     s.add_parser("tips").set_defaults(f=cmd_tips)
-    x = s.add_parser("paminnelse"); x.add_argument("--tips", required=True); x.add_argument("--test", action="store_true"); x.set_defaults(f=cmd_paminnelse)
+    x = s.add_parser("paminnelse"); x.add_argument("--tips", required=True); x.add_argument("--test", action="store_true")
+    x.add_argument("--igen", action="store_true", help="gör påminnelsen även om den redan är skickad (bara på Martins begäran)")
+    x.set_defaults(f=cmd_paminnelse)
     x = s.add_parser("paminnelsebild"); x.add_argument("--mapp", required=True); x.add_argument("--rubrik"); x.add_argument("--underrubrik")
     x.set_defaults(f=cmd_paminnelsebild)
     x = s.add_parser("skicka"); x.add_argument("--mapp", required=True); x.add_argument("--prova", action="store_true")
