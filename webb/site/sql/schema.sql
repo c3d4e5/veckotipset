@@ -144,6 +144,8 @@ CREATE TABLE IF NOT EXISTS registreringar (
   klar_tid DATETIME NULL,                -- när sista frågan (inkl. utslag) besvarades
   utslag_svar DECIMAL(14,3) NULL,
   lott INT NULL,                         -- slumptal för lottning vid lika (barn)
+  borttagen_tid DATETIME NULL,           -- admin har tagit bort resultatet ur resultatlistorna (svaren finns kvar)
+  borttagen_anledning VARCHAR(200) NULL, -- visas bara i admin
   UNIQUE KEY (deltagare_id, runda_id),
   FOREIGN KEY (deltagare_id) REFERENCES deltagare(id) ON DELETE CASCADE,
   FOREIGN KEY (runda_id) REFERENCES rundor(id) ON DELETE CASCADE

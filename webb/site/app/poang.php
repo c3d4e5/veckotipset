@@ -85,12 +85,37 @@ function ratta_om_saknade(int $runda_id): int
  */
 function veckoresultat(array $runda, string $grupp): array
 {
-    $rader = rader('SELECT r.id AS reg_id, r.klar_tid, r.lott, d.id AS deltagare_id, d.namn,
+    return resultatrader($runda, $grupp, false);
+}
+
+/** Resultat som admin har tagit bort ur listorna (med poäng, anledning och tid). Placering saknas. */
+function borttagna_resultat(array $runda, string $grupp): array
+{
+    return resultatrader($runda, $grupp, true);
+}
+
+/** Deltagarens resultat en vecka även om det är borttaget ur listan: ['poang', 'placering' (null om borttaget), 'borttagen']. */
+function eget_veckoresultat(array $runda, string $grupp, int $deltagare_id): ?array
+{
+    foreach ([false, true] as $borttagna) {
+        foreach (resultatrader($runda, $grupp, $borttagna) as $r) {
+            if ((int)$r['deltagare_id'] === $deltagare_id) {
+                return $r + ['borttagen' => $borttagna];
+            }
+        }
+    }
+    return null;
+}
+
+function resultatrader(array $runda, string $grupp, bool $borttagna): array
+{
+    $rader = rader('SELECT r.id AS reg_id, r.klar_tid, r.lott, r.borttagen_tid, r.borttagen_anledning, d.id AS deltagare_id, d.namn,
                        COALESCE(SUM(s.ratt), 0) AS poang, COUNT(s.id) AS antal_svar
                     FROM registreringar r
                     JOIN deltagare d ON d.id = r.deltagare_id
                     LEFT JOIN svar s ON s.registrering_id = r.id AND s.ratt IS NOT NULL
                     WHERE r.runda_id = ? AND r.grupp = ? AND r.betalstatus IN (\'betald\',\'gratis\',\'test\')
+                      AND r.borttagen_tid IS ' . ($borttagna ? 'NOT NULL' : 'NULL') . '
                     GROUP BY r.id
                     HAVING antal_svar > 0', [$runda['id'], $grupp]);
     // Vuxnas veckans geografifråga med en exakt punkt (lägsta lappen om det skulle finnas flera)
@@ -115,7 +140,7 @@ function veckoresultat(array $runda, string $grupp): array
     // Saknat avstånd sorteras sist bland dem med samma poäng
     usort($rader, fn($a, $b) => [$b['poang'], $a['geo_km'] ?? INF, (int)$a['lott']] <=> [$a['poang'], $b['geo_km'] ?? INF, (int)$b['lott']]);
     foreach ($rader as $i => &$r) {
-        $r['placering'] = $i + 1;
+        $r['placering'] = $borttagna ? null : $i + 1;
         $r['visningsnamn'] = $grupp === 'Barn' ? fornamn($r['namn']) : $r['namn'];
     }
     return $rader;

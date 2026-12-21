@@ -1164,14 +1164,9 @@ function sida_mina_sidor(): void
         echo '<h2>' . ($jag ? 'Tidigare veckor' : h(genitiv($p['namn'])) . ' tidigare veckor') . '</h2>'
             . '<p class="hjalp">Tryck på en vecka för att se frågorna och ' . ($jag ? 'dina' : h(genitiv($p['namn']))) . ' svar.</p>';
         foreach ($hist as $hr) {
-            $min = null;
-            foreach (veckoresultat($hr, $hr['grupp']) as $r) {
-                if ((int)$r['deltagare_id'] === (int)$p['id']) {
-                    $min = $r;
-                }
-            }
+            $min = eget_veckoresultat($hr, $hr['grupp'], (int)$p['id']);
             echo '<details class="vecka"><summary><strong>' . h(veckodag_text($hr['vecka'])) . '</strong>'
-                . ($min ? ' – ' . $min['poang'] . ' rätt, plats ' . $min['placering'] : '') . '</summary>';
+                . ($min ? ' – ' . $min['poang'] . ' rätt, ' . ($min['placering'] !== null ? 'plats ' . $min['placering'] : 'inte med i resultatlistan') : '') . '</summary>';
             facit((int)$hr['id'], $hr['grupp'], rad('SELECT * FROM registreringar WHERE id = ?', [$hr['reg_id']]));
             echo '<p><a href="' . url('/resultat/' . $hr['vecka']) . '">Veckans resultat och topplistor</a></p></details>';
         }
@@ -1252,10 +1247,12 @@ function sida_resultat(?string $vecka = null): void
         echo '<h3>10-veckorslistan (9 bästa av 10)</h3>' . topplista(array_slice($tio, 0, 10), 'summa', 'Summa');
         if ($d) {
             $barn_id = ($b = medfoljande_barn($d, (int)$runda['id'])) ? (int)$b['id'] : 0;
-            foreach ($lista as $r) {
+            foreach (array_merge($lista, borttagna_resultat($runda, $g)) as $r) {
                 if ((int)$r['deltagare_id'] === (int)$d['id'] || (int)$r['deltagare_id'] === $barn_id) {
-                    echo '<p class="egen">' . ((int)$r['deltagare_id'] === (int)$d['id'] ? 'Du' : h(fornamn($r['namn'])))
-                        . ': ' . $r['poang'] . ' poäng, plats ' . $r['placering'] . '.</p>';
+                    $jag = (int)$r['deltagare_id'] === (int)$d['id'];
+                    echo '<p class="egen">' . ($jag ? 'Du' : h(fornamn($r['namn']))) . ': ' . $r['poang'] . ' poäng'
+                        . ($r['placering'] !== null ? ', plats ' . $r['placering'] . '.'
+                            : '. ' . ($jag ? 'Ditt resultat' : 'Resultatet') . ' är inte med i listan den här veckan.') . '</p>';
                 }
             }
         }

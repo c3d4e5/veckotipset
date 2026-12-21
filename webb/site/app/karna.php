@@ -413,6 +413,13 @@ function migrera(): void
         }
         satt_installning('schemaversion', '24');
     }
+    if ($v < 25) {
+        // Admin kan ta bort ett resultat ur resultatlistorna (2026-12-21). Svaren finns kvar och det går att återställa.
+        if (!rad("SHOW COLUMNS FROM registreringar LIKE 'borttagen_tid'")) {
+            q('ALTER TABLE registreringar ADD borttagen_tid DATETIME NULL AFTER lott, ADD borttagen_anledning VARCHAR(200) NULL AFTER borttagen_tid');
+        }
+        satt_installning('schemaversion', '25');
+    }
 }
 
 /** Nyckel som frågeagenten använder för att hämta granskningen (härledd, behöver inte sparas). */

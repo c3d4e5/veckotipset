@@ -229,6 +229,16 @@ function admin_resultat(): void
         } elseif (post('atgard') === 'avpublicera') {
             q("UPDATE rundor SET status = 'klar', publicerad_tid = NULL WHERE id = ?", [$runda['id']]);
             flash('Resultatet är inte längre publicerat.');
+        } elseif (post('atgard') === 'ta_bort_resultat' && ($reg = (int)post('reg_id'))) {
+            // Döljer resultatet i listorna; svaren och betalningen finns kvar och det går att återställa
+            $anl = mb_substr(trim((string)post('anledning')), 0, 200);
+            $n = q('UPDATE registreringar SET borttagen_tid = ?, borttagen_anledning = ? WHERE id = ? AND runda_id = ? AND borttagen_tid IS NULL',
+                [nu_sql(), $anl !== '' ? $anl : null, $reg, $runda['id']])->rowCount();
+            flash($n ? 'Resultatet är borttaget ur resultatlistorna.' : 'Resultatet hittades inte.');
+        } elseif (post('atgard') === 'aterstall_resultat' && ($reg = (int)post('reg_id'))) {
+            $n = q('UPDATE registreringar SET borttagen_tid = NULL, borttagen_anledning = NULL WHERE id = ? AND runda_id = ?',
+                [$reg, $runda['id']])->rowCount();
+            flash($n ? 'Resultatet är återställt.' : 'Resultatet hittades inte.');
         }
         till('/admin/resultat?vecka=' . $vecka);
     }
@@ -255,14 +265,34 @@ function admin_resultat(): void
         $lista = veckoresultat($runda, $g);
         echo '<h2>' . $g . ' – ' . count($lista) . ' deltagare</h2><table class="tabell"><tr><th>#</th><th>Namn</th><th>Poäng</th>'
             . ($g === 'Vuxen' ? '<th title="Avgör vid lika poäng – närmast rätt punkt i veckans geografifråga vinner">Geografi</th>' : '')
-            . '<th title="Avgör vid lika poäng' . ($g === 'Vuxen' ? ' och lika avstånd' : '') . ' – lägst lott vinner">Lott</th><th>Klar</th></tr>';
+            . '<th title="Avgör vid lika poäng' . ($g === 'Vuxen' ? ' och lika avstånd' : '') . ' – lägst lott vinner">Lott</th><th>Klar</th><th></th></tr>';
         foreach (array_slice($lista, 0, 30) as $r) {
             echo '<tr><td>' . $r['placering'] . '</td><td>' . h($r['namn']) . '</td><td>' . $r['poang'] . '</td><td>'
                 . ($g === 'Vuxen' ? ($r['geo_km'] === null ? '–' : number_format($r['geo_km'], 1, ',', ' ') . ' km') . '</td><td>' : '')
                 . (int)$r['lott']
-                . '</td><td>' . h(substr((string)$r['klar_tid'], 5, 11)) . '</td></tr>';
+                . '</td><td>' . h(substr((string)$r['klar_tid'], 5, 11)) . '</td><td>'
+                . '<details class="ta-bort"><summary class="knapp liten sekundar">Ta bort</summary>'
+                . '<form method="post" class="formular" onsubmit="return confirm(\'Ta bort ' . h(addslashes($r['namn'])) . ' ur resultatlistorna? Det går att återställa.\')">'
+                . csrf_falt() . '<input type="hidden" name="vecka" value="' . h($vecka) . '"><input type="hidden" name="atgard" value="ta_bort_resultat">'
+                . '<input type="hidden" name="reg_id" value="' . (int)$r['reg_id'] . '">'
+                . '<input name="anledning" maxlength="200" placeholder="Anledning (valfri, syns bara i admin)">'
+                . '<button class="knapp liten fara">Ta bort resultatet</button></form></details></td></tr>';
         }
         echo '</table>';
+        if (count($lista) > 30) {
+            echo '<p class="hjalp">Visar de 30 första av ' . count($lista) . '.</p>';
+        }
+        $borta = borttagna_resultat($runda, $g);
+        if ($borta) {
+            echo '<h3>Borttagna resultat – ' . $g . '</h3><table class="tabell"><tr><th>Namn</th><th>Poäng</th><th>Anledning</th><th>Borttaget</th><th></th></tr>';
+            foreach ($borta as $r) {
+                echo '<tr><td>' . h($r['namn']) . '</td><td>' . $r['poang'] . '</td><td>' . h($r['borttagen_anledning'] ?? '–') . '</td>'
+                    . '<td>' . h(substr((string)$r['borttagen_tid'], 0, 16)) . '</td><td><form method="post" class="inline">' . csrf_falt()
+                    . '<input type="hidden" name="vecka" value="' . h($vecka) . '"><input type="hidden" name="atgard" value="aterstall_resultat">'
+                    . '<input type="hidden" name="reg_id" value="' . (int)$r['reg_id'] . '"><button class="knapp liten sekundar">Återställ</button></form></td></tr>';
+            }
+            echo '</table>';
+        }
     }
     if ($runda['status'] === 'klar') {
         echo '<form method="post" class="knapprad" onsubmit="return confirm(\'Publicera resultat, rätt svar och topplistor?\')">' . csrf_falt()

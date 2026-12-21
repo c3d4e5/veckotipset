@@ -184,6 +184,10 @@ details.vecka { border: 1px solid var(--linje); border-radius: 10px; padding: .6
 details.vecka > summary { cursor: pointer; }
 details.vecka[open] > summary { margin-bottom: .8rem; }
 details.vecka .facit { padding-left: 1.4rem; }
+.kort details.ta-bort { margin: 0; }
+details.ta-bort > summary { list-style: none; display: inline-block; cursor: pointer; }
+details.ta-bort > summary::-webkit-details-marker { display: none; }
+details.ta-bort[open] form { margin-top: .4rem; min-width: 14rem; }
 
 /* Barn på den vuxnes telefon: barnfrågan laddas i bakgrunden och visas efter den vuxnes svar */
 .fraga.vantar > :not([data-fragedel]) { display: none; }

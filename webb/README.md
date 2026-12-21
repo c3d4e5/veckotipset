@@ -368,3 +368,13 @@ API:t med agentnyckeln (samma som för granskningen):
 - **Barn:** lotten avgör.
 - Därför är vuxnas veckans geografifråga alltid en punktfråga; frågeagentens `bygg` stoppar annars, och regeln finns i
   `frageagent/granskningsregler.md`. Land- och områdesfrågor (`GeoOmråde`) får finnas på andra lappar.
+
+## Ta bort ett resultat (2026-12-21, schemaversion 25)
+
+- Admin → Resultat har knappen *Ta bort* på varje rad, med en valfri anledning som bara syns i admin
+  (`registreringar.borttagen_tid` och `borttagen_anledning`). Svaren och betalningen finns kvar.
+- Resultatet försvinner ur veckans lista, 10-veckorslistan (veckan räknas som 0), lördagsmejlet och flödet till
+  Facebook-agenten, och de andras placeringar räknas om. Det gäller även en redan publicerad vecka.
+- Under listan står *Borttagna resultat* med knappen *Återställ*.
+- Deltagaren ser sina poäng men ingen placering: "Ditt resultat är inte med i listan den här veckan." Facit visas som vanligt.
+- Logiken ligger i `veckoresultat()`, `borttagna_resultat()` och `eget_veckoresultat()` i `app/poang.php`.
