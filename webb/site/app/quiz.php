@@ -898,6 +898,10 @@ function sida_quiz_registrera(string $kod): void
     if ($d) {
         till('/q/' . $q['kod']);
     }
+    if ($_SERVER['REQUEST_METHOD'] !== 'POST' && empty($_GET['ny'])) {
+        sida_varit_med($q['namn'], '/logga-in?quiz=' . $q['kod'], '/q/' . $q['kod'] . '/registrera?ny=1');
+        return;
+    }
     $v = ['namn' => '', 'telefon' => '', 'epost' => ''];
     $fel = [];
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -925,8 +929,8 @@ function sida_quiz_registrera(string $kod): void
                 }
                 sessionsstart();
                 $_SESSION['efter_inlogg'] = '/q/' . $q['kod'];
-                felsida(200, 'Du har varit med förut', 'Vi har skickat en inloggningslänk till ' . h(dold_epost($finns['epost']))
-                    . '. Öppna länken i den här telefonen, så kommer du tillbaka till quizet. Annars skannar du quizets QR-kod igen efteråt. Länken gäller i 30 minuter.');
+                sida_kanns_igen($finns, 'så kommer du till quizet.');
+                return;
             }
             if ($finns) {
                 $id = (int)$finns['id'];

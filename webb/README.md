@@ -121,6 +121,11 @@ Annat som kom till samtidigt:
 - **Inloggning med kod.** Inloggningsmejlet har nu både länk och en sexsiffrig kod per person. På iPhone har appen på hemskärmen
   egna kakor och mejllänken öppnas i Safari, så där loggar man in genom att skriva koden i appen. Koden gäller 30 minuter,
   en gång, och bara ihop med rätt e-postadress (högst 6 försök per adress och halvtimme).
+- **Telefonen känns inte igen (2026-12-21):** quizet och lappen kan öppnas i olika webbläsare (kameran och appen delar inte
+  inloggning på iPhone). Registreringen i tipset och i quiz frågar därför först *Har du varit med förut?* (`sida_varit_med()`),
+  med kod via e-post, eller *Jag är ny* (`?ny=1`). Fyller någon i uppgifter som redan finns skrivs koden in direkt på sidan
+  (`sida_kanns_igen()`), och anmälan slutförs efteråt utan att formuläret visas igen (`vantande_anmalan()`, 30 minuter i
+  sessionen, bara för rätt person). Mejladressen visas då bara delvis. I mejlet står koden före länken.
 - Startsidan har en länk *Redan registrerad? Logga in* för den som inte känns igen. Utloggning tömmer appens sparade sidor.
 
 ### Push-notiser

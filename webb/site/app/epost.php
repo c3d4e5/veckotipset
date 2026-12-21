@@ -132,18 +132,18 @@ function skicka_inloggningslankar(string $epost): void
         return;
     }
     $s = slinga();
-    $text = "Hej!\n\nKlicka på länken för den som ska logga in på {$s['namn']} i den här telefonen:\n\n";
+    $lankar = '';
     $koder = '';
     foreach ($personer as $d) {
         $n = skapa_nyckel((int)$d['id'], 'engang', '+30 minutes');
-        $text .= $d['namn'] . ($d['ar_barn'] ? ' (barn)' : '') . ":\n" . url('/in?n=' . rawurlencode($n)) . "\n\n";
+        $lankar .= $d['namn'] . ($d['ar_barn'] ? ' (barn)' : '') . ":\n" . url('/in?n=' . rawurlencode($n)) . "\n\n";
         if (($kod = skapa_inloggningskod((int)$d['id'], $epost)) !== '') {
             $koder .= $d['namn'] . ($d['ar_barn'] ? ' (barn)' : '') . ': ' . $kod . "\n";
         }
     }
-    if ($koder !== '') {
-        $text .= "Använder du tipset som app på hemskärmen? Skriv då in koden på inloggningssidan i appen i stället:\n\n" . $koder . "\n";
-    }
+    // Koden först: länken kan öppnas i en annan webbläsare än den man höll på i, och då känns man inte igen där
+    $text = "Hej!\n\n" . ($koder !== '' ? "Skriv koden på sidan där du loggar in på {$s['namn']}:\n\n" . $koder . "\nDu kan också klicka på länken i stället:\n\n"
+        : "Klicka på länken för att logga in på {$s['namn']}:\n\n") . $lankar;
     $text .= "Länkarna och koderna gäller i 30 minuter och kan bara användas en gång.\n"
         . "Om du inte bad om att logga in kan du strunta i det här mejlet.\n";
     skicka_mejl($epost, "Logga in på {$s['namn']}", $text);

@@ -644,6 +644,20 @@ function sida_registrera(): void
     if ($d && ($reg = registrering((int)$d['id'], (int)$runda['id']))) {
         till(upplast($reg) ? ($kod ? lapp_url($kod) : '/mina-sidor') : '/betala?lapp=' . rawurlencode($kod));
     }
+    // Fyllde i formuläret innan hen loggade in med koden: anmälan slutförs nu, utan att formuläret visas igen
+    if ($d && ($vantande = vantande_anmalan())) {
+        unset($_SESSION['vantande_anmalan']);
+        if ($vantande['deltagare_id'] === (int)$d['id'] && $vantande['runda_id'] === (int)$runda['id']) {
+            uppdatera_deltagare((int)$d['id'], $vantande['v']);
+            slutfor_anmalan((int)$d['id'], $vantande['v'], $runda, $vantande['lapp']);
+        }
+    }
+    // Telefonen känns inte igen: fråga först om personen har varit med förut (t.ex. i ett quiz i en annan webbläsare)
+    if (!$d && $_SERVER['REQUEST_METHOD'] !== 'POST' && empty($_GET['ny'])) {
+        unset($_SESSION['efter_inlogg'], $_SESSION['vantande_anmalan']);
+        sida_varit_med('Välkommen till ' . $s['namn'] . '!', '/logga-in', '/registrera?ny=1' . ($kod ? '&lapp=' . rawurlencode($kod) : ''));
+        return;
+    }
 
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         kontrollera_csrf();
@@ -682,13 +696,15 @@ function sida_registrera(): void
                 if (sparr('inlogg:' . ip(), 5, 3600)) {
                     skicka_inloggningslankar($finns['epost']);
                 }
-                felsida(200, 'Du har varit med förut', 'Vi har skickat en inloggningslänk till ' . h(dold_epost($finns['epost']))
-                    . '. Öppna länken i den här telefonen, så kommer du rätt. Länken gäller i 30 minuter.');
+                $_SESSION['vantande_anmalan'] = ['deltagare_id' => (int)$finns['id'], 'runda_id' => (int)$runda['id'], 'v' => $v,
+                    'lapp' => $kod, 'tid' => nu()->getTimestamp()];
+                unset($_SESSION['efter_inlogg']);
+                sida_kanns_igen($finns, 'så är anmälan klar. Du behöver inte fylla i något igen.');
+                return;
             }
             if ($finns) {
                 $id = (int)$finns['id'];
-                q('UPDATE deltagare SET epost = ?, ar_barn = ?, epost_utskick = ?, senast_aktiv = ? WHERE id = ?',
-                    [$v['epost'], $barn ? 1 : 0, $v['utskick'] ? 1 : 0, nu_sql(), $id]);
+                uppdatera_deltagare($id, $v);
             } elseif ($d && (int)$d['id'] && $d['namn'] === $v['namn']) {
                 $id = (int)$d['id']; // samma person, nytt telefonnummer
                 q('UPDATE deltagare SET telefon = ?, epost = ?, ar_barn = ?, epost_utskick = ?, senast_aktiv = ? WHERE id = ?',
@@ -698,34 +714,10 @@ function sida_registrera(): void
                     [$v['namn'], $tel, $v['epost'], $barn ? 1 : 0, $v['utskick'] ? 1 : 0, bin2hex(random_bytes(16)), nu_sql(), nu_sql()]);
                 $id = (int)db()->lastInsertId();
             }
-            // Positionen ingår i villkoren (för vuxna), så godkända villkor sparas även som gps-samtycke
-            $samtycken = $barn ? ['villkor' => 1] : ['villkor' => 1, 'gps' => 1, 'epost' => $v['utskick'] ? 1 : 0];
-            foreach ($samtycken as $typ => $varde) {
-                q('INSERT INTO samtycken (deltagare_id, typ, varde, tid) VALUES (?, ?, ?, ?)', [$id, $typ, $varde, nu_sql()]);
-            }
             if (!$d || (int)$d['id'] !== $id) {
                 logga_in_deltagare($id);
             }
-            q('INSERT IGNORE INTO registreringar (deltagare_id, runda_id, grupp, betalstatus, skapad) VALUES (?, ?, ?, ?, ?)',
-                [$id, $runda['id'], $v['grupp'], $barn ? 'gratis' : 'vantar', nu_sql()]);
-            $reg = registrering($id, (int)$runda['id']);
-            $_SESSION['senaste_lapp'] = $kod;
-            if ($v['med_barn'] && ($bfel = koppla_barn(rad('SELECT * FROM deltagare WHERE id = ?', [$id]), $v['barn_namn'], (int)$runda['id']))) {
-                flash($bfel . ' Du kan lägga till barnet på Mina sidor.');
-            }
-            if ($reg['betalstatus'] === 'vantar') {
-                $person = rad('SELECT * FROM deltagare WHERE id = ?', [$id]);
-                try {
-                    $swish = starta_betalning($reg, $person, (int)$s['pris_vuxen']);
-                } catch (RuntimeException $e) {
-                    flash($e->getMessage());
-                    till('/betala?lapp=' . rawurlencode($kod));
-                }
-                if ($swish) {
-                    till($swish);
-                }
-            }
-            till('/redo?lapp=' . rawurlencode($kod));
+            slutfor_anmalan($id, $v, $runda, $kod);
         }
     }
 
@@ -735,6 +727,7 @@ function sida_registrera(): void
   <h1>Välkommen till <?= h($s['namn']) ?>!</h1>
   <?= testinfo($s) ?>
   <?= presentation() ?>
+  <?php if ($d): ?><p class="status oppen">Hej <?= h(fornamn($d['namn'])) ?>! Vi känner igen dig. Kontrollera uppgifterna, godkänn villkoren och tryck på Fortsätt.</p><?php endif; ?>
   <p>Registrera dig en gång per vecka. Nästa vecka är uppgifterna ifyllda åt dig.</p>
   <?php if ($d): ?><p class="hjalp">Inte <?= h($d['namn']) ?>? <a href="<?= url('/logga-ut') ?>">Byt person</a>.</p><?php endif; ?>
   <form method="post" class="formular" data-registrera>
@@ -767,6 +760,78 @@ function sida_registrera(): void
   <p class="hjalp">Har du varit med förut men känns inte igen? <a href="<?= url('/logga-in') ?>">Logga in med e-post</a>.</p>
 </section>
 <?php
+    sida_slut();
+}
+
+/** Anmälan som väntar på att personen loggar in med koden från mejlet (samma webbläsare, högst 30 minuter). */
+function vantande_anmalan(): ?array
+{
+    sessionsstart();
+    $a = $_SESSION['vantande_anmalan'] ?? null;
+    return is_array($a) && nu()->getTimestamp() - $a['tid'] <= 1800 ? $a : null;
+}
+
+function uppdatera_deltagare(int $id, array $v): void
+{
+    q('UPDATE deltagare SET epost = ?, ar_barn = ?, epost_utskick = ?, senast_aktiv = ? WHERE id = ?',
+        [$v['epost'], $v['grupp'] === 'Barn' ? 1 : 0, $v['utskick'] ? 1 : 0, nu_sql(), $id]);
+}
+
+/** Sparar samtycken och veckans anmälan för en inloggad deltagare, och skickar vidare till betalning eller frågan. */
+function slutfor_anmalan(int $id, array $v, array $runda, string $kod): never
+{
+    $barn = $v['grupp'] === 'Barn';
+    // Positionen ingår i villkoren (för vuxna), så godkända villkor sparas även som gps-samtycke
+    $samtycken = $barn ? ['villkor' => 1] : ['villkor' => 1, 'gps' => 1, 'epost' => $v['utskick'] ? 1 : 0];
+    foreach ($samtycken as $typ => $varde) {
+        q('INSERT INTO samtycken (deltagare_id, typ, varde, tid) VALUES (?, ?, ?, ?)', [$id, $typ, $varde, nu_sql()]);
+    }
+    q('INSERT IGNORE INTO registreringar (deltagare_id, runda_id, grupp, betalstatus, skapad) VALUES (?, ?, ?, ?, ?)',
+        [$id, $runda['id'], $v['grupp'], $barn ? 'gratis' : 'vantar', nu_sql()]);
+    $reg = registrering($id, (int)$runda['id']);
+    $_SESSION['senaste_lapp'] = $kod;
+    if ($v['med_barn'] && ($bfel = koppla_barn(rad('SELECT * FROM deltagare WHERE id = ?', [$id]), $v['barn_namn'], (int)$runda['id']))) {
+        flash($bfel . ' Du kan lägga till barnet på Mina sidor.');
+    }
+    if ($reg['betalstatus'] === 'vantar') {
+        $person = rad('SELECT * FROM deltagare WHERE id = ?', [$id]);
+        try {
+            $swish = starta_betalning($reg, $person, (int)slinga()['pris_vuxen']);
+        } catch (RuntimeException $e) {
+            flash($e->getMessage());
+            till('/betala?lapp=' . rawurlencode($kod));
+        }
+        if ($swish) {
+            till($swish);
+        }
+    }
+    till('/redo?lapp=' . rawurlencode($kod));
+}
+
+/** Första frågan när telefonen inte känns igen (tipset och quiz): varit med förut (kod via e-post) eller ny. */
+function sida_varit_med(string $rubrik, string $inlogg, string $ny): void
+{
+    sida_start('Har du varit med förut?', ['nocache' => true]);
+    echo '<section class="kort"><h1>' . h($rubrik) . '</h1>' . testinfo(slinga())
+        . '<h2>Har du varit med förut?</h2><p>Det räknas även om det var i ett quiz eller i ett annat tips. '
+        . 'Skriv din e-post, så mejlar vi en kod. Då slipper du fylla i allt igen.</p>'
+        . '<form method="post" action="' . h(url($inlogg)) . '" class="formular">' . csrf_falt()
+        . '<label class="falt"><span>E-post (för barn: förälderns)</span><input type="email" name="epost" required autocomplete="email"></label>'
+        . '<button class="knapp stor">Skicka kod</button></form>'
+        . '<h2>Är du ny?</h2><p><a class="knapp stor sekundar" href="' . h(url($ny)) . '">Jag är ny</a></p></section>';
+    sida_slut();
+}
+
+/** Personen fyllde i uppgifter som redan finns: koden från mejlet skrivs in direkt här. Adressen visas bara delvis. */
+function sida_kanns_igen(array $finns, string $sedan): void
+{
+    sessionsstart();
+    $_SESSION['kod_epost'] = $finns['epost'];
+    sida_start('Skriv koden', ['nocache' => true]);
+    echo '<section class="kort"><h1>Vi känner igen dig!</h1><p>Du har varit med förut, i ett quiz eller en tidigare runda. '
+        . 'Vi har mejlat en sexsiffrig kod till <strong>' . h(dold_epost($finns['epost'])) . '</strong>.</p>'
+        . '<p>Skriv koden som står vid ditt namn, ' . h($sedan) . '</p>' . kod_formular(null)
+        . '<p class="hjalp">Koden gäller i 30 minuter. Hittar du inte mejlet? Titta i skräpposten.</p></section>';
     sida_slut();
 }
 
@@ -997,21 +1062,19 @@ function sida_logga_in(): void
     if ($_SERVER['REQUEST_METHOD'] === 'POST' && post('kod') !== '') {
         // Koden från mejlet (appen på hemskärmen, där mejllänken öppnas i webbläsaren i stället)
         kontrollera_csrf();
-        $e = mb_strtolower(post('epost'));
+        $dold = post('epost') === ''; // koden skrivs på sidan "Vi känner igen dig": adressen finns bara i sessionen
+        $e = mb_strtolower($dold ? (string)($_SESSION['kod_epost'] ?? '') : post('epost'));
         $kod = preg_replace('/\D/', '', post('kod'));
         $id = null;
         if (strlen($kod) === 6 && filter_var($e, FILTER_VALIDATE_EMAIL) && sparr('kodinlogg:' . ip(), 20, 3600) && sparr('kodinlogg:' . $e, 6, 1800)) {
             $id = los_in_engangsnyckel(inloggningskod_nyckel($e, $kod));
         }
         if ($id) {
-            sessionsstart();
-            efter_quizinlogg();
-            $senaste = $_SESSION['senaste_lapp'] ?? '';
-            till($senaste ? lapp_url($senaste) : '/mina-sidor');
+            efter_inloggning();
         }
         sida_start('Logga in', ['nocache' => true]);
         echo '<section class="kort"><h1>Koden stämmer inte</h1><p class="felmeddelande">Koden är fel eller har gått ut. '
-            . 'Kontrollera att du skriver koden från det senaste mejlet.</p>' . kod_formular($e) . '</section>';
+            . 'Kontrollera att du skriver koden från det senaste mejlet, vid ditt namn.</p>' . kod_formular($dold ? null : $e) . '</section>';
         sida_slut();
         return;
     }
@@ -1026,8 +1089,11 @@ function sida_logga_in(): void
         if (filter_var($e, FILTER_VALIDATE_EMAIL) && sparr('inlogg:' . ip(), 5, 3600) && sparr('inlogg:' . $e, 3, 3600)) {
             skicka_inloggningslankar($e);
         }
-        echo '<section class="kort"><h1>Kolla din e-post</h1><p>Om adressen finns hos oss har vi skickat en inloggningslänk och en kod. '
-            . 'Öppna länken i den här telefonen, eller skriv in koden här. Båda gäller i 30 minuter.</p>' . kod_formular($e) . '</section>';
+        $quiz = preg_match('~^/q/[a-z0-9]{6,12}$~', (string)($_SESSION['efter_inlogg'] ?? '')) ? $_SESSION['efter_inlogg'] : '';
+        echo '<section class="kort"><h1>Skriv koden från mejlet</h1><p>Om adressen finns hos oss har vi mejlat en sexsiffrig kod. '
+            . 'Skriv koden som står vid ditt namn här. Den gäller i 30 minuter.</p>' . kod_formular($e)
+            . '<p class="hjalp">Kommer det inget mejl? Titta i skräpposten. Du kan ha varit med med en annan adress, eller så är du ny: '
+            . '<a href="' . h(url(($quiz ?: '') . '/registrera?ny=1')) . '">registrera dig</a>.</p></section>';
     } else {
         echo '<section class="kort"><h1>Logga in</h1><p>Skriv e-postadressen du registrerade dig med (för barn: förälderns). '
             . 'Du får en länk och en kod som loggar in den här telefonen.</p><form method="post" class="formular">' . csrf_falt()
@@ -1037,11 +1103,11 @@ function sida_logga_in(): void
     sida_slut();
 }
 
-/** Formulär för koden i inloggningsmejlet. */
-function kod_formular(string $epost): string
+/** Formulär för koden i inloggningsmejlet. null = adressen tas från sessionen och skrivs aldrig ut på sidan. */
+function kod_formular(?string $epost): string
 {
     return '<form method="post" action="' . h(url('/logga-in')) . '" class="formular">' . csrf_falt()
-        . '<input type="hidden" name="epost" value="' . h($epost) . '">'
+        . ($epost !== null ? '<input type="hidden" name="epost" value="' . h($epost) . '">' : '')
         . '<label class="falt"><span>Kod från mejlet</span><input name="kod" inputmode="numeric" pattern="[0-9 ]*" maxlength="7" '
         . 'autocomplete="one-time-code" required placeholder="123456"></label>'
         . '<button class="knapp stor">Logga in</button></form>';
@@ -1056,8 +1122,18 @@ function sida_in(): void
     if (!$id) {
         felsida(400, 'Länken fungerar inte', 'Länken har gått ut eller redan använts. <a href="' . url('/logga-in') . '">Be om en ny</a>.');
     }
+    efter_inloggning();
+}
+
+/** Vidare efter inloggning med kod eller länk: till quizet, till den väntande anmälan, till lappen eller till Mina sidor. */
+function efter_inloggning(): never
+{
     sessionsstart();
+    unset($_SESSION['kod_epost']);
     efter_quizinlogg();
+    if (vantande_anmalan() && aktuell_runda()) {
+        till('/registrera');
+    }
     $kod = $_SESSION['senaste_lapp'] ?? '';
     till($kod ? lapp_url($kod) : '/mina-sidor');
 }
