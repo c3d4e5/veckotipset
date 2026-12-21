@@ -728,9 +728,16 @@ function admin_installningar(): void
 }
 
 // ================================================================== API för sociala medier-agenten
+/** Facebook-agenten lokalt har api_nyckel, agenterna i molnet agent_nyckel (2026-12-21). Båda räcker här. */
+function sammanstallning_nyckel_ok(): bool
+{
+    $n = (string)($_GET['nyckel'] ?? '');
+    return $n !== '' && (hash_equals((string)konfig('api_nyckel'), $n) || hash_equals(agent_nyckel(), $n));
+}
+
 function api_sammanstallning(): void
 {
-    if (!hash_equals((string)konfig('api_nyckel'), (string)($_GET['nyckel'] ?? ''))) {
+    if (!sammanstallning_nyckel_ok()) {
         json_svar(['fel' => 'Fel nyckel'], 403);
     }
     $s = slinga();
@@ -769,7 +776,7 @@ function namn_med_initial(string $namn): string
 
 function api_bild_fil(int $runda_id, string $fil): void
 {
-    if (!hash_equals((string)konfig('api_nyckel'), (string)($_GET['nyckel'] ?? '')) || !preg_match('/^[0-9]+-[a-f0-9]+\.(jpg|jpeg|png|webp)$/', $fil)) {
+    if (!sammanstallning_nyckel_ok() || !preg_match('/^[0-9]+-[a-f0-9]+\.(jpg|jpeg|png|webp)$/', $fil)) {
         http_response_code(403);
         exit;
     }

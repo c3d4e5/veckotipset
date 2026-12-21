@@ -21,6 +21,26 @@ Appen måste vara igång. Är den stängd körs uppgiften nästa gång appen sta
 
 Vill du att något görs annorlunda: skriv en rad som börjar med "Martin:" i `preferenser.md`.
 
+## Molnagenten (sedan 2026-12-21)
+
+En kopia av agenten körs i molnet (claude.ai, repot c3d4e5/veckotipset) och följer `MOLN.md`. Den lägger inga utkast i
+Business Suite. I stället mejlar den inläggen till **varje aktivt tips lokala admins**, med kopia till huvudadmin:
+
+| När | Körning | Mejlet innehåller |
+| --- | --- | --- |
+| Fredag kl. 14 | Resultat | Facebook- och Instagram-text med topplistorna, `kollage_facebook.jpg` och `kollage_instagram.jpg` som bilagor |
+| Tisdag kl. 10 | Påminnelse | Kort text som lockar till veckans runda, och en bild i tipsets profil (`paminnelse_*.jpg`) |
+
+- Mejlen går via sajten (`POST /api/agent/socialt`, Brevo-nyckeln stannar där), en gång per tips, vecka och typ.
+- Texterna sparas i `inlagg/<tips>/<vecka>-<typ>/` och `inlagg/historik.md`. Bilder, kollage och topplistedata
+  committas aldrig – `veckor/` är undantagen från git.
+- Profil per tips: `profiler/<slug>/profil.json` och `logga.png` (kopior från `Städer\<namn>\`). Tips utan egen profil
+  får `profiler/veckotipset/`. Nytt tips: kopiera märket på mörk botten som `logga.png` och färgerna till `profil.json`.
+- Den lokala agenten här ovan fortsätter som förut. Varje fredag kommer alltså både ett utkast i Business Suite och ett
+  mejl.
+- Testa: `python verktyg.py hamta --tips ronneby --test`, `paminnelse --tips ronneby --test`, `paminnelsebild`,
+  `kontroll` och `skicka --prova` (skickar inget).
+
 ## Testa
 
 ```powershell

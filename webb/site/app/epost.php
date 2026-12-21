@@ -5,8 +5,9 @@ declare(strict_types=1);
  * Skickar ett mejl. Vilken tjänst som används styrs av 'epost_tjanst' i config.php (2026-12-19):
  * 'brevo' = Brevos API (kräver 'epost_api_nyckel' och en verifierad avsändardomän), annars PHP:s mail().
  * Avsändarnamnet är tipsets namn (t.ex. "Karlskrona-tipset"), eller $avsandare om det anges.
+ * $bilagor: [['namn' => 'kollage.jpg', 'data' => <filens innehåll>], …] (2026-12-21).
  */
-function skicka_mejl(string $till, string $amne, string $text, array $extra_huvuden = [], string $avsandare = ''): bool
+function skicka_mejl(string $till, string $amne, string $text, array $extra_huvuden = [], string $avsandare = '', array $bilagor = []): bool
 {
     if (!filter_var($till, FILTER_VALIDATE_EMAIL)) {
         return false;
@@ -15,7 +16,7 @@ function skicka_mejl(string $till, string $amne, string $text, array $extra_huvu
     $avsandare = $avsandare !== '' ? $avsandare : (!empty($GLOBALS['vt_slinga']['namn']) ? $GLOBALS['vt_slinga']['namn'] : (string)konfig('epost_fran_namn'));
     $tjanst = strtolower((string)(konfig('epost_tjanst') ?? 'mail'));
     if ($tjanst === 'brevo') {
-        $fel = skicka_via_brevo($till, $amne, $text, $extra_huvuden, $fran, $avsandare);
+        $fel = skicka_via_brevo($till, $amne, $text, $extra_huvuden, $fran, $avsandare, $bilagor);
         if ($fel !== null) {
             logg("Mejl misslyckades till $till: $amne – Brevo: $fel");
         }
@@ -23,6 +24,21 @@ function skicka_mejl(string $till, string $amne, string $text, array $extra_huvu
         return $fel === null;
     }
     $namn = '=?UTF-8?B?' . base64_encode($avsandare) . '?=';
+    if ($bilagor) {
+        // multipart/mixed: texten först, sedan varje bilaga base64-kodad
+        $grans = 'vt-' . bin2hex(random_bytes(12));
+        $delar = "--$grans\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\n"
+            . chunk_split(base64_encode($text)) . "\r\n";
+        foreach ($bilagor as $b) {
+            $fil = '=?UTF-8?B?' . base64_encode((string)$b['namn']) . '?=';
+            $delar .= "--$grans\r\nContent-Type: " . bilaga_typ((string)$b['namn']) . "; name=\"$fil\"\r\n"
+                . "Content-Transfer-Encoding: base64\r\nContent-Disposition: attachment; filename=\"$fil\"\r\n\r\n"
+                . chunk_split(base64_encode((string)$b['data'])) . "\r\n";
+        }
+        $text = $delar . "--$grans--\r\n";
+        $extra_huvuden = array_merge($extra_huvuden, ['Content-Type' => "multipart/mixed; boundary=\"$grans\"",
+            'Content-Transfer-Encoding' => '7bit']);
+    }
     $huvuden = array_merge([
         'From' => "$namn <$fran>",
         'Reply-To' => $fran,
@@ -49,7 +65,7 @@ function skicka_mejl(string $till, string $amne, string $text, array $extra_huvu
 }
 
 /** Skickar ett mejl via Brevos API. Returnerar null om Brevo tog emot det, annars en kort felbeskrivning (aldrig nyckeln). */
-function skicka_via_brevo(string $till, string $amne, string $text, array $extra_huvuden, string $fran, string $avsandare): ?string
+function skicka_via_brevo(string $till, string $amne, string $text, array $extra_huvuden, string $fran, string $avsandare, array $bilagor = []): ?string
 {
     $nyckel = trim((string)(konfig('epost_api_nyckel') ?? ''));
     if ($nyckel === '') {
@@ -64,6 +80,9 @@ function skicka_via_brevo(string $till, string $amne, string $text, array $extra
         'subject' => $amne,
         'textContent' => $text,
     ];
+    if ($bilagor) {
+        $data['attachment'] = array_map(fn($b) => ['name' => (string)$b['namn'], 'content' => base64_encode((string)$b['data'])], $bilagor);
+    }
     $huvuden = array_diff_key($extra_huvuden, array_flip(['From', 'Reply-To', 'MIME-Version', 'Content-Type', 'Content-Transfer-Encoding']));
     if ($huvuden) {
         $data['headers'] = array_map('strval', $huvuden);
@@ -75,7 +94,7 @@ function skicka_via_brevo(string $till, string $amne, string $text, array $extra
         CURLOPT_HTTPHEADER => ['accept: application/json', 'content-type: application/json', 'api-key: ' . $nyckel],
         CURLOPT_RETURNTRANSFER => true,
         CURLOPT_CONNECTTIMEOUT => 5,
-        CURLOPT_TIMEOUT => 10,
+        CURLOPT_TIMEOUT => $bilagor ? 60 : 10,
     ]);
     $svar = curl_exec($ch);
     $status = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
@@ -90,6 +109,15 @@ function skicka_via_brevo(string $till, string $amne, string $text, array $extra
     $j = json_decode((string)$svar, true);
     $orsak = is_array($j) ? trim(($j['code'] ?? '') . ' ' . ($j['message'] ?? '')) : mb_substr((string)$svar, 0, 200);
     return "HTTP $status" . ($orsak !== '' ? " $orsak" : '');
+}
+
+/** MIME-typ för en bilaga utifrån filändelsen. */
+function bilaga_typ(string $namn): string
+{
+    return match (strtolower(pathinfo($namn, PATHINFO_EXTENSION))) {
+        'jpg', 'jpeg' => 'image/jpeg', 'png' => 'image/png', 'webp' => 'image/webp', 'txt' => 'text/plain; charset=UTF-8',
+        default => 'application/octet-stream',
+    };
 }
 
 /**

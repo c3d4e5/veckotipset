@@ -121,6 +121,11 @@ try {
         '/api/agent/quizbestallningar' => fn() => api_agent_quizbestallningar(),
         '/api/agent/quizfraga' => fn() => $metod === 'POST' ? api_agent_quizfraga() : json_svar(['fel' => 'POST krävs'], 405),
         '/api/agent/quizklar' => fn() => $metod === 'POST' ? api_agent_quizklar() : json_svar(['fel' => 'POST krävs'], 405),
+        // Sociala medier-agenten i molnet (2026-12-21): GET tipsets uppgifter, POST mejlar inläggen till tipsets admins
+        '/api/agent/socialt' => function () use ($metod) {
+            require __DIR__ . '/app/socialt.php';
+            api_agent_socialt($metod);
+        },
         '/api/agent/tips' => function () {
             require __DIR__ . '/app/veckopaket.php';
             require __DIR__ . '/app/granska.php';
