@@ -635,6 +635,14 @@ function quiz_fragevisning(array $q, array $f, bool $med_text = true): string
     return $ut;
 }
 
+/** Sökruta ovanför en kartfrågas karta (admin.js gör sökningen och sätter nålen). */
+function quiz_platssok(string $hjalp): string
+{
+    return '<div class="platssok" data-platssok="' . h(url('/admin/quiz/sok-plats')) . '"><input type="search" placeholder="T.ex. Brunnsparken Ronneby" data-platssok-text>'
+        . '<button type="button" class="knapp liten sekundar" data-platssok-knapp>Sök</button></div><ul class="platstraffar" data-platssok-traffar hidden></ul>'
+        . '<p class="hjalp">' . h($hjalp) . '</p>';
+}
+
 function quiz_frageform(array $q, ?array $f, string $typ = 'Flerval'): string
 {
     $typ = $f['svarstyp'] ?? $typ;
@@ -648,11 +656,13 @@ function quiz_frageform(array $q, ?array $f, string $typ = 'Flerval'): string
         . '<textarea name="fraga" rows="2" required>' . h($f['fraga'] ?? '') . '</textarea></label>';
     if ($typ === 'GeoOmråde') {
         $kod = preg_match('/^[A-Z]{2}$/', (string)($f['ratt'] ?? '')) ? $f['ratt'] : '';
-        $ut .= '<p class="hjalp">Klicka någonstans i rätt land på kartan.</p><div class="platsval" data-platsval data-land="' . h(url('/admin/quiz/land')) . '"></div>'
+        $ut .= quiz_platssok('Sök ett land eller en plats i landet, eller klicka någonstans i rätt land på kartan.')
+            . '<div class="platsval" data-platsval data-land="' . h(url('/admin/quiz/land')) . '"></div>'
             . '<input type="hidden" name="ratt" value="' . h($kod) . '" data-landkod>'
             . '<p>Rätt land: <strong data-landnamn>' . ($kod !== '' ? h(landnamn($kod)) : 'inget valt än') . '</strong></p>';
     } elseif ($karta) {
-        $ut .= '<p class="hjalp">Klicka på kartan där rätt plats är.</p><div class="platsval" data-platsval></div>'
+        $ut .= quiz_platssok('Sök platsen, eller klicka på kartan där rätt plats är. Klicka igen för att flytta nålen.')
+            . '<div class="platsval" data-platsval></div>'
             . '<div class="formular rad"><label class="falt"><span>Latitud</span><input name="lat" data-lat value="' . h(($f['lat'] ?? null) === null ? '' : (string)(float)$f['lat']) . '" inputmode="decimal"></label>'
             . '<label class="falt"><span>Longitud</span><input name="lng" data-lng value="' . h(($f['lon'] ?? null) === null ? '' : (string)(float)$f['lon']) . '" inputmode="decimal"></label>'
             . '<label class="falt"><span>Poäng inom (km)</span><input name="grans_km" value="' . h((string)(float)($f['grans_km'] ?? QUIZ_GRANS_KM)) . '" inputmode="decimal"></label></div>';
@@ -694,6 +704,43 @@ function admin_quiz_land(): void
         json_svar(['fel' => 'Där finns inget land (havet?). Klicka inne i landet.'], 404);
     }
     json_svar(['ok' => true, 'kod' => $kod, 'namn' => landnamn($kod)]);
+}
+
+/**
+ * Söker en plats på namn (kartfrågornas sökruta), via Nominatim. Svaren sparas ett dygn.
+ * JSON: traffar = [{namn, lat, lon, land}], högst fem.
+ */
+function admin_quiz_sok_plats(): void
+{
+    krav_admin();
+    $fraga = mb_substr(trim((string)($_GET['q'] ?? '')), 0, 120);
+    if (mb_strlen($fraga) < 2) {
+        json_svar(['fel' => 'Skriv minst två tecken.'], 400);
+    }
+    $nyckel = 'platssok:' . md5(mb_strtolower($fraga));
+    $cache = json_decode(installning($nyckel), true);
+    if (is_array($cache) && ($cache['tid'] ?? 0) > time() - 86400) {
+        json_svar(['ok' => true, 'traffar' => $cache['traffar']]);
+    }
+    $url = preg_replace('~/reverse(\.php)?$~', '/search', (string)konfig('nominatim_url')) . '?'
+        . http_build_query(['q' => $fraga, 'format' => 'jsonv2', 'limit' => 5, 'addressdetails' => 1]);
+    $ctx = stream_context_create(['http' => ['timeout' => 8, 'header' =>
+        'User-Agent: Veckotipset/1.0 (' . (konfig('nominatim_kontakt') ?: 'tipspromenad') . ")\r\nAccept-Language: sv\r\n"]]);
+    $svar = @file_get_contents($url, false, $ctx);
+    $data = $svar === false ? null : json_decode($svar, true);
+    if (!is_array($data)) {
+        json_svar(['fel' => 'Kartsökningen svarar inte just nu. Försök igen om en stund, eller klicka på kartan.'], 503);
+    }
+    $traffar = [];
+    foreach ($data as $t) {
+        if (!isset($t['lat'], $t['lon'])) {
+            continue;
+        }
+        $traffar[] = ['namn' => mb_substr((string)($t['display_name'] ?? ''), 0, 200), 'lat' => round((float)$t['lat'], 6), 'lon' => round((float)$t['lon'], 6),
+            'land' => strtoupper((string)($t['address']['country_code'] ?? ''))];
+    }
+    satt_installning($nyckel, json_encode(['tid' => time(), 'traffar' => $traffar], JSON_UNESCAPED_UNICODE));
+    json_svar(['ok' => true, 'traffar' => $traffar]);
 }
 
 /** Utskrivbar affisch med quizets QR-kod. */

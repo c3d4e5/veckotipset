@@ -263,6 +263,12 @@ textarea.fragetext.redigera { font-size: 1.3rem; font-weight: 700; line-height: 
 .tipslista span { color: var(--dov); font-size: .9rem; }
 .mitten { text-align: center; }
 .platsval { height: 260px; border-radius: 8px; border: 1px solid var(--linje); margin: .3rem 0 .8rem; }
+.platssok { display: flex; gap: .4rem; margin: .3rem 0; }
+.platssok input { flex: 1; min-width: 0; }
+.platstraffar { list-style: none; margin: 0 0 .4rem; padding: 0; border: 1px solid var(--linje); border-radius: 8px; }
+.platstraffar li { padding: .35rem .6rem; border-top: 1px solid var(--linje); font-size: .92rem; }
+.platstraffar li:first-child { border-top: 0; }
+.platstraffar .lanklik { background: none; border: 0; padding: 0; color: inherit; text-align: left; cursor: pointer; text-decoration: underline; font: inherit; }
 .tipsval { font-size: .85rem; }
 .tipsrad { border: 1px solid var(--linje); border-radius: 10px; padding: .4rem 1rem 1rem; margin: 1rem 0; }
 .tipsrad.valt { border-color: #2e7d32; box-shadow: 0 0 0 2px #2e7d3233; }

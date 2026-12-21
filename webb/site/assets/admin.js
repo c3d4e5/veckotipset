@@ -248,14 +248,14 @@
     start();
     var ram = el.closest('details');
     if (ram) ram.addEventListener('toggle', function () { if (ram.open) { karta.invalidateSize(); if (!nal) start(); } });
-    karta.on('click', function (e) {
-      satt(e.latlng, false);
+    function valj(latlng, flytta) {
+      satt(latlng, flytta);
       if (!land) {
-        lat.value = e.latlng.lat.toFixed(6);
-        lng.value = e.latlng.lng.toFixed(6);
+        lat.value = latlng.lat.toFixed(6);
+        lng.value = latlng.lng.toFixed(6);
         return;
       }
-      var p = e.latlng.wrap();
+      var p = latlng.wrap();
       namn.textContent = 'slår upp …';
       fetch(land + '?lat=' + p.lat.toFixed(5) + '&lon=' + p.lng.toFixed(5), {credentials: 'same-origin'})
         .then(function (r) { return r.json(); })
@@ -264,7 +264,38 @@
           else { namn.textContent = j.fel || 'Landet gick inte att slå upp.'; }
         })
         .catch(function () { namn.textContent = 'Ingen kontakt med servern. Försök igen.'; });
-    });
+    }
+    karta.on('click', function (e) { valj(e.latlng, false); });
+
+    // Sökrutan ovanför kartan: träffarna visas i en lista, och en vald träff sätter nålen (eller landet)
+    var sok = form.querySelector('[data-platssok]');
+    if (!sok) return;
+    var text = sok.querySelector('[data-platssok-text]'), lista = form.querySelector('[data-platssok-traffar]');
+    function sok_nu() {
+      var s = text.value.trim();
+      if (s.length < 2) return;
+      lista.hidden = false; lista.innerHTML = '<li>Söker …</li>';
+      fetch(sok.dataset.platssok + '?q=' + encodeURIComponent(s), {credentials: 'same-origin'})
+        .then(function (r) { return r.json(); })
+        .then(function (j) {
+          lista.innerHTML = '';
+          if (!j.ok) { lista.innerHTML = '<li>' + (j.fel || 'Sökningen gick inte.') + '</li>'; return; }
+          if (!j.traffar.length) { lista.innerHTML = '<li>Inga träffar. Prova ett annat namn, eller klicka på kartan.</li>'; return; }
+          j.traffar.forEach(function (t) {
+            var li = document.createElement('li'), b = document.createElement('button');
+            b.type = 'button'; b.className = 'lanklik'; b.textContent = t.namn;
+            b.onclick = function () {
+              lista.hidden = true;
+              valj(L.latLng(t.lat, t.lon), true);
+              if (land) karta.setView([t.lat, t.lon], 5);
+            };
+            li.appendChild(b); lista.appendChild(li);
+          });
+        })
+        .catch(function () { lista.innerHTML = '<li>Ingen kontakt med servern. Försök igen.</li>'; });
+    }
+    sok.querySelector('[data-platssok-knapp]').addEventListener('click', sok_nu);
+    text.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); sok_nu(); } }); // Enter ska söka, inte spara frågan
   });
 })();
 
