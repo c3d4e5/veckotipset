@@ -1005,9 +1005,10 @@
       if (j.klar || j.url) { location.href = j.url; return; }
       if (!j.ok) { fel(j.fel || 'Något gick fel.'); return; }
       aktuell = j; skickat = false;
-      $('[data-quiz-nr]').textContent = 'Fråga ' + j.nr + ' av ' + j.antal + (j.karta ? ' · kartfrågan' : '');
+      $('[data-quiz-nr]').textContent = 'Fråga ' + j.nr + ' av ' + j.antal + (j.karta ? ' · kartfråga' : '');
       $('[data-quiz-info]').innerHTML = (j.redan_visad ? '<span class="varning">Du har redan öppnat den här frågan – tiden fortsätter från första gången.</span><br>' : '')
-        + (j.karta ? '🗺️ <strong>Kartfrågan:</strong> dra kartan så att nålen pekar på rätt plats. Den avgör vid lika poäng. ' : '')
+        + (j.karta ? (j.kartsort === 'land' ? '🗺️ <strong>Kartfråga:</strong> dra kartan så att nålen hamnar i rätt land. '
+                                            : '🗺️ <strong>Kartfråga:</strong> dra kartan så att nålen pekar på rätt plats. Avståndet avgör vid lika poäng. ') : '')
         + 'Du har <strong>' + j.tid + ' sekunder</strong> när frågan visas.';
       // Bilden laddas innan klockan kan startas
       var img = $('[data-quiz-bild]');
@@ -1033,13 +1034,20 @@
       if (j.karta) {
         var geo = $('[data-quiz-geo]');
         geo.disabled = true;
+        $('[data-quiz-kartinfo]').textContent = j.kartsort === 'land' ? 'Dra kartan så att nålen hamnar i rätt land. Zooma med två fingrar.'
+                                                                      : 'Dra kartan så att nålen pekar dit du tror. Zooma med två fingrar.';
         if (!karta && window.L) {
-          karta = L.map(rot.querySelector('.karta'), {worldCopyJump: true, touchZoom: 'center', scrollWheelZoom: 'center', doubleClickZoom: 'center', minZoom: 1})
-            .setView([62.5, 16.5], 4);
+          karta = L.map(rot.querySelector('.karta'), {worldCopyJump: true, touchZoom: 'center', scrollWheelZoom: 'center', doubleClickZoom: 'center', minZoom: 1});
           window.VT_namnlos_karta(karta);
-          karta.once('dragstart zoomstart', function () { geo.disabled = false; });
         }
-        if (karta) setTimeout(function () { karta.invalidateSize(); }, 50);
+        if (karta) {
+          // Varje kartfråga börjar från samma vy, och Svara-knappen öppnas först när kartan har flyttats
+          if (karta.oppna) karta.off('dragstart zoomstart', karta.oppna);
+          karta.setView(j.kartsort === 'land' ? [50, 15] : [62.5, 16.5], j.kartsort === 'land' ? 3 : 4, {animate: false});
+          karta.oppna = function () { geo.disabled = false; karta.off('dragstart zoomstart', karta.oppna); };
+          karta.on('dragstart zoomstart', karta.oppna);
+          setTimeout(function () { karta.invalidateSize(); }, 50);
+        }
         geo.onclick = function () { var c = karta.getCenter().wrap(); svara(c.lat.toFixed(5) + ',' + c.lng.toFixed(5)); };
       } else {
         j.alt.forEach(function (a) {

@@ -1298,13 +1298,26 @@ def cmd_quizbestallningar(_a) -> None:
         (mapp / "bestallning.json").write_text(json.dumps(b, ensure_ascii=False, indent=2), encoding="utf-8")
         tidigare = len(json.loads((mapp / "nya.json").read_text(encoding="utf-8"))) if (mapp / "nya.json").exists() else 0
         print(f"\nBeställning {b['id']} ({b['status']}): {b['antal']} frågor, tema \"{b['tema']}\", {b['grupp']}"
-              + (", lokal anknytning" if b["lokal"] else "") + (", med kartfråga" if b["karta"] else "")
+              + (", lokal anknytning" if b["lokal"] else "") + karttext(b)
               + f" – {b['tips']['namn']} ({b['tips']['ort'] or 'ort saknas'}), quiz \"{b['quiz']}\"")
         if b.get("kommentar"):
             print(f"  Önskemål: {b['kommentar']}")
         if b["levererade"] or tidigare:
             print(f"  Redan levererade: {b['levererade']} – nya.json har {tidigare} frågor (fortsätt där du slutade)")
         print(f"  Mapp: {mapp}")
+
+
+def kartantal(best: dict) -> tuple[int, int]:
+    """(punktfrågor, landfrågor) som beställningen vill ha. Beställningar från före 2026-12-21 har bara "karta" (= 1 punktfråga)."""
+    if "karta_punkt" in best or "karta_land" in best:
+        return int(best.get("karta_punkt") or 0), int(best.get("karta_land") or 0)
+    return (1 if best.get("karta") else 0), 0
+
+
+def karttext(best: dict) -> str:
+    p, l = kartantal(best)
+    delar = ([f"{p} punktfråga" + ("" if p == 1 else "r")] if p else []) + ([f"{l} landfråga" + ("" if l == 1 else "r")] if l else [])
+    return (", " + " och ".join(delar) + " på kartan") if delar else ""
 
 
 def cmd_quizliknande(a) -> None:
@@ -1331,12 +1344,21 @@ def kontrollera_quizfraga(q: dict, mapp: Path, best: dict) -> list[str]:
         elif max(len(str(v)) for v in alt.values()) > 60:
             fel.append("alternativen är för långa (högst ca 40 tecken, aldrig över 60)")
     elif typ == "GeoPunkt":
-        if not best.get("karta"):
-            fel.append("beställningen ville inte ha någon kartfråga")
+        if not kartantal(best)[0]:
+            fel.append("beställningen ville inte ha någon punktfråga")
         if not isinstance(q.get("lat"), (int, float)) or not isinstance(q.get("lon"), (int, float)):
-            fel.append("kartfrågan behöver lat och lon")
+            fel.append("punktfrågan behöver lat och lon")
+        if not isinstance(q.get("grans_km"), (int, float)) or q["grans_km"] <= 0:
+            fel.append("punktfrågan behöver grans_km")
+    elif typ == "GeoOmråde":
+        if not kartantal(best)[1]:
+            fel.append("beställningen ville inte ha någon landfråga")
+        if not re.fullmatch(r"[A-Z]{2}", str(q.get("ratt") or "")):
+            fel.append("landfrågan behöver landskoden i ratt (två versaler enligt ISO 3166-1, t.ex. NO)")
+        if q.get("lat") is not None or q.get("alt"):
+            fel.append("landfrågan ska inte ha lat/lon eller alternativ – bara landskoden i ratt")
     else:
-        fel.append(f"svarstyp {typ} används inte i quiz (Flerval eller GeoPunkt)")
+        fel.append(f"svarstyp {typ} används inte i quiz (Flerval, GeoPunkt eller GeoOmråde)")
     if not q.get("bild") or not (mapp / "media" / q["bild"]).exists():
         fel.append(f"bilden {q.get('bild') or '(saknas)'} finns inte i {mapp / 'media'}")
     elif not q.get("bildlicens"):
@@ -1359,6 +1381,10 @@ def cmd_quizskicka(a) -> None:
     alla_fel = {q.get("id", "?"): f for q in nya if (f := kontrollera_quizfraga(q, mapp, best))}
     if len(vanliga) > best["antal"]:
         alla_fel["(beställningen)"] = [f"{len(vanliga)} fyrval, men bara {best['antal']} beställdes"]
+    for typ, namn, antal in (("GeoPunkt", "punktfrågor", kartantal(best)[0]), ("GeoOmråde", "landfrågor", kartantal(best)[1])):
+        n = sum(1 for q in nya if q.get("svarstyp") == typ)
+        if n > antal:
+            alla_fel["(beställningen)"] = alla_fel.get("(beställningen)", []) + [f"{n} {namn}, men bara {antal} beställdes"]
     if len({q.get("id") for q in nya}) != len(nya):
         alla_fel["(beställningen)"] = alla_fel.get("(beställningen)", []) + ["två frågor har samma id"]
     if alla_fel:

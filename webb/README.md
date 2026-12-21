@@ -301,7 +301,14 @@ En molnagent granskar frågeagentens omgång onsdag kl. 21, innan huvudadmin gö
 ## Egna quiz
 
 Varje tips kan göra egna quiz under **Admin → Quiz**: en QR-kod (`/<tips>/q/<kod>`), start- och sluttid, fyrvalsfrågor
-och en kartfråga sist. Quizen fungerar även när tipset är vilande. Koden ligger i `app/quiz.php`.
+och kartfrågor. Quizen fungerar även när tipset är vilande. Koden ligger i `app/quiz.php`.
+
+- **Kartfrågor (2026-12-21, schemaversion 24):** hur många som helst, var som helst i ordningen. *Punktfråga*
+  (`GeoPunkt`): poäng inom gränsen. *Landfråga* (`GeoOmråde`, landskod i `ratt`): poäng om nålen hamnar i rätt land,
+  uppslaget via Nominatim som i tipset (`land_for_punkt`); svarade uppslaget inte rättas svaret om när resultatet visas.
+  Admin väljer landet genom att klicka i det (`/admin/quiz/land`). Quizet behöver minst en punktfråga. Lika poäng avgörs
+  av summan av avstånden i punktfrågorna (`quizdeltagare.geo_km`); den som saknar svar på någon (`geo_saknas`) hamnar
+  efter dem som svarat på alla, sedan avgör kortast total tid. Nya frågor läggs sist och flyttas med pilarna.
 
 - **Kostnad och priser:** ett pris per quiz (0 = gratis) som betalas med Swish vid Starta, och ett pris per placering
   med text och bild. Quizens Swish-intäkter räknas in på Ändamålssidan.
@@ -326,7 +333,7 @@ Koden ligger i `app/quizbank.php` och tabellerna `quizbank` och `quizbestallning
 | Källa | Hur den kommer in |
 | --- | --- |
 | Beställda | Frågeagentens frågor från beställningar (nedan) |
-| Veckofrågor | Fyrval och kartfrågor från rundor vars resultat har publicerats |
+| Veckofrågor | Fyrval, punktfrågor och landfrågor (med landskod) från rundor vars resultat har publicerats |
 | Delade | Egna quizfrågor med "Dela" ikryssat (av som standard), först när quizet har stängt |
 
 - Banken fylls på automatiskt när banksidan eller agentens API används. Ingen cron behövs.
@@ -335,7 +342,8 @@ Koden ligger i `app/quizbank.php` och tabellerna `quizbank` och `quizbestallning
 
 ### Beställningar till frågeagenten
 
-På quizets sida kan admin beställa 1–20 frågor med tema, målgrupp, lokal anknytning, kartfråga och fritt önskemål.
+På quizets sida kan admin beställa 1–20 frågor med tema, målgrupp, lokal anknytning, antal punkt- och landfrågor
+på kartan (0–5 vardera, utöver antalet) och fritt önskemål.
 Frågeagenten (`../frageagent`, instruktionerna i `QUIZ.md`) hämtar beställningarna varje dag kl. 07 och levererar via
 API:t med agentnyckeln (samma som för granskningen):
 

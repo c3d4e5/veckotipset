@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-const TILLGANGSVERSION = '54'; // versionsnummer för css/js, höj vid ändring
+const TILLGANGSVERSION = '55'; // versionsnummer för css/js, höj vid ändring
 
 function sida_start(string $titel, array $val = []): void
 {
@@ -191,5 +191,5 @@ function landnamn(string $kod): string
         'AR' => 'Argentina', 'CN' => 'Kina', 'JP' => 'Japan', 'IN' => 'Indien', 'AU' => 'Australien', 'NZ' => 'Nya Zeeland',
         'ZA' => 'Sydafrika', 'RU' => 'Ryssland', 'TR' => 'Turkiet', 'EE' => 'Estland', 'LV' => 'Lettland', 'LT' => 'Litauen',
         'CZ' => 'Tjeckien', 'HU' => 'Ungern', 'HR' => 'Kroatien', 'TH' => 'Thailand', 'PE' => 'Peru', 'KE' => 'Kenya', 'MA' => 'Marocko'];
-    return preg_match('/^[A-Z]{2}$/', $kod) ? ($namn[$kod] ?? $kod) : '';
+    return preg_match('/^[A-Z]{2}$/', $kod) ? ($namn[$kod] ?? $GLOBALS['vt_landnamn'][$kod] ?? (installning('landnamn:' . $kod) ?: $kod)) : '';
 }

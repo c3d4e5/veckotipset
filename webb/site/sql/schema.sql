@@ -351,7 +351,8 @@ CREATE TABLE IF NOT EXISTS quizdeltagare (
   startad DATETIME NOT NULL,
   klar DATETIME NULL,
   poang INT UNSIGNED NOT NULL DEFAULT 0,
-  geo_km DECIMAL(10,2) NULL,               -- avstånd på kartfrågan, avgör vid lika poäng
+  geo_km DECIMAL(10,2) NULL,               -- summan av avstånden i punktfrågorna, avgör vid lika poäng
+  geo_saknas SMALLINT UNSIGNED NOT NULL DEFAULT 0, -- punktfrågor utan svar (hamnar efter dem som svarat på alla)
   total_tid INT UNSIGNED NOT NULL DEFAULT 0, -- sekunder, avgör vid lika även på kartfrågan
   betalstatus VARCHAR(10) NOT NULL DEFAULT 'gratis', -- gratis, test (betalningen avstängd), vantar eller betald
   UNIQUE KEY (quiz_id, deltagare_id),
@@ -420,11 +421,14 @@ CREATE TABLE IF NOT EXISTS quizbestallningar (
   id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   slinga_id INT UNSIGNED NOT NULL,
   quiz_id INT UNSIGNED NULL,
+  admin_id INT UNSIGNED NULL,
   antal TINYINT UNSIGNED NOT NULL,
   tema VARCHAR(200) NOT NULL,
   grupp VARCHAR(5) NOT NULL DEFAULT 'Vuxen',
   lokal TINYINT(1) NOT NULL DEFAULT 0,
   karta TINYINT(1) NOT NULL DEFAULT 0,
+  karta_punkt TINYINT UNSIGNED NOT NULL DEFAULT 0,
+  karta_land TINYINT UNSIGNED NOT NULL DEFAULT 0,
   kommentar TEXT NULL,
   status VARCHAR(12) NOT NULL DEFAULT 'ny',
   meddelande TEXT NULL,

@@ -72,6 +72,7 @@ try {
             $vag === '/admin/quiz/affisch' => admin_quiz_affisch(),
             $vag === '/admin/quiz/resultat' => admin_quiz_resultat(),
             $vag === '/admin/quiz/bank' => admin_quizbank(),
+            $vag === '/admin/quiz/land' => admin_quiz_land(),
             default => felsida(404, 'Sidan finns inte', ''),
         };
         exit;

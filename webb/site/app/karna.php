@@ -400,6 +400,19 @@ function migrera(): void
         }
         satt_installning('schemaversion', '23');
     }
+    if ($v < 24) {
+        // Fler kartfrågor i quiz, och landfrågor (2026-12-21). Lika poäng avgörs av summan av avstånden i punktfrågorna;
+        // geo_saknas = antal punktfrågor utan svar (den som saknar svar hamnar efter dem som svarat på alla).
+        if (!rad("SHOW COLUMNS FROM quizdeltagare LIKE 'geo_saknas'")) {
+            q('ALTER TABLE quizdeltagare ADD geo_saknas SMALLINT UNSIGNED NOT NULL DEFAULT 0 AFTER geo_km');
+            q('UPDATE quizdeltagare SET geo_saknas = 1 WHERE geo_km IS NULL AND klar IS NOT NULL');
+        }
+        if (!rad("SHOW COLUMNS FROM quizbestallningar LIKE 'karta_punkt'")) {
+            q('ALTER TABLE quizbestallningar ADD karta_punkt TINYINT UNSIGNED NOT NULL DEFAULT 0 AFTER karta, ADD karta_land TINYINT UNSIGNED NOT NULL DEFAULT 0 AFTER karta_punkt');
+            q('UPDATE quizbestallningar SET karta_punkt = 1 WHERE karta = 1');
+        }
+        satt_installning('schemaversion', '24');
+    }
 }
 
 /** Nyckel som frågeagenten använder för att hämta granskningen (härledd, behöver inte sparas). */

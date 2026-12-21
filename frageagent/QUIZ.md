@@ -24,11 +24,14 @@ Arbeta självständigt hela vägen – ingen människa finns tillgänglig under 
    - `lokal`: om true ska **ungefär en tredjedel** av frågorna ha anknytning till tipsets ort (`tips.ort`). Använd
      tipsets källor (`tips.kallor`) och kommunfilen (`python verktyg.py tips` visar vilken) som i AGENT.md.
      Källor under "undvik" får aldrig användas. Saknar tipset källor: gör inga lokala frågor och skriv det i meddelandet.
-   - `karta`: om true tar du också fram **en kartfråga** (svarstyp `GeoPunkt`), utöver `antal`.
+   - `karta_punkt` och `karta_land`: hur många **kartfrågor** du tar fram, utöver `antal` (sedan 2026-12-21).
+     `karta_punkt` = punktfrågor (svarstyp `GeoPunkt`), `karta_land` = landfrågor (svarstyp `GeoOmråde`).
+     Äldre beställningar har bara `karta`: true betyder en punktfråga. Önskemål i `kommentar` om fler eller andra
+     kartfrågor än fälten säger följer du inte – skriv i meddelandet att admin kan beställa dem i fälten.
    - `banken`: frågor som redan finns i quizbanken. Gör inga dubbletter av dem.
 3. **Läs reglerna.** Läs `preferenser.md` och avsnitten i `AGENT.md` om svårighet och ton, förbjudet och känsligt,
    bilder, faktakontroll och upprepning. De gäller här också, med ändringarna nedan.
-4. **Ta fram frågorna** – exakt `antal` fyrvalsfrågor (och kartfrågan om `karta`). Hellre en fråga för lite än en
+4. **Ta fram frågorna** – exakt `antal` fyrvalsfrågor och de beställda kartfrågorna. Hellre en fråga för lite än en
    som inte håller: hittar du inte tillräckligt många bra frågor om temat, skicka färre och förklara i meddelandet.
    - Före varje ny fråga: `python verktyg.py quizliknande N "<frågetext>"` (söker i loggen, agentens bank och sajtens
      quizbank). En fråga som liknar en befintlig (över ca 0,75) byter du.
@@ -52,7 +55,7 @@ Arbeta självständigt hela vägen – ingen människa finns tillgänglig under 
 
 ## Regler för quizfrågor (utöver AGENT.md)
 
-- **Quiz spelas i en följd**, en fråga i taget med **30 sekunders** tidsgräns (kartfrågan 60 s). Frågan och de fyra
+- **Quiz spelas i en följd**, en fråga i taget med **30 sekunders** tidsgräns (kartfrågor 60 s). Frågan och de fyra
   alternativen ska gå att läsa på några sekunder: kort fråga, alternativ helst under ca 40 tecken.
 - **Fyrval:** svarstyp `Flerval`, exakt alternativen A, B, C, D. Fördela rätt svar jämnt över A–D (bestäm rätt svar
   först), aldrig tre lika i rad.
@@ -61,9 +64,14 @@ Arbeta självständigt hela vägen – ingen människa finns tillgänglig under 
 - **Barn:** samma ton och svårighet som barnfrågorna i tipset (AGENT.md "Svårighet och ton").
 - **Inga tidsbundna frågor:** frågorna sparas i banken och kan användas länge. Undvik "nuvarande" mästare, pågående
   säsonger och rekord som kan slås. Inga evenemangsfrågor.
-- **Kartfrågan** (`GeoPunkt`): en tydlig plats som går att hitta på en karta (en byggnad, en ö, en stad), med `lat`, `lon`
+- **Punktfråga** (`GeoPunkt`): en tydlig plats som går att hitta på en karta (en byggnad, en ö, en stad), med `lat`, `lon`
   och `grans_km` (gränsen för poäng; ca 20–50 km för en stad i Sverige, mindre för en känd plats på orten).
-  Vid lokal beställning gärna en plats på eller nära orten.
+  Vid lokal beställning gärna en plats på eller nära orten. Avståndet i punktfrågorna avgör vid lika poäng.
+- **Landfråga** (`GeoOmråde`): deltagaren drar nålen in i rätt land och får poäng om den hamnar i landet. Frågan ska ha
+  ett enda tydligt land som svar ("I vilket land ligger Machu Picchu?"), och `ratt` = landets kod enligt ISO 3166-1
+  alpha-2 (två versaler, t.ex. `PE`, `NO`, `GB`). Kontrollera koden i Wikipedia-artikeln "ISO 3166-1 alpha-2". Inga
+  omstridda områden, och inte små länder som är svåra att träffa på en mobilkarta (t.ex. Monaco, Vatikanstaten).
+  Ingen `lat`, `lon`, `grans_km` eller `alt`. Bilden får inte avslöja landet (ingen flagga, ingen karta).
 - **Lokala frågor** markeras med `"lokal": true`. De syns bara i det tipset i banken.
 - **Faktakontroll** som i AGENT.md: minst två oberoende källor som du har läst, i `kallor`. Kontrollera också att inget
   felalternativ kan vara rätt.
@@ -76,13 +84,13 @@ En JSON-lista, ett objekt per fråga:
 
 ```json
 {
-  "id": "Q17-01",                     // unikt: "Q" + beställningens nummer + löpnummer, t.ex. Q17-01, Q17-02 … (kartfrågan Q17-K)
+  "id": "Q17-01",                     // unikt: "Q" + beställningens nummer + löpnummer, t.ex. Q17-01, Q17-02 … (kartfrågor Q17-K1, Q17-K2 …)
   "kategori": "Sport",                // samma kategorinamn som i AGENT.md
-  "svarstyp": "Flerval",              // Flerval | GeoPunkt
+  "svarstyp": "Flerval",              // Flerval | GeoPunkt | GeoOmråde
   "lokal": false,                     // true om frågan handlar om tipsets ort
   "fraga": "Hur många spelare har ett bandylag på planen?",
   "alt": {"A": "9", "B": "13", "C": "11", "D": "7"},   // bara Flerval
-  "ratt": "C",                        // bara Flerval
+  "ratt": "C",                        // Flerval: A–D. GeoOmråde: landskoden, t.ex. "PE". GeoPunkt: utelämnas
   "lat": null, "lon": null, "grans_km": null,         // bara GeoPunkt
   "bild": "Q17-01.jpg", "bildlicens": "Foto: …, CC BY-SA 4.0, Wikimedia Commons",
   "visste_du_att": "Bandy spelas med elva spelare per lag, precis som fotboll.",   // visas med facit när quizet stängt

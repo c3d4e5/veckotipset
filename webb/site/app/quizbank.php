@@ -4,7 +4,7 @@ declare(strict_types=1);
 /*
  * Quizbanken (steg 3, 2026-12-18). En gemensam bank med quizfrågor som tipsens admins kan hämta till sina quiz:
  *  - 'agent': frågor som frågeagenten har tagit fram på en admins beställning (levereras via /api/agent/quiz*)
- *  - 'tips':  tipsets veckofrågor (fyrval och kartfrågor) från rundor vars rätta svar är publicerade
+ *  - 'tips':  tipsets veckofrågor (fyrval, punktfrågor och landfrågor) från rundor vars rätta svar är publicerade
  *  - 'admin': egna quizfrågor som admin har valt att dela, när quizet har stängt
  * Lokala frågor (slinga_id satt) syns bara i det tips de handlar om.
  */
@@ -63,10 +63,11 @@ function quizbank_kopiera_bild(array $q, string $sokvag): string
  */
 function quizbank_fyll(): void
 {
-    // Tipsets veckofrågor: bara rundor med publicerat facit, bara frågor som användes, fyrval eller kartfråga
+    // Tipsets veckofrågor: bara rundor med publicerat facit, bara frågor som användes, fyrval, punktfråga eller landfråga (med landskod)
     $fragor = rader("SELECT f.*, r.slinga_id AS tips_id FROM fragor f JOIN rundor r ON r.id = f.runda_id
                      WHERE r.status = 'publicerad' AND f.vald = 1 AND f.nr BETWEEN 1 AND 13 AND f.extern_id <> ''
-                       AND f.granskning <> 'kastad' AND f.svarstyp IN ('Flerval', 'GeoPunkt')
+                       AND f.granskning <> 'kastad' AND f.svarstyp IN ('Flerval', 'GeoPunkt', 'GeoOmråde')
+                       AND (f.svarstyp <> 'GeoOmråde' OR f.ratt REGEXP '^[A-Z][A-Z]$')
                        AND NOT EXISTS (SELECT 1 FROM quizbank b WHERE b.kalla = 'tips' AND b.extern_id = f.extern_id)
                      ORDER BY f.id LIMIT 500");
     foreach ($fragor as $f) {
@@ -80,14 +81,15 @@ function quizbank_fyll(): void
         q('INSERT IGNORE INTO quizbank (kalla, extern_id, slinga_id, grupp, kategori, svarstyp, fraga, alt, ratt, bild, bildlicens, visste_du_att, lat, lon, grans_km, kallor, skapad)
            VALUES (\'tips\', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
             [$f['extern_id'], $f['lokal'] ? $f['tips_id'] : null, $f['grupp'], $f['kategori'], $f['svarstyp'], $f['fraga'],
-                $f['svarstyp'] === 'Flerval' ? json_encode($alt, JSON_UNESCAPED_UNICODE) : null, $f['svarstyp'] === 'Flerval' ? $f['ratt'] : '',
+                $f['svarstyp'] === 'Flerval' ? json_encode($alt, JSON_UNESCAPED_UNICODE) : null, $f['svarstyp'] === 'GeoPunkt' ? '' : strtoupper($f['ratt']),
                 $f['bild'] !== '' ? media_mapp((int)$f['runda_id']) . '/' . $f['bild'] : '', $f['bildlicens'], $f['visste_du_att'],
-                $f['lat'], $f['lon'], $f['grans_km'], $f['kallor'], nu_sql()]);
+                $f['svarstyp'] === 'GeoPunkt' ? $f['lat'] : null, $f['svarstyp'] === 'GeoPunkt' ? $f['lon'] : null,
+                $f['svarstyp'] === 'GeoPunkt' ? $f['grans_km'] : null, $f['kallor'], nu_sql()]);
     }
     // Delade quizfrågor, när quizet har stängt (så att svaret inte läcker medan quizet pågår)
     $delade = rader("SELECT qf.*, q.slinga_id AS tips_id, q.malgrupp FROM quizfragor qf JOIN quiz q ON q.id = qf.quiz_id
                      WHERE qf.dela = 1 AND qf.bank_id IS NULL AND q.status = 'klar' AND q.slut < ?
-                       AND (qf.svarstyp = 'Flerval' OR qf.lat IS NOT NULL)
+                       AND (qf.svarstyp = 'Flerval' OR (qf.svarstyp = 'GeoPunkt' AND qf.lat IS NOT NULL) OR (qf.svarstyp = 'GeoOmråde' AND qf.ratt <> ''))
                        AND NOT EXISTS (SELECT 1 FROM quizbank b WHERE b.kalla = 'admin' AND b.extern_id = CONCAT('qf', qf.id))", [nu_sql()]);
     foreach ($delade as $f) {
         $bild = '';
@@ -102,19 +104,25 @@ function quizbank_fyll(): void
     }
 }
 
-/** Kopierar en bankfråga till quizet: fyrval läggs sist bland frågorna, en kartfråga ersätter quizets kartfråga. */
+/**
+ * Kopierar en bankfråga sist i quizet. En punktfråga fyller i stället quizets tomma kartfråga, om det finns en
+ * (quiz från före 2026-12-21 fick en tom kartfråga när de skapades).
+ */
 function quizbank_till_quiz(array $q, array $b): void
 {
     $bild = quizbank_kopiera_bild($q, $b['bild']);
-    if ($b['svarstyp'] === 'GeoPunkt') {
-        q("UPDATE quizfragor SET fraga = ?, lat = ?, lon = ?, grans_km = ?, bild = ?, bildlicens = ?, visste_du_att = ?, bank_id = ?, dela = 0
-           WHERE quiz_id = ? AND svarstyp = 'GeoPunkt'",
-            [$b['fraga'], $b['lat'], $b['lon'], $b['grans_km'] ?? QUIZ_GRANS_KM, $bild, $bild !== '' ? $b['bildlicens'] : '', $b['visste_du_att'], $b['id'], $q['id']]);
+    $licens = $bild !== '' ? $b['bildlicens'] : '';
+    $karta = $b['svarstyp'] !== 'Flerval';
+    $tom = $b['svarstyp'] === 'GeoPunkt' ? quiz_karta_tom((int)$q['id']) : null;
+    if ($tom) {
+        q('UPDATE quizfragor SET fraga = ?, lat = ?, lon = ?, grans_km = ?, bild = ?, bildlicens = ?, visste_du_att = ?, bank_id = ?, dela = 0 WHERE id = ?',
+            [$b['fraga'], $b['lat'], $b['lon'], $b['grans_km'] ?? QUIZ_GRANS_KM, $bild, $licens, $b['visste_du_att'], $b['id'], $tom]);
         return;
     }
-    $nr = (int)varde("SELECT COALESCE(MAX(nr), 0) FROM quizfragor WHERE quiz_id = ? AND svarstyp = 'Flerval'", [$q['id']]) + 1;
-    q("INSERT INTO quizfragor (quiz_id, nr, svarstyp, fraga, alt, ratt, tid_sek, bild, bildlicens, visste_du_att, bank_id) VALUES (?, ?, 'Flerval', ?, ?, ?, ?, ?, ?, ?, ?)",
-        [$q['id'], $nr, $b['fraga'], $b['alt'], $b['ratt'], QUIZ_TID, $bild, $bild !== '' ? $b['bildlicens'] : '', $b['visste_du_att'], $b['id']]);
+    q('INSERT INTO quizfragor (quiz_id, nr, svarstyp, fraga, alt, ratt, lat, lon, grans_km, tid_sek, bild, bildlicens, visste_du_att, bank_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+        [$q['id'], quiz_nasta_nr((int)$q['id']), $b['svarstyp'], $b['fraga'], $karta ? null : $b['alt'], $b['svarstyp'] === 'GeoPunkt' ? '' : $b['ratt'],
+            $b['svarstyp'] === 'GeoPunkt' ? $b['lat'] : null, $b['svarstyp'] === 'GeoPunkt' ? $b['lon'] : null,
+            $b['svarstyp'] === 'GeoPunkt' ? ($b['grans_km'] ?? QUIZ_GRANS_KM) : null, $karta ? QUIZ_TID_KARTA : QUIZ_TID, $bild, $licens, $b['visste_du_att'], $b['id']]);
 }
 
 /** Har någon börjat quizet (betalat eller gratis)? Då går frågorna inte att ändra. */
@@ -150,9 +158,6 @@ function admin_quizbank(): void
             till('/admin/quiz/redigera?id=' . $q['id']);
         }
         $ids = array_map('intval', (array)($_POST['bank'] ?? []));
-        if (post('karta') !== '') {
-            $ids = [(int)post('karta')];
-        }
         $n = 0;
         foreach ($ids as $bid) {
             $b = rad('SELECT * FROM quizbank WHERE id = ? AND borttagen = 0 AND (slinga_id IS NULL OR slinga_id = ?)', [$bid, $s['id']]);
@@ -161,14 +166,14 @@ function admin_quizbank(): void
                 $n++;
             }
         }
-        flash(post('karta') !== '' ? 'Kartfrågan är bytt.' : ($n === 1 ? 'En fråga är tillagd i quizet.' : "$n frågor är tillagda i quizet."));
+        flash($n === 1 ? 'En fråga är tillagd sist i quizet.' : "$n frågor är tillagda sist i quizet." . ($n ? ' Flytta dem med pilarna om du vill.' : ''));
         till('/admin/quiz/redigera?id=' . $q['id'] . '#fragor');
     }
 
     quizbank_fyll();
     $f = ['grupp' => in_array($_GET['grupp'] ?? '', ['Vuxen', 'Barn'], true) ? $_GET['grupp'] : '',
         'kategori' => mb_substr((string)($_GET['kategori'] ?? ''), 0, 30), 'kalla' => in_array($_GET['kalla'] ?? '', ['agent', 'tips', 'admin'], true) ? $_GET['kalla'] : '',
-        'typ' => ($_GET['typ'] ?? '') === 'karta' ? 'karta' : '', 'sok' => mb_substr(trim((string)($_GET['sok'] ?? '')), 0, 100)];
+        'typ' => in_array($_GET['typ'] ?? '', ['karta', 'land'], true) ? $_GET['typ'] : '', 'sok' => mb_substr(trim((string)($_GET['sok'] ?? '')), 0, 100)];
     $villkor = ['b.borttagen = 0', '(b.slinga_id IS NULL OR b.slinga_id = ?)'];
     $p = [$s['id']];
     foreach (['grupp', 'kategori', 'kalla'] as $k) {
@@ -177,7 +182,7 @@ function admin_quizbank(): void
             $p[] = $f[$k];
         }
     }
-    $villkor[] = $f['typ'] === 'karta' ? "b.svarstyp = 'GeoPunkt'" : "b.svarstyp = 'Flerval'";
+    $villkor[] = ['karta' => "b.svarstyp = 'GeoPunkt'", 'land' => "b.svarstyp = 'GeoOmråde'"][$f['typ']] ?? "b.svarstyp = 'Flerval'";
     if ($f['sok'] !== '') {
         $villkor[] = '(b.fraga LIKE ? OR b.tema LIKE ? OR b.alt LIKE ?)';
         array_push($p, '%' . $f['sok'] . '%', '%' . $f['sok'] . '%', '%' . $f['sok'] . '%');
@@ -200,7 +205,7 @@ function admin_quizbank(): void
         . ((string)$k === $v ? ' selected' : '') . '>' . h($t) . '</option>', array_keys($alt), $alt)) . '</select>';
     echo '<form method="get" class="formular rad"><input type="hidden" name="id" value="' . (int)$q['id'] . '">'
         . '<label class="falt"><span>Sök</span><input name="sok" value="' . h($f['sok']) . '" placeholder="Ord i frågan eller svaren"></label>'
-        . '<label class="falt"><span>Sort</span>' . $val('typ', ['' => 'Fyrval', 'karta' => 'Kartfrågor'], $f['typ']) . '</label>'
+        . '<label class="falt"><span>Sort</span>' . $val('typ', ['' => 'Fyrval', 'karta' => 'Punktfrågor på kartan', 'land' => 'Landfrågor på kartan'], $f['typ']) . '</label>'
         . '<label class="falt"><span>För</span>' . $val('grupp', ['' => 'Alla', 'Vuxen' => 'Vuxna', 'Barn' => 'Barn'], $f['grupp']) . '</label>'
         . '<label class="falt"><span>Kategori</span>' . $val('kategori', ['' => 'Alla'] + array_combine($kategorier, $kategorier), $f['kategori']) . '</label>'
         . '<label class="falt"><span>Källa</span>' . $val('kalla', ['' => 'Alla', 'agent' => 'Beställda', 'tips' => 'Veckofrågor', 'admin' => 'Delade'], $f['kalla']) . '</label>'
@@ -221,7 +226,9 @@ function admin_quizbank(): void
             . ((int)$b['anvand'] ? ' · <span class="ok">använd i ' . (int)$b['anvand'] . ' av era quiz</span>' : '') . '</p>'
             . '<p><strong>' . h($b['fraga']) . '</strong></p>';
         if ($b['svarstyp'] === 'GeoPunkt') {
-            echo '<p class="hjalp">Kartfråga · poäng inom ' . h(str_replace('.', ',', (string)(float)($b['grans_km'] ?? QUIZ_GRANS_KM))) . ' km</p>';
+            echo '<p class="hjalp">Punktfråga på kartan · poäng inom ' . h(str_replace('.', ',', (string)(float)($b['grans_km'] ?? QUIZ_GRANS_KM))) . ' km</p>';
+        } elseif ($b['svarstyp'] === 'GeoOmråde') {
+            echo '<p class="hjalp">Landfråga på kartan · rätt land: <strong>' . h(landnamn($b['ratt'])) . '</strong></p>';
         } else {
             echo '<ul class="altlista">';
             foreach ($alt as $k => $a) {
@@ -234,8 +241,6 @@ function admin_quizbank(): void
             echo '<span class="ok">I quizet</span>';
         } elseif ($last) {
             echo '';
-        } elseif ($b['svarstyp'] === 'GeoPunkt') {
-            echo '<button class="knapp liten sekundar" name="karta" value="' . (int)$b['id'] . '" onclick="return confirm(\'Byta quizets kartfråga mot den här?\')">Använd som kartfråga</button>';
         } else {
             echo '<label class="kryss"><input type="checkbox" name="bank[]" value="' . (int)$b['id'] . '"><span>Välj</span></label>';
         }
@@ -245,7 +250,7 @@ function admin_quizbank(): void
         }
         echo '</div></div>';
     }
-    echo '</div>' . (!$last && $f['typ'] !== 'karta' ? '<p class="bankknapp"><button class="knapp stor">Lägg till valda frågor i quizet</button></p>' : '') . '</form></section>';
+    echo '</div>' . (!$last ? '<p class="bankknapp"><button class="knapp stor">Lägg till valda frågor i quizet</button></p>' : '') . '</form></section>';
     sida_slut();
 }
 
@@ -259,7 +264,7 @@ function quiz_bestallning_html(array $q, bool $last): string
     foreach (rader('SELECT * FROM quizbestallningar WHERE quiz_id = ? ORDER BY id DESC', [$q['id']]) as $b) {
         $status = ['ny' => 'väntar på agenten', 'pagar' => 'agenten arbetar', 'levererad' => 'levererad', 'misslyckad' => 'gick inte'][$b['status']] ?? $b['status'];
         $ut .= '<div class="kort inre"><p><strong>' . (int)$b['antal'] . ' frågor: ' . h($b['tema']) . '</strong> · ' . h($b['grupp'] === 'Barn' ? 'barn' : 'vuxna')
-            . ($b['lokal'] ? ' · med lokal anknytning' : '') . ($b['karta'] ? ' · med kartfråga' : '') . '</p>'
+            . ($b['lokal'] ? ' · med lokal anknytning' : '') . h(quiz_bestallning_karttext($b)) . '</p>'
             . '<p class="hjalp">Beställd ' . h(quiz_tid_text($b['skapad'])) . ' · <strong>' . h($status) . '</strong>'
             . ($b['status'] === 'levererad' ? ' ' . h(quiz_tid_text((string)$b['levererad'])) . ', ' . (int)$b['levererade'] . ' frågor' : '') . '</p>'
             . ($b['meddelande'] ? '<p class="hjalp">Agenten: ' . nl2br(h($b['meddelande'])) . '</p>' : '')
@@ -279,14 +284,38 @@ function quiz_bestallning_html(array $q, bool $last): string
         . '<label class="falt kort-falt"><span>För</span><select name="grupp"><option value="Vuxen"' . ($q['malgrupp'] !== 'Barn' ? ' selected' : '') . '>Vuxna</option>'
         . '<option value="Barn"' . ($q['malgrupp'] === 'Barn' ? ' selected' : '') . '>Barn</option></select></label></div>'
         . '<label class="kryss"><input type="checkbox" name="lokal" value="1"><span>Några frågor med anknytning till ' . h(slinga()['ort'] ?: slinga()['namn']) . '</span></label>'
-        . '<label class="kryss"><input type="checkbox" name="karta" value="1"' . (quiz_karta_tom((int)$q['id']) ? ' checked' : '') . '><span>Föreslå också kartfrågan</span></label>'
+        . '<div class="formular rad"><label class="falt kort-falt"><span>Punktfrågor på kartan</span><input type="number" name="karta_punkt" min="0" max="5" value="'
+        . (quiz_har_punkt((int)$q['id']) ? 0 : 1) . '"></label>'
+        . '<label class="falt kort-falt"><span>Landfrågor på kartan</span><input type="number" name="karta_land" min="0" max="5" value="0"></label></div>'
+        . '<p class="hjalp">Kartfrågorna kommer utöver antalet frågor ovan. Quizet behöver minst en punktfråga.</p>'
         . '<label class="falt"><span>Önskemål till agenten (valfritt)</span><textarea name="kommentar" rows="2" maxlength="1000" placeholder="T.ex. lagom svåra, gärna om damfotboll"></textarea></label>'
         . '<button class="knapp">Beställ frågorna</button></form></section>';
 }
 
-function quiz_karta_tom(int $quiz_id): bool
+/** Id för quizets tomma punktfråga (från före 2026-12-21, då varje nytt quiz fick en), eller null. */
+function quiz_karta_tom(int $quiz_id): ?int
 {
-    return (bool)varde("SELECT COUNT(*) FROM quizfragor WHERE quiz_id = ? AND svarstyp = 'GeoPunkt' AND lat IS NULL", [$quiz_id]);
+    $id = varde("SELECT id FROM quizfragor WHERE quiz_id = ? AND svarstyp = 'GeoPunkt' AND lat IS NULL AND fraga = '' ORDER BY nr LIMIT 1", [$quiz_id]);
+    return $id ? (int)$id : null;
+}
+
+/** Har quizet en punktfråga med plats (som kan avgöra vid lika poäng)? */
+function quiz_har_punkt(int $quiz_id): bool
+{
+    return (bool)varde("SELECT COUNT(*) FROM quizfragor WHERE quiz_id = ? AND svarstyp = 'GeoPunkt' AND lat IS NOT NULL", [$quiz_id]);
+}
+
+/** " · 1 punktfråga och 1 landfråga på kartan" för en beställning ('' om inga kartfrågor). */
+function quiz_bestallning_karttext(array $b): string
+{
+    $delar = [];
+    if ((int)$b['karta_punkt']) {
+        $delar[] = (int)$b['karta_punkt'] . ((int)$b['karta_punkt'] === 1 ? ' punktfråga' : ' punktfrågor');
+    }
+    if ((int)$b['karta_land']) {
+        $delar[] = (int)$b['karta_land'] . ((int)$b['karta_land'] === 1 ? ' landfråga' : ' landfrågor');
+    }
+    return $delar ? ' · ' . implode(' och ', $delar) . ' på kartan' : '';
 }
 
 /** Admins POST från quizets sida: beställ eller avbeställ. Returnerar true om åtgärden hanterades här. */
@@ -303,9 +332,11 @@ function quiz_bestallning_post(array $q): bool
         if ($tema === '') {
             throw new RuntimeException('Skriv ett tema för frågorna.');
         }
-        q('INSERT INTO quizbestallningar (slinga_id, quiz_id, admin_id, antal, tema, grupp, lokal, karta, kommentar, skapad) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+        $punkt = max(0, min(5, (int)post('karta_punkt')));
+        $land = max(0, min(5, (int)post('karta_land')));
+        q('INSERT INTO quizbestallningar (slinga_id, quiz_id, admin_id, antal, tema, grupp, lokal, karta, karta_punkt, karta_land, kommentar, skapad) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
             [$q['slinga_id'], $q['id'], admin()['id'] ?? null, max(1, min(QUIZBANK_MAX_BESTALLNING, (int)post('antal'))), $tema, post('grupp') === 'Barn' ? 'Barn' : 'Vuxen',
-                post('lokal') === '1' ? 1 : 0, post('karta') === '1' ? 1 : 0, mb_substr(trim(post('kommentar')), 0, 1000) ?: null, nu_sql()]);
+                post('lokal') === '1' ? 1 : 0, $punkt + $land > 0 ? 1 : 0, $punkt, $land, mb_substr(trim(post('kommentar')), 0, 1000) ?: null, nu_sql()]);
         flash('Beställningen är skickad. Frågeagenten tar den inom ett dygn, och frågorna dyker upp här i quizet. Du får ett mejl när de är klara.');
         return true;
     }
@@ -339,7 +370,8 @@ function api_agent_quizbestallningar(): void
             continue;
         }
         $ut[] = ['id' => (int)$b['id'], 'status' => $b['status'], 'antal' => (int)$b['antal'], 'tema' => $b['tema'], 'grupp' => $b['grupp'],
-            'lokal' => (bool)$b['lokal'], 'karta' => (bool)$b['karta'], 'kommentar' => (string)$b['kommentar'], 'quiz' => $b['quiz_namn'],
+            'lokal' => (bool)$b['lokal'], 'karta' => (bool)$b['karta'], 'karta_punkt' => (int)$b['karta_punkt'], 'karta_land' => (int)$b['karta_land'],
+            'kommentar' => (string)$b['kommentar'], 'quiz' => $b['quiz_namn'],
             'levererade' => (int)$b['levererade'], 'skapad' => $b['skapad'],
             'tips' => ['slug' => $b['slug'], 'namn' => $b['tips_namn'], 'ort' => $b['ort'],
                 'kallor' => array_map(fn($k) => ['sort' => $k['sort'], 'namn' => $k['namn'], 'adress' => $k['adress'], 'kommentar' => $k['kommentar']],
@@ -367,7 +399,7 @@ function api_agent_quizfraga(): void
         json_svar(['fel' => 'Beställningen finns inte eller är redan avslutad'], 404);
     }
     $id = mb_substr(trim((string)($in['id'] ?? '')), 0, 60);
-    $typ = ($in['svarstyp'] ?? 'Flerval') === 'GeoPunkt' ? 'GeoPunkt' : 'Flerval';
+    $typ = in_array($in['svarstyp'] ?? '', ['GeoPunkt', 'GeoOmråde'], true) ? $in['svarstyp'] : 'Flerval';
     $fraga = mb_substr(trim((string)($in['fraga'] ?? '')), 0, 1000);
     $alt = is_array($in['alt'] ?? null) ? $in['alt'] : [];
     $ratt = (string)($in['ratt'] ?? '');
@@ -381,8 +413,13 @@ function api_agent_quizfraga(): void
         if (array_keys($alt) !== ['A', 'B', 'C', 'D'] || in_array('', $alt, true) || !isset($alt[$ratt])) {
             $fel[] = 'Fyrval behöver alternativen A, B, C och D och ett rätt svar bland dem';
         }
+    } elseif ($typ === 'GeoOmråde') {
+        $ratt = strtoupper(trim($ratt));
+        if (!preg_match('/^[A-Z]{2}$/', $ratt)) {
+            $fel[] = 'Landfrågan behöver landskoden (två bokstäver, t.ex. NO) i ratt';
+        }
     } elseif (!is_numeric($in['lat'] ?? null) || !is_numeric($in['lon'] ?? null)) {
-        $fel[] = 'Kartfrågan behöver lat och lon';
+        $fel[] = 'Punktfrågan behöver lat och lon';
     }
     if ($fel) {
         json_svar(['fel' => implode('. ', $fel)], 400);
@@ -407,17 +444,17 @@ function api_agent_quizfraga(): void
     q("INSERT INTO quizbank (kalla, extern_id, slinga_id, grupp, kategori, tema, svarstyp, fraga, alt, ratt, bild, bildlicens, visste_du_att, lat, lon, grans_km, kallor, bestallning_id, skapad)
        VALUES ('agent', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
         [$id, $lokal ? $best['slinga_id'] : null, $best['grupp'], mb_substr((string)($in['kategori'] ?? ''), 0, 30), mb_substr($best['tema'], 0, 200), $typ, $fraga,
-            $typ === 'Flerval' ? json_encode($alt, JSON_UNESCAPED_UNICODE) : null, $typ === 'Flerval' ? $ratt : '', $bild,
+            $typ === 'Flerval' ? json_encode($alt, JSON_UNESCAPED_UNICODE) : null, $typ === 'GeoPunkt' ? '' : $ratt, $bild,
             mb_substr((string)($in['bildlicens'] ?? ''), 0, 1000), mb_substr(trim((string)($in['visste_du_att'] ?? '')), 0, 1000) ?: null,
             $typ === 'GeoPunkt' ? (float)$in['lat'] : null, $typ === 'GeoPunkt' ? (float)$in['lon'] : null,
             $typ === 'GeoPunkt' ? max(0.1, (float)($in['grans_km'] ?? QUIZ_GRANS_KM)) : null, mb_substr($kallor, 0, 5000), $best['id'], nu_sql()]);
     $b = rad('SELECT * FROM quizbank WHERE id = ?', [(int)db()->lastInsertId()]);
     q("UPDATE quizbestallningar SET levererade = levererade + 1, status = 'pagar' WHERE id = ?", [$best['id']]);
 
-    // In i quizet, om ingen har börjat det. Kartfrågan bara om quizet saknar en.
+    // In i quizet, om ingen har börjat det
     $i_quizet = false;
     $q = $best['quiz_id'] !== null ? rad('SELECT * FROM quiz WHERE id = ?', [$best['quiz_id']]) : null;
-    if ($q && !quiz_last((int)$q['id']) && ($typ === 'Flerval' || quiz_karta_tom((int)$q['id']))) {
+    if ($q && !quiz_last((int)$q['id'])) {
         quizbank_till_quiz($q, $b);
         $i_quizet = true;
     }
@@ -460,6 +497,8 @@ function quiz_bestallning_mejla(array $best, bool $ok): int
     $i_quizet = $q ? (int)varde('SELECT COUNT(*) FROM quizfragor qf JOIN quizbank b ON b.id = qf.bank_id WHERE qf.quiz_id = ? AND b.bestallning_id = ?',
         [$q['id'], $best['id']]) : 0;
     $lev = (int)$best['levererade'];
+    $sorter = array_column(rader('SELECT svarstyp, COUNT(*) n FROM quizbank WHERE bestallning_id = ? GROUP BY svarstyp', [$best['id']]), 'n', 'svarstyp');
+    $rad = fn(string $namn, int $lev, int $best) => $lev || $best ? "$namn: $lev av $best\n" : '';
     $tema = mb_strimwidth($best['tema'], 0, 60, '…');
     $amne = $ok ? "{$t['namn']}: dina quizfrågor är klara ($tema)" : "{$t['namn']}: quizbeställningen kunde inte göras ($tema)";
     $lank = $q ? url('/admin/quiz/redigera?id=' . $q['id'] . '&tips=' . rawurlencode($t['slug']) . '#fragor') : url('/admin?tips=' . rawurlencode($t['slug']));
@@ -467,9 +506,11 @@ function quiz_bestallning_mejla(array $best, bool $ok): int
         . ($ok ? "Frågeagenten är klar med din beställning av quizfrågor.\n\n" : "Frågeagenten kunde inte göra din beställning av quizfrågor.\n\n")
         . ($q ? "Quiz: {$q['namn']}\n" : '')
         . "Tema: {$best['tema']}\nGrupp: " . ($best['grupp'] === 'Barn' ? 'barn' : 'vuxna') . "\n"
-        . "Levererade frågor: $lev av {$best['antal']}" . ($best['karta'] ? ' (med kartfråga)' : '') . "\n";
+        . $rad('Fyrvalsfrågor', (int)($sorter['Flerval'] ?? 0), (int)$best['antal'])
+        . $rad('Punktfrågor på kartan', (int)($sorter['GeoPunkt'] ?? 0), (int)$best['karta_punkt'])
+        . $rad('Landfrågor på kartan', (int)($sorter['GeoOmråde'] ?? 0), (int)$best['karta_land']);
     if ($lev > 0) {
-        $text .= $q ? "I quizet: $i_quizet" . ($i_quizet < $lev ? ' – resten ligger i quizbanken (t.ex. om någon redan hade börjat quizet eller quizet redan hade en kartfråga)' : '') . "\n"
+        $text .= $q ? "I quizet: $i_quizet" . ($i_quizet < $lev ? ' – resten ligger i quizbanken (t.ex. om någon redan hade börjat quizet)' : '') . "\n"
             : "Frågorna ligger i quizbanken.\n";
     }
     if (trim((string)$best['meddelande']) !== '') {

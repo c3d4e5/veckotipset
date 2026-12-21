@@ -224,24 +224,47 @@
   }
 })();
 
-// ---------------------------------------------------------------- välj tipsets startpunkt på kartan (Tips och Inställningar)
+// ---------------------------------------------------------------- välj en plats på kartan (tipsets startpunkt, quizets kartfrågor)
+// Flera kartor per sida (quizets kartfrågor). En karta i en stängd <details> ritas om när den öppnas.
+// data-land="<adress>": landfråga – klicket slår upp landet och fyller i landskoden i stället för en punkt.
 (function () {
-  var el = document.querySelector('[data-platsval]');
-  if (!el || !window.L) return;
-  var form = el.closest('form'), lat = form.querySelector('[data-lat]'), lng = form.querySelector('[data-lng]');
-  var karta = L.map(el, {scrollWheelZoom: false});
-  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom: 19, attribution: '© OpenStreetMap', referrerPolicy: 'strict-origin-when-cross-origin'}).addTo(karta);
-  var nal = null;
-  function satt(p, flytta) {
-    if (nal) nal.setLatLng(p); else nal = L.marker(p).addTo(karta);
-    if (flytta) karta.setView(p, 13);
-  }
-  var start = parseFloat(String(lat.value).replace(',', '.')), slut = parseFloat(String(lng.value).replace(',', '.'));
-  if (!isNaN(start) && !isNaN(slut)) satt([start, slut], true); else karta.setView([56.25, 15.3], 8); // Blekinge
-  karta.on('click', function (e) {
-    satt(e.latlng, false);
-    lat.value = e.latlng.lat.toFixed(6);
-    lng.value = e.latlng.lng.toFixed(6);
+  if (!window.L) return;
+  document.querySelectorAll('[data-platsval]').forEach(function (el) {
+    var form = el.closest('form'), lat = form.querySelector('[data-lat]'), lng = form.querySelector('[data-lng]');
+    var land = el.dataset.land, kod = form.querySelector('[data-landkod]'), namn = form.querySelector('[data-landnamn]');
+    var karta = L.map(el, {scrollWheelZoom: false});
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom: 19, attribution: '© OpenStreetMap', referrerPolicy: 'strict-origin-when-cross-origin'}).addTo(karta);
+    var nal = null, start = null;
+    function satt(p, flytta) {
+      if (nal) nal.setLatLng(p); else nal = L.marker(p).addTo(karta);
+      if (flytta) karta.setView(p, 13);
+    }
+    if (land) {
+      start = function () { karta.setView([50, 15], 3); };
+    } else {
+      var a = parseFloat(String(lat.value).replace(',', '.')), b = parseFloat(String(lng.value).replace(',', '.'));
+      start = !isNaN(a) && !isNaN(b) ? function () { satt([a, b], true); } : function () { karta.setView([56.25, 15.3], 8); }; // Blekinge
+    }
+    start();
+    var ram = el.closest('details');
+    if (ram) ram.addEventListener('toggle', function () { if (ram.open) { karta.invalidateSize(); if (!nal) start(); } });
+    karta.on('click', function (e) {
+      satt(e.latlng, false);
+      if (!land) {
+        lat.value = e.latlng.lat.toFixed(6);
+        lng.value = e.latlng.lng.toFixed(6);
+        return;
+      }
+      var p = e.latlng.wrap();
+      namn.textContent = 'slår upp …';
+      fetch(land + '?lat=' + p.lat.toFixed(5) + '&lon=' + p.lng.toFixed(5), {credentials: 'same-origin'})
+        .then(function (r) { return r.json(); })
+        .then(function (j) {
+          if (j.ok) { kod.value = j.kod; namn.textContent = j.namn; }
+          else { namn.textContent = j.fel || 'Landet gick inte att slå upp.'; }
+        })
+        .catch(function () { namn.textContent = 'Ingen kontakt med servern. Försök igen.'; });
+    });
   });
 })();
 

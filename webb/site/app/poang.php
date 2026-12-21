@@ -54,6 +54,11 @@ function land_for_punkt(float $lat, float $lon): ?string
     }
     $kod = strtoupper($data['address']['country_code'] ?? '');
     satt_installning($nyckel, $kod === '' ? '-' : $kod); // '-' = hav eller utanför alla länder
+    if ($kod !== '' && !empty($data['address']['country'])) {
+        // Svenska namnet, för länder som saknas i landnamn()
+        $GLOBALS['vt_landnamn'][$kod] = mb_substr((string)$data['address']['country'], 0, 100);
+        satt_installning('landnamn:' . $kod, $GLOBALS['vt_landnamn'][$kod]);
+    }
     return $kod;
 }
 

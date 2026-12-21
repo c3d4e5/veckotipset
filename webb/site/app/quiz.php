@@ -3,13 +3,17 @@ declare(strict_types=1);
 
 /*
  * Egna quiz (2026-12-18). Tipsets admin skapar ett quiz med egna frågor. En enda QR-kod leder till quizet, och
- * frågorna kommer direkt efter varandra, var och en i egen takt. Sista frågan är alltid en kartfråga ("närmast
- * punkt") som avgör vid lika poäng; vid lika även där avgör den kortaste totala tiden.
+ * frågorna kommer direkt efter varandra, var och en i egen takt.
+ * Kartfrågor (2026-12-21): hur många som helst, var som helst i ordningen. Punktfråga (GeoPunkt): poäng inom gränsen.
+ * Landfråga (GeoOmråde med landskod i ratt): poäng om nålen hamnar i rätt land. Quizet behöver minst en punktfråga.
+ * Vid lika poäng vinner den som har kortast sammanlagt avstånd i punktfrågorna (den som saknar svar på någon hamnar
+ * efter dem som svarat på alla); vid lika även där avgör den kortaste totala tiden.
  */
 
 const QUIZ_TID = 30;        // förifylld tidsgräns per fråga (sekunder)
 const QUIZ_TID_KARTA = 60;  // förifylld tidsgräns för kartfrågan
 const QUIZ_GRANS_KM = 50;   // förifylld gräns för poäng på kartfrågan
+const QUIZ_ORDNING = 'qd.poang DESC, qd.geo_saknas, qd.geo_km IS NULL, qd.geo_km, qd.total_tid, qd.klar'; // topplistans rangordning
 
 // ================================================================== gemensamt
 function ny_quizkod(): string
@@ -47,7 +51,27 @@ function quiz_lage(array $q): string
 
 function quiz_fragor(int $quiz_id): array
 {
-    return rader("SELECT * FROM quizfragor WHERE quiz_id = ? ORDER BY svarstyp = 'GeoPunkt', nr, id", [$quiz_id]);
+    return rader('SELECT * FROM quizfragor WHERE quiz_id = ? ORDER BY nr, id', [$quiz_id]);
+}
+
+/** Är frågan en kartfråga (punkt eller land)? */
+function quiz_ar_karta(array $f): bool
+{
+    return $f['svarstyp'] === 'GeoPunkt' || $f['svarstyp'] === 'GeoOmråde';
+}
+
+/** Numrerar quizets frågor 1, 2, 3 … i nuvarande ordning, så att luckor försvinner. */
+function quiz_numrera(int $quiz_id): void
+{
+    foreach (rader('SELECT id FROM quizfragor WHERE quiz_id = ? ORDER BY nr, id', [$quiz_id]) as $i => $r) {
+        q('UPDATE quizfragor SET nr = ? WHERE id = ?', [$i + 1, $r['id']]);
+    }
+}
+
+/** Nummer för en ny fråga: sist i quizet. */
+function quiz_nasta_nr(int $quiz_id): int
+{
+    return (int)varde('SELECT COALESCE(MAX(nr), 0) FROM quizfragor WHERE quiz_id = ?', [$quiz_id]) + 1;
 }
 
 function quiz_tid_text(string $dt): string
@@ -64,14 +88,22 @@ function quiz_kontroll(array $q): array
     $fel = [];
     $fragor = quiz_fragor((int)$q['id']);
     $vanliga = array_filter($fragor, fn($f) => $f['svarstyp'] === 'Flerval');
-    $karta = array_values(array_filter($fragor, fn($f) => $f['svarstyp'] === 'GeoPunkt'));
     if (count($vanliga) < 1) {
-        $fel[] = 'Lägg till minst en fråga.';
+        $fel[] = 'Lägg till minst en fyrvalsfråga.';
     }
-    if (count($karta) !== 1) {
-        $fel[] = 'Quizet behöver en kartfråga sist (den avgör vid lika poäng).';
-    } elseif ($karta[0]['lat'] === null || $karta[0]['grans_km'] === null) {
-        $fel[] = 'Kartfrågan saknar plats eller gräns.';
+    if (!array_filter($fragor, fn($f) => $f['svarstyp'] === 'GeoPunkt')) {
+        $fel[] = 'Quizet behöver minst en punktfråga på kartan (avståndet avgör vid lika poäng).';
+    }
+    foreach ($fragor as $f) {
+        if (quiz_ar_karta($f) && trim($f['fraga']) === '') {
+            $fel[] = 'Kartfråga ' . (int)$f['nr'] . ' saknar frågetext.';
+        }
+        if ($f['svarstyp'] === 'GeoPunkt' && ($f['lat'] === null || $f['grans_km'] === null)) {
+            $fel[] = 'Kartfråga ' . (int)$f['nr'] . ' saknar plats eller gräns.';
+        }
+        if ($f['svarstyp'] === 'GeoOmråde' && !preg_match('/^[A-Z]{2}$/', $f['ratt'])) {
+            $fel[] = 'Landfråga ' . (int)$f['nr'] . ' saknar rätt land.';
+        }
     }
     foreach ($vanliga as $f) {
         $alt = json_decode($f['alt'] ?? '', true) ?: [];
@@ -85,12 +117,34 @@ function quiz_kontroll(array $q): array
     return $fel;
 }
 
-/** Rangordnad lista över dem som är klara: flest rätt, sedan närmast på kartfrågan, sedan kortast tid. */
+/** Rangordnad lista över dem som är klara: flest rätt, sedan kortast sammanlagt avstånd i punktfrågorna, sedan kortast tid. */
 function quiz_topplista(array $q, int $max = 0): array
 {
+    quiz_ratta_om_land((int)$q['id']);
     return rader('SELECT qd.*, d.namn FROM quizdeltagare qd JOIN deltagare d ON d.id = qd.deltagare_id
                   WHERE qd.quiz_id = ? AND qd.klar IS NOT NULL
-                  ORDER BY qd.poang DESC, qd.geo_km IS NULL, qd.geo_km, qd.total_tid, qd.klar' . ($max ? ' LIMIT ' . (int)$max : ''), [$q['id']]);
+                  ORDER BY ' . QUIZ_ORDNING . ($max ? ' LIMIT ' . (int)$max : ''), [$q['id']]);
+}
+
+/**
+ * Räknar om dem som har en landfråga som inte gick att rätta när de svarade (landsuppslaget svarade inte).
+ * Högst en gång i minuten per quiz, så att topplistans uppdateringar inte väntar på ett uppslag som ligger nere.
+ */
+function quiz_ratta_om_land(int $quiz_id): void
+{
+    if (!varde("SELECT COUNT(*) FROM quizsvar s JOIN quizfragor f ON f.id = s.fraga_id
+                WHERE f.quiz_id = ? AND f.svarstyp = 'GeoOmråde' AND s.svarad IS NOT NULL AND s.ratt IS NULL", [$quiz_id])) {
+        return;
+    }
+    $nyckel = 'quiz_omrattning:' . $quiz_id;
+    if ((int)installning($nyckel) > time() - 60) {
+        return;
+    }
+    satt_installning($nyckel, (string)time());
+    foreach (rader("SELECT DISTINCT qd.* FROM quizdeltagare qd JOIN quizsvar s ON s.quizdeltagare_id = qd.id JOIN quizfragor f ON f.id = s.fraga_id
+                    WHERE qd.quiz_id = ? AND s.svarad IS NOT NULL AND s.ratt IS NULL AND f.svarstyp = 'GeoOmråde'", [$quiz_id]) as $qd) {
+        quiz_summera($qd);
+    }
 }
 
 /** Får deltagarna se topplistan nu? */
@@ -208,18 +262,14 @@ function admin_quiz(): void
             q('INSERT INTO quiz (slinga_id, kod, namn, kostnad, start, slut, skapad) VALUES (?, ?, ?, ?, ?, ?, ?)',
                 [$s['id'], ny_quizkod(), mb_substr(post('namn') ?: 'Nytt quiz', 0, 120), max(0, (int)$s['pris_vuxen']), $start->format('Y-m-d H:i:s'),
                     $start->modify('+3 hours')->format('Y-m-d H:i:s'), nu_sql()]);
-            $id = (int)db()->lastInsertId();
-            // Kartfrågan finns från början och ligger alltid sist
-            q("INSERT INTO quizfragor (quiz_id, nr, svarstyp, fraga, grans_km, tid_sek) VALUES (?, 999, 'GeoPunkt', '', ?, ?)",
-                [$id, QUIZ_GRANS_KM, QUIZ_TID_KARTA]);
-            till('/admin/quiz/redigera?id=' . $id);
+            till('/admin/quiz/redigera?id=' . (int)db()->lastInsertId());
         }
         till('/admin/quiz');
     }
     admin_start('Quiz');
     echo '<section class="kort"><h1>Quiz</h1>'
         . '<p>Ett quiz har en enda QR-kod. Deltagarna svarar på frågorna efter varandra, var och en i egen takt, när quizet är öppet. '
-        . 'Sista frågan är en kartfråga som avgör vid lika poäng.</p>'
+        . 'Kartfrågorna avgör vid lika poäng: den som sammanlagt var närmast rätt plats vinner.</p>'
         . quiz_vilande_info($s)
         . '<form method="post" class="formular rad">' . csrf_falt() . '<input type="hidden" name="atgard" value="nytt">'
         . '<label class="falt"><span>Namn på quizet</span><input name="namn" required placeholder="T.ex. Julquiz i klubbstugan"></label>'
@@ -287,7 +337,7 @@ function admin_quiz_redigera(): void
                 case 'alla_tider':
                     $t = max(5, min(600, (int)post('tid')));
                     q("UPDATE quizfragor SET tid_sek = ? WHERE quiz_id = ? AND svarstyp = 'Flerval'", [$t, $id]);
-                    flash("Alla frågor har nu $t sekunder (kartfrågan är oförändrad).");
+                    flash("Alla fyrvalsfrågor har nu $t sekunder (kartfrågorna är oförändrade).");
                     break;
                 case 'spara_fraga':
                     $fid = (int)post('fraga_id');
@@ -295,7 +345,11 @@ function admin_quiz_redigera(): void
                     if ($har_svar && $f) {
                         throw new RuntimeException('Någon har redan börjat quizet – frågorna kan inte ändras.');
                     }
-                    $karta = $f && $f['svarstyp'] === 'GeoPunkt';
+                    if ($har_svar && !$f) {
+                        throw new RuntimeException('Någon har redan börjat quizet – frågor kan inte läggas till.');
+                    }
+                    $typ = $f['svarstyp'] ?? (in_array(post('svarstyp'), ['GeoPunkt', 'GeoOmråde'], true) ? post('svarstyp') : 'Flerval');
+                    $karta = $typ !== 'Flerval';
                     $text = mb_substr(trim(post('fraga')), 0, 1000);
                     if ($text === '') {
                         throw new RuntimeException('Skriv frågan.');
@@ -315,11 +369,25 @@ function admin_quiz_redigera(): void
                     $visste = mb_substr(trim(post('visste_du_att')), 0, 1000) ?: null;
                     $dela = post('dela') === '1' ? 1 : 0;
                     if ($karta) {
-                        $lat = post('lat') === '' ? null : (float)str_replace(',', '.', post('lat'));
-                        $lon = post('lng') === '' ? null : (float)str_replace(',', '.', post('lng'));
-                        $grans = max(0.1, (float)str_replace(',', '.', post('grans_km') ?: (string)QUIZ_GRANS_KM));
-                        q('UPDATE quizfragor SET fraga = ?, lat = ?, lon = ?, grans_km = ?, tid_sek = ?, bild = ?, bildlicens = ?, visste_du_att = ?, dela = ? WHERE id = ?',
-                            [$text, $lat, $lon, $grans, $tid, $bild, $licens, $visste, $dela, $fid]);
+                        if ($typ === 'GeoOmråde') {
+                            $ratt = strtoupper(trim(post('ratt')));
+                            if (!preg_match('/^[A-Z]{2}$/', $ratt)) {
+                                throw new RuntimeException('Klicka i rätt land på kartan.');
+                            }
+                            [$lat, $lon, $grans] = [null, null, null];
+                        } else {
+                            $ratt = '';
+                            $lat = post('lat') === '' ? null : (float)str_replace(',', '.', post('lat'));
+                            $lon = post('lng') === '' ? null : (float)str_replace(',', '.', post('lng'));
+                            $grans = max(0.1, (float)str_replace(',', '.', post('grans_km') ?: (string)QUIZ_GRANS_KM));
+                        }
+                        if ($f) {
+                            q('UPDATE quizfragor SET fraga = ?, ratt = ?, lat = ?, lon = ?, grans_km = ?, tid_sek = ?, bild = ?, bildlicens = ?, visste_du_att = ?, dela = ? WHERE id = ?',
+                                [$text, $ratt, $lat, $lon, $grans, $tid, $bild, $licens, $visste, $dela, $fid]);
+                        } else {
+                            q('INSERT INTO quizfragor (quiz_id, nr, svarstyp, fraga, ratt, lat, lon, grans_km, tid_sek, bild, bildlicens, visste_du_att, dela) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+                                [$id, quiz_nasta_nr($id), $typ, $text, $ratt, $lat, $lon, $grans, $tid, $bild, $licens, $visste, $dela]);
+                        }
                     } else {
                         $alt = [];
                         foreach (['A', 'B', 'C', 'D'] as $k) {
@@ -334,9 +402,8 @@ function admin_quiz_redigera(): void
                             q('UPDATE quizfragor SET fraga = ?, alt = ?, ratt = ?, tid_sek = ?, bild = ?, bildlicens = ?, visste_du_att = ?, dela = ? WHERE id = ?',
                                 [$text, $json, $ratt, $tid, $bild, $licens, $visste, $dela, $fid]);
                         } else {
-                            $nr = (int)varde("SELECT COALESCE(MAX(nr), 0) FROM quizfragor WHERE quiz_id = ? AND svarstyp = 'Flerval'", [$id]) + 1;
                             q("INSERT INTO quizfragor (quiz_id, nr, svarstyp, fraga, alt, ratt, tid_sek, bild, bildlicens, visste_du_att, dela) VALUES (?, ?, 'Flerval', ?, ?, ?, ?, ?, ?, ?, ?)",
-                                [$id, $nr, $text, $json, $ratt, $tid, $bild, $licens, $visste, $dela]);
+                                [$id, quiz_nasta_nr($id), $text, $json, $ratt, $tid, $bild, $licens, $visste, $dela]);
                         }
                     }
                     flash('Frågan är sparad.');
@@ -348,22 +415,20 @@ function admin_quiz_redigera(): void
                     if ($har_svar) {
                         throw new RuntimeException('Någon har redan börjat quizet – frågorna kan inte ändras.');
                     }
-                    $f = rad("SELECT * FROM quizfragor WHERE id = ? AND quiz_id = ? AND svarstyp = 'Flerval'", [(int)post('fraga_id'), $id]);
+                    quiz_numrera($id); // först, så att två frågor aldrig har samma nummer
+                    $f = rad('SELECT * FROM quizfragor WHERE id = ? AND quiz_id = ?', [(int)post('fraga_id'), $id]);
                     if ($f && post('atgard') === 'ta_bort_fraga') {
                         ta_bort_quizbild($q, $f['bild']);
                         q('DELETE FROM quizfragor WHERE id = ?', [$f['id']]);
                     } elseif ($f) {
-                        $granne = rad("SELECT * FROM quizfragor WHERE quiz_id = ? AND svarstyp = 'Flerval' AND nr " . (post('atgard') === 'upp' ? '< ? ORDER BY nr DESC' : '> ? ORDER BY nr') . ' LIMIT 1',
+                        $granne = rad('SELECT * FROM quizfragor WHERE quiz_id = ? AND nr ' . (post('atgard') === 'upp' ? '< ? ORDER BY nr DESC' : '> ? ORDER BY nr') . ' LIMIT 1',
                             [$id, $f['nr']]);
                         if ($granne) {
                             q('UPDATE quizfragor SET nr = ? WHERE id = ?', [$granne['nr'], $f['id']]);
                             q('UPDATE quizfragor SET nr = ? WHERE id = ?', [$f['nr'], $granne['id']]);
                         }
                     }
-                    // Numrera om 1, 2, 3 … så att luckor försvinner
-                    foreach (rader("SELECT id FROM quizfragor WHERE quiz_id = ? AND svarstyp = 'Flerval' ORDER BY nr, id", [$id]) as $i => $r) {
-                        q('UPDATE quizfragor SET nr = ? WHERE id = ?', [$i + 1, $r['id']]);
-                    }
+                    quiz_numrera($id);
                     $tillbaka .= '#fragor';
                     break;
                 case 'spara_pris':
@@ -487,8 +552,11 @@ function admin_quiz_redigera(): void
 
     // Frågor
     $vanliga = array_values(array_filter($fragor, fn($f) => $f['svarstyp'] === 'Flerval'));
-    $karta = array_values(array_filter($fragor, fn($f) => $f['svarstyp'] === 'GeoPunkt'))[0] ?? null;
-    echo '<section class="kort" id="fragor"><h2>Frågor (' . count($vanliga) . ' + kartfrågan)</h2>';
+    $antal_karta = count($fragor) - count($vanliga);
+    echo '<section class="kort" id="fragor"><h2>Frågor (' . count($fragor) . ($antal_karta ? ', varav ' . $antal_karta . ' på kartan' : '') . ')</h2>'
+        . '<p class="hjalp">Kartfrågor kan ligga var som helst. <strong>Punktfråga:</strong> deltagaren drar nålen till en plats och får poäng inom gränsen. '
+        . '<strong>Landfråga:</strong> poäng om nålen hamnar i rätt land. Vid lika poäng vinner den som sammanlagt var närmast i punktfrågorna, '
+        . 'och vid lika även där den som hade kortast total tid. Quizet behöver minst en punktfråga.</p>';
     if (!$har_svar) {
         echo '<p><a class="knapp sekundar" href="' . h(url('/admin/quiz/bank?id=' . $id)) . '">Hämta frågor ur quizbanken</a> '
             . '<a class="knapp sekundar" href="#bestall">Beställ frågor av frågeagenten</a></p>';
@@ -498,16 +566,13 @@ function admin_quiz_redigera(): void
             . '<label class="falt"><span>Samma tidsgräns för alla frågor (sekunder)</span><input name="tid" type="number" min="5" max="600" value="' . QUIZ_TID . '"></label>'
             . '<button class="knapp sekundar">Sätt för alla</button></form>';
     }
-    foreach ($vanliga as $i => $f) {
-        echo quiz_fragekort($q, $f, $har_svar, $i === 0, $i === count($vanliga) - 1);
+    foreach ($fragor as $i => $f) {
+        echo quiz_fragekort($q, $f, $har_svar, $i === 0, $i === count($fragor) - 1);
     }
     if (!$har_svar) {
-        echo '<details class="kort inre"' . ($vanliga ? '' : ' open') . '><summary><strong>+ Ny fråga</strong></summary>' . quiz_frageform($q, null) . '</details>';
-    }
-    if ($karta) {
-        echo '<h3>Kartfrågan (alltid sist – avgör vid lika poäng)</h3>'
-            . '<p class="hjalp">Deltagaren drar kartan så att nålen pekar på platsen. Inom gränsen ger svaret 1 poäng. Vid lika poäng vinner den som var närmast, och vid lika även där den som hade kortast total tid.</p>'
-            . ($har_svar ? quiz_fragevisning($q, $karta) : quiz_frageform($q, $karta));
+        echo '<details class="kort inre"' . ($fragor ? '' : ' open') . '><summary><strong>+ Ny fyrvalsfråga</strong></summary>' . quiz_frageform($q, null) . '</details>'
+            . '<details class="kort inre"><summary><strong>+ Ny punktfråga på kartan</strong></summary>' . quiz_frageform($q, null, 'GeoPunkt') . '</details>'
+            . '<details class="kort inre"><summary><strong>+ Ny landfråga på kartan</strong></summary>' . quiz_frageform($q, null, 'GeoOmråde') . '</details>';
     }
     echo '</section>';
 
@@ -532,8 +597,9 @@ function quiz_prisform(array $q, array $p): string
 /** En fråga i admins lista: visning och, om inget svar finns, ett redigeringsformulär. */
 function quiz_fragekort(array $q, array $f, bool $last, bool $forst, bool $sist): string
 {
-    $ut = '<div class="kort inre quizfraga"><div class="quizfraga-huvud"><strong>' . (int)$f['nr'] . '.</strong> ' . h($f['fraga'])
-        . ' <small>(' . (int)$f['tid_sek'] . ' s)</small>';
+    $sort = ['GeoPunkt' => '🗺️ Punktfråga: ', 'GeoOmråde' => '🗺️ Landfråga: '][$f['svarstyp']] ?? '';
+    $ut = '<div class="kort inre quizfraga"><div class="quizfraga-huvud"><strong>' . (int)$f['nr'] . '.</strong> ' . h($sort)
+        . (trim($f['fraga']) !== '' ? h($f['fraga']) : '<em class="fel">frågetext saknas</em>') . ' <small>(' . (int)$f['tid_sek'] . ' s)</small>';
     if (!$last) {
         $knapp = fn(string $atg, string $t, bool $av = false) => '<form method="post" class="inline">' . csrf_falt() . '<input type="hidden" name="id" value="' . (int)$q['id'] . '">'
             . '<input type="hidden" name="fraga_id" value="' . (int)$f['id'] . '"><button class="knapp liten sekundar' . ($atg === 'ta_bort_fraga' ? ' fara' : '') . '" name="atgard" value="' . $atg . '"'
@@ -556,6 +622,9 @@ function quiz_fragevisning(array $q, array $f, bool $med_text = true): string
     if ($f['svarstyp'] === 'GeoPunkt') {
         $ut .= '<p>' . ($f['lat'] === null ? '<strong class="fel">Ingen plats vald</strong>' : 'Plats: ' . h(sprintf('%.4f, %.4f', $f['lat'], $f['lon'])))
             . ' · gräns ' . h((string)(float)$f['grans_km']) . ' km · ' . (int)$f['tid_sek'] . ' s</p>';
+    } elseif ($f['svarstyp'] === 'GeoOmråde') {
+        $ut .= '<p>' . (preg_match('/^[A-Z]{2}$/', $f['ratt']) ? 'Rätt land: <strong>' . h(landnamn($f['ratt'])) . '</strong>' : '<strong class="fel">Inget land valt</strong>')
+            . ' · ' . (int)$f['tid_sek'] . ' s</p>';
     } else {
         $ut .= '<ul class="altlista">';
         foreach (json_decode($f['alt'] ?? '', true) ?: [] as $k => $a) {
@@ -566,19 +635,26 @@ function quiz_fragevisning(array $q, array $f, bool $med_text = true): string
     return $ut;
 }
 
-function quiz_frageform(array $q, ?array $f): string
+function quiz_frageform(array $q, ?array $f, string $typ = 'Flerval'): string
 {
-    $karta = $f && $f['svarstyp'] === 'GeoPunkt';
+    $typ = $f['svarstyp'] ?? $typ;
+    $karta = $typ !== 'Flerval';
     $alt = $f ? (json_decode($f['alt'] ?? '', true) ?: []) : [];
     $ut = '<form method="post" enctype="multipart/form-data" class="formular">' . csrf_falt()
         . '<input type="hidden" name="id" value="' . (int)$q['id'] . '"><input type="hidden" name="atgard" value="spara_fraga">'
-        . '<input type="hidden" name="fraga_id" value="' . (int)($f['id'] ?? 0) . '">'
-        . '<label class="falt"><span>' . ($karta ? 'Frågan (t.ex. "Var ligger klubbens första hemmaplan?")' : 'Frågan') . '</span>'
+        . '<input type="hidden" name="fraga_id" value="' . (int)($f['id'] ?? 0) . '"><input type="hidden" name="svarstyp" value="' . h($typ) . '">'
+        . '<label class="falt"><span>' . ($typ === 'GeoPunkt' ? 'Frågan (t.ex. "Var ligger klubbens första hemmaplan?")'
+            : ($typ === 'GeoOmråde' ? 'Frågan (t.ex. "I vilket land ligger Machu Picchu?")' : 'Frågan')) . '</span>'
         . '<textarea name="fraga" rows="2" required>' . h($f['fraga'] ?? '') . '</textarea></label>';
-    if ($karta) {
+    if ($typ === 'GeoOmråde') {
+        $kod = preg_match('/^[A-Z]{2}$/', (string)($f['ratt'] ?? '')) ? $f['ratt'] : '';
+        $ut .= '<p class="hjalp">Klicka någonstans i rätt land på kartan.</p><div class="platsval" data-platsval data-land="' . h(url('/admin/quiz/land')) . '"></div>'
+            . '<input type="hidden" name="ratt" value="' . h($kod) . '" data-landkod>'
+            . '<p>Rätt land: <strong data-landnamn>' . ($kod !== '' ? h(landnamn($kod)) : 'inget valt än') . '</strong></p>';
+    } elseif ($karta) {
         $ut .= '<p class="hjalp">Klicka på kartan där rätt plats är.</p><div class="platsval" data-platsval></div>'
-            . '<div class="formular rad"><label class="falt"><span>Latitud</span><input name="lat" data-lat value="' . h($f['lat'] === null ? '' : (string)(float)$f['lat']) . '" inputmode="decimal"></label>'
-            . '<label class="falt"><span>Longitud</span><input name="lng" data-lng value="' . h($f['lon'] === null ? '' : (string)(float)$f['lon']) . '" inputmode="decimal"></label>'
+            . '<div class="formular rad"><label class="falt"><span>Latitud</span><input name="lat" data-lat value="' . h(($f['lat'] ?? null) === null ? '' : (string)(float)$f['lat']) . '" inputmode="decimal"></label>'
+            . '<label class="falt"><span>Longitud</span><input name="lng" data-lng value="' . h(($f['lon'] ?? null) === null ? '' : (string)(float)$f['lon']) . '" inputmode="decimal"></label>'
             . '<label class="falt"><span>Poäng inom (km)</span><input name="grans_km" value="' . h((string)(float)($f['grans_km'] ?? QUIZ_GRANS_KM)) . '" inputmode="decimal"></label></div>';
     } else {
         $ut .= '<div class="altfalt">';
@@ -604,6 +680,22 @@ function quiz_frageform(array $q, ?array $f): string
     return $ut;
 }
 
+/** Landet där admin klickade på kartan (landfrågor). JSON: kod och namn. */
+function admin_quiz_land(): void
+{
+    krav_admin();
+    $lat = (float)($_GET['lat'] ?? 0);
+    $lon = (float)($_GET['lon'] ?? 0);
+    $kod = land_for_punkt($lat, $lon);
+    if ($kod === null) {
+        json_svar(['fel' => 'Kartan kunde inte slå upp landet just nu. Försök igen om en stund.'], 503);
+    }
+    if ($kod === '') {
+        json_svar(['fel' => 'Där finns inget land (havet?). Klicka inne i landet.'], 404);
+    }
+    json_svar(['ok' => true, 'kod' => $kod, 'namn' => landnamn($kod)]);
+}
+
 /** Utskrivbar affisch med quizets QR-kod. */
 function admin_quiz_affisch(): void
 {
@@ -627,12 +719,13 @@ function admin_quiz_resultat(): void
     krav_admin();
     $q = admin_quiz_hamta();
     admin_quizbilder_atgard($q);
+    quiz_ratta_om_land((int)$q['id']);
     $antal = count(quiz_fragor((int)$q['id']));
     admin_start('Resultat – ' . $q['namn']);
     echo '<section class="kort"><p><a href="' . h(url('/admin/quiz/redigera?id=' . $q['id'])) . '">← ' . h($q['namn']) . '</a></p><h1>Resultat</h1>'
         . '<p>' . (int)varde('SELECT COUNT(*) FROM quizdeltagare WHERE quiz_id = ?', [$q['id']]) . ' har startat, '
         . (int)varde('SELECT COUNT(*) FROM quizdeltagare WHERE quiz_id = ? AND klar IS NOT NULL', [$q['id']]) . ' är klara. '
-        . 'Rangordning: flest rätt, sedan närmast på kartfrågan, sedan kortast total tid.</p>';
+        . 'Rangordning: flest rätt, sedan kortast sammanlagt avstånd i punktfrågorna på kartan (den som saknar svar på någon hamnar efter), sedan kortast total tid.</p>';
     $bet = rad("SELECT COUNT(*) n, COALESCE(SUM(belopp), 0) kr FROM betalningar WHERE quiz_id = ? AND status = 'PAID'", [$q['id']]);
     $vantar = (int)varde("SELECT COUNT(*) FROM quizdeltagare WHERE quiz_id = ? AND betalstatus = 'vantar'", [$q['id']]);
     if ((int)$bet['n'] || $vantar) {
@@ -640,12 +733,13 @@ function admin_quiz_resultat(): void
             . ($vantar ? ' · ' . $vantar . ' har inte betalat klart' : '') . '.</p>';
     }
     $lista = rader('SELECT qd.*, d.namn, d.telefon, d.epost FROM quizdeltagare qd JOIN deltagare d ON d.id = qd.deltagare_id
-                    WHERE qd.quiz_id = ? AND qd.klar IS NOT NULL ORDER BY qd.poang DESC, qd.geo_km IS NULL, qd.geo_km, qd.total_tid, qd.klar', [$q['id']]);
+                    WHERE qd.quiz_id = ? AND qd.klar IS NOT NULL ORDER BY ' . QUIZ_ORDNING, [$q['id']]);
     if ($lista) {
-        echo '<table class="tabell"><tr><th>#</th><th>Namn</th><th>Poäng</th><th>Kartfrågan</th><th>Tid</th><th>Kontakt</th></tr>';
+        echo '<table class="tabell"><tr><th>#</th><th>Namn</th><th>Poäng</th><th>Avstånd på kartan</th><th>Tid</th><th>Kontakt</th></tr>';
         foreach ($lista as $i => $r) {
             echo '<tr><td>' . ($i + 1) . '</td><td>' . h($r['namn']) . '</td><td>' . (int)$r['poang'] . ' av ' . $antal . '</td>'
-                . '<td>' . ($r['geo_km'] === null ? '–' : h(number_format((float)$r['geo_km'], 1, ',', ' ')) . ' km') . '</td>'
+                . '<td>' . ($r['geo_km'] === null ? '–' : h(number_format((float)$r['geo_km'], 1, ',', ' ')) . ' km')
+                . ((int)$r['geo_saknas'] ? ' <small>(' . (int)$r['geo_saknas'] . ' utan svar)</small>' : '') . '</td>'
                 . '<td>' . h(quiz_tid_format((int)$r['total_tid'])) . '</td>'
                 . '<td>' . h(visa_telefon($r['telefon'])) . ($r['epost'] !== '' ? '<br><small>' . h($r['epost']) . '</small>' : '') . '</td></tr>';
         }
@@ -689,7 +783,7 @@ function sida_quiz(string $kod): void
     echo '<section class="kort hero quizstart">' . ($lu !== '' ? '<img class="presentationslogga" src="' . h($lu) . '" alt="">' : '')
         . '<h1>' . h($q['namn']) . '</h1>'
         . ($q['beskrivning'] ? '<p>' . nl2br(h($q['beskrivning'])) . '</p>' : '')
-        . '<p class="status">' . $antal . ' frågor, en i taget, med tidsgräns. Sista frågan är en kartfråga som avgör vid lika poäng. '
+        . '<p class="status">' . $antal . ' frågor, en i taget, med tidsgräns. Kartfrågorna avgör vid lika poäng. '
         . ($q['malgrupp'] !== 'Alla' ? 'För ' . h(mb_strtolower($q['malgrupp'])) . '. ' : '') . h(quiz_kostnad_text($q)) . '</p>'
         . '<p>Öppet <strong>' . h(quiz_tid_text($q['start'])) . '</strong> till <strong>' . h(quiz_tid_text($q['slut'])) . '</strong>.</p>';
     if ($lage === 'fore') {
@@ -865,7 +959,7 @@ function sida_quiz_spela(string $kod): void
         . '<div class="alternativ" data-quiz-alt></div>'
         . '<div data-quiz-karta hidden><div class="kartram"><div class="karta" data-start="Sverige"></div>'
         . '<svg class="kartnal" viewBox="0 0 32 44" aria-hidden="true"><path d="M16 0C7.2 0 0 7 0 15.7 0 27.5 16 44 16 44s16-16.5 16-28.3C32 7 24.8 0 16 0z" fill="#d32f2f" stroke="#fff" stroke-width="2"/><circle cx="16" cy="15.5" r="5.5" fill="#fff"/></svg></div>'
-        . '<p class="hjalp">Dra kartan så att nålen pekar dit du tror. Zooma med två fingrar.</p>'
+        . '<p class="hjalp" data-quiz-kartinfo>Dra kartan så att nålen pekar dit du tror. Zooma med två fingrar.</p>'
         . '<button class="knapp stor" data-quiz-geo disabled>Svara här</button></div>'
         . '</div><div class="kvitto" data-quiz-kvitto hidden></div></section>';
     sida_slut();
@@ -878,6 +972,7 @@ function sida_quiz_resultat(string $kod): void
     if (!$q || $q['status'] !== 'klar') {
         felsida(404, 'Quizet finns inte', '');
     }
+    quiz_ratta_om_land((int)$q['id']);
     $d = deltagare();
     $qd = $d ? rad('SELECT * FROM quizdeltagare WHERE quiz_id = ? AND deltagare_id = ?', [$q['id'], $d['id']]) : null;
     $fragor = quiz_fragor((int)$q['id']);
@@ -889,7 +984,8 @@ function sida_quiz_resultat(string $kod): void
     echo '<section class="kort"><h1>' . h($q['namn']) . '</h1>' . quizbild_bildspel($q);
     if ($qd && $qd['klar']) {
         echo '<p class="status oppen">Du fick <strong>' . (int)$qd['poang'] . ' av ' . count($fragor) . '</strong> rätt'
-            . ($qd['geo_km'] !== null ? ', ' . h(number_format((float)$qd['geo_km'], 1, ',', ' ')) . ' km från rätt plats på kartfrågan' : '')
+            . ($qd['geo_km'] !== null ? ', ' . h(number_format((float)$qd['geo_km'], 1, ',', ' ')) . ' km från rätt plats'
+                . (count(array_filter($fragor, fn($f) => $f['svarstyp'] === 'GeoPunkt')) > 1 ? ' sammanlagt på kartfrågorna' : ' på kartfrågan') : '')
             . ', total tid ' . h(quiz_tid_format((int)$qd['total_tid'])) . '.</p>';
         if (!$stangt) {
             echo '<p class="hjalp">Rätt svar visas här när quizet har stängt, ' . h(quiz_tid_text($q['slut'])) . '.</p>';
@@ -910,13 +1006,21 @@ function sida_quiz_resultat(string $kod): void
         foreach ($fragor as $f) {
             $sv = $mina[$f['id']] ?? null;
             $alt = json_decode($f['alt'] ?? '', true) ?: [];
-            $ratt = $f['svarstyp'] === 'GeoPunkt' ? '' : $f['ratt'] . ': ' . ($alt[$f['ratt']] ?? '');
-            $eget = !$sv ? '' : ($sv['svar'] === null || $sv['svar'] === '' ? 'Inget svar' : ($f['svarstyp'] === 'GeoPunkt'
-                ? ($sv['avstand_km'] !== null ? 'Ditt svar var ' . number_format((float)$sv['avstand_km'], 1, ',', ' ') . ' km från rätt plats' : '')
-                : 'Ditt svar: ' . $sv['svar'] . ': ' . ($alt[$sv['svar']] ?? '')));
+            $utan = !$sv || $sv['svar'] === null || $sv['svar'] === '';
+            if ($f['svarstyp'] === 'GeoPunkt') {
+                $ratt = '';
+                $eget = !$sv ? '' : ($utan ? 'Inget svar' : ($sv['avstand_km'] !== null ? 'Ditt svar var ' . number_format((float)$sv['avstand_km'], 1, ',', ' ') . ' km från rätt plats' : ''));
+            } elseif ($f['svarstyp'] === 'GeoOmråde') {
+                $ratt = 'Rätt land: ' . landnamn($f['ratt']);
+                $land = $utan ? null : quiz_svarsland((string)$sv['svar']);
+                $eget = !$sv ? '' : ($utan ? 'Inget svar' : ($land === null ? '' : 'Ditt svar: ' . ($land === '' ? 'i havet' : landnamn($land))));
+            } else {
+                $ratt = $f['ratt'] . ': ' . ($alt[$f['ratt']] ?? '');
+                $eget = !$sv ? '' : ($utan ? 'Inget svar' : 'Ditt svar: ' . $sv['svar'] . ': ' . ($alt[$sv['svar']] ?? ''));
+            }
             echo '<li><p><strong>' . h($f['fraga']) . '</strong></p><p class="' . ($sv && $sv['ratt'] ? 'ok' : '') . '">' . h($ratt)
                 . ($eget !== '' ? ($ratt !== '' ? ' · ' : '') . '<span>' . h($eget) . ($sv && $sv['ratt'] ? ' ✓' : '') . '</span>' : '') . '</p>'
-                . ($f['svarstyp'] === 'GeoPunkt' ? quiz_facitkarta($f, $sv) : '')
+                . (quiz_ar_karta($f) ? quiz_facitkarta($f, $sv) : '')
                 . ($f['visste_du_att'] ? '<p class="visste">' . h($f['visste_du_att']) . '</p>' : '') . '</li>';
         }
         echo '</ol>';
@@ -925,14 +1029,27 @@ function sida_quiz_resultat(string $kod): void
     sida_slut();
 }
 
-/** Kartbild för kartfrågan: rätt plats, godkänt område och deltagarens svar (ritas av app.js som i tipsets facit). */
+/** Landet där deltagaren satte nålen ('' = havet), eller null om uppslaget inte går just nu. */
+function quiz_svarsland(string $svar): ?string
+{
+    if (!preg_match('/^(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)$/', $svar, $m)) {
+        return null;
+    }
+    return land_for_punkt((float)$m[1], (float)$m[2]);
+}
+
+/** Kartbild för en kartfråga: rätt plats, godkänt område och deltagarens svar (ritas av app.js som i tipsets facit). Landfrågor visar bara svaret. */
 function quiz_facitkarta(array $f, ?array $sv): string
 {
+    $egen = (string)($sv['svar'] ?? '');
+    $egen = preg_match('/^-?\d+(\.\d+)?,-?\d+(\.\d+)?$/', $egen) ? $egen : '';
+    if ($f['svarstyp'] === 'GeoOmråde') {
+        return $egen === '' ? '' : '<div class="facitkarta" data-ratt="" data-radie="0" data-svar="' . h($egen) . '"></div>'
+            . '<p class="kartforklaring"><span class="pr egen"></span> ditt svar</p>';
+    }
     if ($f['lat'] === null) {
         return '';
     }
-    $egen = (string)($sv['svar'] ?? '');
-    $egen = preg_match('/^-?\d+(\.\d+)?,-?\d+(\.\d+)?$/', $egen) ? $egen : '';
     return '<div class="facitkarta" data-ratt="' . h((float)$f['lat'] . ',' . (float)$f['lon']) . '" data-radie="' . h((string)(float)$f['grans_km'])
         . '" data-svar="' . h($egen) . '" data-namn="Rätt plats"></div>'
         . '<p class="kartforklaring"><span class="pr ratt"></span> rätt plats' . ((float)$f['grans_km'] > 0 ? ' <span class="pr ring"></span> poäng inom ' . h(str_replace('.', ',', (string)(float)$f['grans_km'])) . ' km' : '')
@@ -1009,22 +1126,37 @@ function quiz_stang_utgangna(array $qd): void
     }
 }
 
-/** Räknar ihop poäng, kartavstånd och tid, och markerar quizet klart när alla frågor är besvarade. */
+/**
+ * Räknar ihop poäng, kartavstånd och tid, och markerar quizet klart när alla frågor är besvarade.
+ * geo_km = summan av avstånden i punktfrågorna, geo_saknas = punktfrågor utan svar.
+ * Landfrågor som inte gick att rätta (landsuppslaget svarade inte) försöker rättas igen här.
+ */
 function quiz_summera(array $qd): array
 {
-    $antal = (int)varde('SELECT COUNT(*) FROM quizfragor WHERE quiz_id = ?', [$qd['quiz_id']]);
+    $fragor = rader('SELECT id, svarstyp FROM quizfragor WHERE quiz_id = ?', [$qd['quiz_id']]);
+    $antal = count($fragor);
+    $punkter = count(array_filter($fragor, fn($f) => $f['svarstyp'] === 'GeoPunkt'));
+    foreach (rader("SELECT f.*, s.id AS svar_id, s.svar AS deltagarsvar FROM quizsvar s JOIN quizfragor f ON f.id = s.fraga_id
+                    WHERE s.quizdeltagare_id = ? AND s.svarad IS NOT NULL AND s.ratt IS NULL AND f.svarstyp = 'GeoOmråde'", [$qd['id']]) as $r) {
+        [$ratt] = ratta($r, (string)$r['deltagarsvar']);
+        if ($ratt !== null) {
+            q('UPDATE quizsvar SET ratt = ? WHERE id = ?', [$ratt, $r['svar_id']]);
+        }
+    }
     $sv = rader('SELECT s.*, f.svarstyp FROM quizsvar s JOIN quizfragor f ON f.id = s.fraga_id WHERE s.quizdeltagare_id = ? AND s.svarad IS NOT NULL', [$qd['id']]);
-    $poang = $tid = 0;
+    $poang = $tid = $med_avstand = 0;
     $km = null;
     foreach ($sv as $s) {
         $poang += (int)$s['ratt'];
         $tid += max(0, min((int)$s['tid_sek'], strtotime($s['svarad']) - strtotime($s['visad'])));
-        if ($s['svarstyp'] === 'GeoPunkt') {
-            $km = $s['avstand_km'] === null ? null : (float)$s['avstand_km'];
+        if ($s['svarstyp'] === 'GeoPunkt' && $s['avstand_km'] !== null) {
+            $km = ($km ?? 0) + (float)$s['avstand_km'];
+            $med_avstand++;
         }
     }
     $klar = count($sv) >= $antal;
-    q('UPDATE quizdeltagare SET poang = ?, geo_km = ?, total_tid = ? WHERE id = ?', [$poang, $km, $tid, $qd['id']]);
+    q('UPDATE quizdeltagare SET poang = ?, geo_km = ?, geo_saknas = ?, total_tid = ? WHERE id = ?',
+        [$poang, $km === null ? null : round($km, 2), max(0, $punkter - $med_avstand), $tid, $qd['id']]);
     if ($klar) {
         q('UPDATE quizdeltagare SET klar = COALESCE(klar, ?) WHERE id = ?', [nu_sql(), $qd['id']]);
     }
@@ -1047,7 +1179,8 @@ function api_quiz_nasta(): void
             json_svar(['fel' => 'Quizet har stängt.', 'klar' => true, 'url' => url('/q/' . $q['kod'] . '/resultat')], 409);
         }
         $visad = rad('SELECT * FROM quizsvar WHERE quizdeltagare_id = ? AND fraga_id = ?', [$qd['id'], $f['id']]);
-        json_svar(['ok' => true, 'fraga' => (int)$f['id'], 'nr' => $i + 1, 'antal' => count($fragor), 'karta' => $f['svarstyp'] === 'GeoPunkt',
+        json_svar(['ok' => true, 'fraga' => (int)$f['id'], 'nr' => $i + 1, 'antal' => count($fragor), 'karta' => quiz_ar_karta($f),
+            'kartsort' => $f['svarstyp'] === 'GeoOmråde' ? 'land' : 'punkt',
             'tid' => (int)$f['tid_sek'], 'bild' => $f['bild'] !== '' ? quiz_bild_url($q, $f['bild']) : '', 'licens' => $f['bildlicens'],
             'redan_visad' => (bool)$visad]);
     }
@@ -1076,7 +1209,8 @@ function api_quiz_visa(): void
         $alt[] = ['k' => (string)$k, 'text' => (string)$t];
     }
     $kvar = (int)$sv['tid_sek'] - (nu()->getTimestamp() - strtotime($sv['visad']));
-    json_svar(['ok' => true, 'fraga' => $f['fraga'], 'alt' => $alt, 'karta' => $f['svarstyp'] === 'GeoPunkt', 'kvar' => max(0, $kvar), 'tid' => (int)$sv['tid_sek']]);
+    json_svar(['ok' => true, 'fraga' => $f['fraga'], 'alt' => $alt, 'karta' => quiz_ar_karta($f), 'kartsort' => $f['svarstyp'] === 'GeoOmråde' ? 'land' : 'punkt',
+        'kvar' => max(0, $kvar), 'tid' => (int)$sv['tid_sek']]);
 }
 
 function api_quiz_svar(): void
@@ -1100,6 +1234,8 @@ function api_quiz_svar(): void
                 $km = round(avstand_m((float)$m[1], (float)$m[2], (float)$f['lat'], (float)$f['lon']) / 1000, 2);
                 $ratt = $km <= (float)$f['grans_km'] ? 1 : 0;
             }
+        } elseif ($f['svarstyp'] === 'GeoOmråde') {
+            [$ratt] = ratta($f, $svar); // null = landsuppslaget svarade inte, rättas igen i quiz_summera
         } else {
             $ratt = $svar === $f['ratt'] ? 1 : 0;
         }
