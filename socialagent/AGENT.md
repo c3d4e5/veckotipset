@@ -82,7 +82,7 @@ plus ett **utkast** (aldrig publicerat eller schemalagt) i Meta Business Suite, 
 - Allt om resultatet ska komma från `data.json`. Hitta inte på poäng, antal, priser eller handlare.
 - Priser: nämn dem bara om fältet `priser` har innehåll, och då med de namn som står där.
 - Överlämningar (pengar till föreningar): nämn den senaste bara om den är från de senaste 14 dagarna.
-- Lika poäng avgörs med lottning – det får gärna nämnas om flera har samma poäng på topplaceringarna.
+- Lika poäng i veckans lista avgörs först av avståndet i veckans geografifråga (den som satte ut punkten närmast vinner), sedan med lottning. Det får gärna nämnas om flera har samma poäng på topplaceringarna, t.ex. "avgjort på geografifrågan". Skriv inga avstånd i km – de finns inte i datan. (Martin 2026-12-20)
 - 10-veckorslistan = summan av de 9 bästa rundorna av de senaste 10 veckorna.
 
 ### Facebook-inlägget (`facebook.txt`)
