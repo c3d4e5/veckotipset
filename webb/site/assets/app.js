@@ -97,6 +97,13 @@
 
   function nasta_html(j) {
     if (j.klar) return '<p><a class="knapp stor" href="' + VT.bas + '/avslut">Till avslutningen</a></p>';
+    if (j.fraga_missade) { // varvets sista lapp är besvarad men några frågor saknas
+      var k = j.kvar, lista = k.length > 1 ? k.slice(0, -1).join(', ') + ' och ' + k[k.length - 1] : k[0];
+      return '<p><strong>Du missade lapp ' + lista + '.</strong> Vill du svara på ' + (k.length > 1 ? 'dem' : 'den') + ' nu?</p>'
+        + '<p><a class="knapp stor" href="' + VT.bas + '/ikapp?svara=1">Ja, svara nu</a></p>'
+        + '<p><a class="knapp sekundar" href="' + VT.bas + '/">Nej, jag går tillbaka</a></p>'
+        + '<p class="hjalp">Rundan är öppen till torsdag kl. 23.59, så du kan skanna ' + (k.length > 1 ? 'lapparna' : 'lappen') + ' senare.</p>';
+    }
     return (j.kvar && j.kvar.length ? '<p>Gå vidare till nästa lapp. Kvar: lapp ' + j.kvar.join(', ') + '.</p>' : '<p>Gå vidare till nästa lapp.</p>')
       + '<button class="knapp stor" data-skanna>Skanna nästa QR-kod</button>';
   }
@@ -106,7 +113,7 @@
   // 1. Bild, musik och karta laddas i bakgrunden. 2. "Visa frågan" blir klickbar när allt är inläst.
   // 3. Klicket hämtar frågan och alternativen från servern och startar klockan där (30 s, musik 60 s, barn ingen gräns).
   // Har den vuxne ett barn med sig finns en andra fråga på sidan (data-medfoljande). Den laddas i bakgrunden och
-  // visas när den vuxnes svar är skickat. data-ikapp = barnets missade frågor efter sista lappen, en i taget.
+  // visas när den vuxnes svar är skickat. data-ikapp = missade frågor efter rundan (egna eller barnets), en i taget.
   $$('[data-lappfraga]').forEach(fragesida);
 
   /** Barnfrågan som väntar på sidan visas. Returnerar barnets namn i genitiv, eller null om det inte finns någon. */
@@ -127,10 +134,11 @@
     var barnfraga = fraga.hasAttribute('data-barn');
     var medfoljande = fraga.hasAttribute('data-medfoljande'); // barn på den vuxnes telefon
     var ikapp = fraga.hasAttribute('data-ikapp');
+    var ikappUrl = VT.bas + '/ikapp' + (medfoljande ? '' : '?svara=1'); // nästa missade fråga
     var gpsRad = $('[data-gps]', fraga);
     // Barn delar ingen position: GPS startas aldrig för barnens frågor
     if (utslag) gpsStatus = 'utslag';
-    else if (!barnfraga) starta_gps(function (t) { if (gpsRad) gpsRad.textContent = t; });
+    else if (!barnfraga && !ikapp) starta_gps(function (t) { if (gpsRad) gpsRad.textContent = t; });
     function grunddata() {
       var d = {kod: fraga.dataset.kod, fraga: +fraga.dataset.fraga, saknad: +fraga.dataset.saknad || 0};
       if (medfoljande) d.barn = 1;
@@ -153,7 +161,7 @@
       visaKnapp.textContent = 'Visa frågan';
       laddstatus.textContent = ofullstandig ? 'En del bilder eller musik laddades inte helt, men du kan visa frågan ändå.' : '';
       // Missade barnfrågor har ingen tidsgräns och kommer efter varandra: visa direkt när allt är inläst
-      if (ikapp) setTimeout(function () { visaKnapp.click(); }, 0);
+      if (ikapp && barnfraga) setTimeout(function () { visaKnapp.click(); }, 0);
     }
     $$('[data-ladda]', del).forEach(function (el) {
       if (el.id === 'karta') return;
@@ -190,7 +198,7 @@
           kvitto.classList.add('slut');
           kvitto.innerHTML = '<p class="felmeddelande">' + esc(j.fel || 'Något gick fel.') + '</p>'
             + (j.kod === 'besvarad' ? (utslag ? '<p><a class="knapp stor" href="' + VT.bas + '/avslut">Vidare</a></p>'
-              : ikapp ? '<p><a class="knapp stor" href="' + VT.bas + '/ikapp">Nästa fråga</a></p>' : nasta_html(j)) : '')
+              : ikapp ? '<p><a class="knapp stor" href="' + ikappUrl + '">Fortsätt</a></p>' : nasta_html(j)) : '')
             + (j.kod === 'inloggning' ? '<p><a href="' + VT.bas + '/logga-in">Logga in med e-post</a></p>' : '');
           return;
         }
@@ -264,11 +272,13 @@
       var tur = barnets_tur();
       kvitto.innerHTML = '<h2>⏱ Tiden är ute</h2><p>Frågan räknas som besvarad med fel svar.</p>'
         + (tur ? '<p>Nu är det <strong>' + esc(tur) + '</strong> tur – barnfrågan finns här nedanför.</p>'
-          : utslag ? '<p><a class="knapp stor" href="' + VT.bas + '/avslut">Vidare</a></p>' : '<div data-nasta>' + nasta_html({}) + '</div>');
+          : utslag ? '<p><a class="knapp stor" href="' + VT.bas + '/avslut">Vidare</a></p>'
+          : '<div data-nasta>' + (ikapp ? '<p>Vänta några sekunder …</p>' : nasta_html({})) + '</div>');
       kvitto.scrollIntoView({behavior: 'smooth', block: 'center'});
       if (!utslag && !tur) {
         // Servern stänger frågan när tiden plus nätmarginalen (5 s) har gått; fråga sedan vilka lappar som är kvar
         setTimeout(function () {
+          if (ikapp) { $('[data-nasta]', kvitto).innerHTML = '<p><a class="knapp stor" href="' + ikappUrl + '">Fortsätt</a></p>'; return; }
           post('/api/visa', grunddata()).then(function (j) {
             var n = $('[data-nasta]', kvitto);
             if (n && j.kod === 'besvarad') n.innerHTML = nasta_html(j);
@@ -306,6 +316,7 @@
       if (!utslag) {
         data.svar = valt;
         if (barnfraga) data.gps = 'barn'; // barnets position skickas aldrig
+        else if (ikapp) data.gps = 'ikapp'; // besvaras inte vid lappen
         else { data.lat = position && position.lat; data.lon = position && position.lon; data.acc = position && position.acc; data.gps = gpsStatus; }
       }
       data.forflutet = visadVid ? Math.round((Date.now() - visadVid) / 100) / 10 : null;
@@ -321,11 +332,12 @@
           return;
         }
         if (j.ok && ikapp) {
-          var k = j.barn_kvar || [];
-          kvitto.innerHTML = '<h2>✓ Svar registrerat!</h2>' + (k.length
-            ? '<p>' + k.length + (k.length === 1 ? ' fråga' : ' frågor') + ' kvar – nästa kommer strax …</p><p><a class="knapp stor" href="' + VT.bas + '/ikapp">Nästa fråga</a></p>'
-            : '<p>Alla ' + esc(fraga.dataset.tur) + ' frågor är besvarade.</p><p><a class="knapp stor" href="' + VT.bas + '/avslut">Till avslutningen</a></p>');
-          if (k.length) setTimeout(function () { location.href = VT.bas + '/ikapp'; }, 1500);
+          var k = (medfoljande ? j.barn_kvar : j.kvar) || [];
+          if (j.tid_slut) kvitto.classList.add('slut');
+          kvitto.innerHTML = (j.tid_slut ? '<h2>⏱ Tiden hann ta slut</h2><p>Svaret kom fram för sent och räknas som fel.</p>' : '<h2>✓ Svar registrerat!</h2>') + (k.length
+            ? '<p>' + k.length + (k.length === 1 ? ' fråga' : ' frågor') + ' kvar – nästa kommer strax …</p><p><a class="knapp stor" href="' + ikappUrl + '">Nästa fråga</a></p>'
+            : '<p>Alla ' + (medfoljande ? esc(fraga.dataset.tur) : 'dina') + ' frågor är besvarade.</p><p><a class="knapp stor" href="' + VT.bas + '/avslut">Till avslutningen</a></p>');
+          if (k.length) setTimeout(function () { location.href = ikappUrl; }, 1500);
           return;
         }
         if (j.ok) {
@@ -373,7 +385,7 @@
         var tur = medfoljande ? null : barnets_tur();
         kvitto.innerHTML = '<h2>Svaret är sparat i telefonen</h2><p>Du verkar sakna täckning. Svaret skickas automatiskt när du har nät igen'
           + (tur ? '.</p><p>Nu är det <strong>' + esc(tur) + '</strong> tur – barnfrågan visas när ni har täckning.</p>'
-            : ikapp ? '.</p><p><a class="knapp stor" href="' + VT.bas + '/ikapp">Nästa fråga</a></p>'
+            : ikapp ? '.</p><p><a class="knapp stor" href="' + ikappUrl + '">Nästa fråga</a></p>'
             : ' – gå vidare till nästa lapp.</p><button class="knapp stor" data-skanna>Skanna nästa QR-kod</button>');
       });
     }

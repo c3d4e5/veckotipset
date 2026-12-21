@@ -377,6 +377,16 @@ API:t med agentnyckeln (samma som för granskningen):
 - Därför är vuxnas veckans geografifråga alltid en punktfråga; frågeagentens `bygg` stoppar annars, och regeln finns i
   `frageagent/granskningsregler.md`. Land- och områdesfrågor (`GeoOmråde`) får finnas på andra lappar.
 
+## Missade frågor efter rundan (2026-12-21)
+
+- När varvets sista lapp är besvarad (lappen före den man började på, åt det håll man går, `varvets_sista_lapp()`) och
+  1–5 frågor saknas frågar sajten om de ska besvaras nu. Knappen *Jag är klar med rundan* på startsidan, Mina sidor och
+  "Redan besvarad" leder till samma fråga (`/ikapp`), även om just sista lappen missades.
+- Gränsen är `MISSADE_MAX` (5) i `app/sidor.php` och kontrolleras av servern. Är fler kvar måste lapparna skannas.
+- Frågorna kommer en i taget med vanlig tidsgräns och ger full poäng. Ingen position begärs. Svaren flaggas `saknad_lapp`
+  och syns därför även i listan *Anmälda saknade lappar*, fast lappen kan sitta kvar.
+- Medföljande barns missade frågor kommer efter den vuxnes, från avslutningen.
+
 ## Ta bort ett resultat (2026-12-21, schemaversion 25)
 
 - Admin → Resultat har knappen *Ta bort* på varje rad, med en valfri anledning som bara syns i admin

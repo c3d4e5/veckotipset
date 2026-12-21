@@ -20,7 +20,8 @@ function sida_start_hem(): void
             $n = count($svarade);
             $kvar = array_values(array_diff(range(1, $antal), $svarade));
             echo '<p data-kvar="' . (upplast($reg) ? count($kvar) : 0) . '">Du har svarat på <strong>' . $n . ' av ' . $antal . '</strong> frågor den här veckan.'
-                . ($kvar && $n > 0 ? ' Kvar: lapp ' . h(implode(', ', $kvar)) . '.' : '') . '</p>';
+                . ($kvar && $n > 0 ? ' Kvar: lapp ' . h(implode(', ', $kvar)) . '.' : '') . '</p>'
+                . (upplast($reg) ? klar_med_rundan_knapp($n, $kvar) : '');
             if (!$kvar) {
                 echo '<p class="status oppen">Du har svarat på alla frågor – snyggt!</p><p><a class="knapp sekundar" href="' . url('/avslut') . '">Till avslutningen</a></p>';
             }
@@ -188,7 +189,7 @@ function sida_lapp(string $kod): void
             $ej = array_values(array_diff(range(1, $antal), $nr_lista));
             echo '<p>Du har <strong>' . $kvar . '</strong> ' . ($kvar === 1 ? 'fråga' : 'frågor') . ' kvar: lapp '
                 . h(implode(', ', $ej)) . '.</p>'
-                . '<button class="knapp stor" data-skanna>Skanna nästa QR-kod</button>';
+                . '<button class="knapp stor" data-skanna>Skanna nästa QR-kod</button>' . klar_med_rundan_knapp(count($nr_lista), $ej);
         } else {
             echo '<p><a class="knapp stor" href="' . url('/avslut') . '">Till avslutningen</a></p>';
         }
@@ -280,7 +281,7 @@ function genitiv(string $namn): string
 
 /**
  * En fråga på frågesidan. $ram: kod, saknad, skannad, antal, och för ett barn på den vuxnes telefon 'barn'
- * (deltagaren) och 'vantar' (visas först efter den vuxnes svar). 'ikapp' = barnets missade frågor efter sista lappen.
+ * (deltagaren) och 'vantar' (visas först efter den vuxnes svar). 'ikapp' = missade frågor efter rundan: deltagarens egna, eller barnets.
  */
 function fraga_sektion(array $f, array $reg, array $ram): void
 {
@@ -299,14 +300,14 @@ function fraga_sektion(array $f, array $reg, array $ram): void
         echo '<p class="lappnr">' . ($ikapp ? 'Missad fråga · lapp ' . (int)$f['nr'] : 'Lapp ' . (int)$f['nr'] . ' av ' . (int)$ram['antal'])
             . ' · Barnfråga för ' . h(fornamn($barn['namn'])) . '</p>';
     } else {
-        echo '<p class="lappnr">Lapp ' . (int)$f['nr'] . ' av ' . (int)$ram['antal'] . ($ram['saknad'] ? ' · lappen saknades' : '') . ' · '
+        echo '<p class="lappnr">' . ($ikapp ? 'Missad fråga · lapp ' . (int)$f['nr'] : 'Lapp ' . (int)$f['nr'] . ' av ' . (int)$ram['antal']) . ($ram['saknad'] ? ' · lappen saknades' : '') . ' · '
             . h($reg['grupp'] === 'Barn' ? 'Barnfråga' : 'Vuxenfråga') . '</p>';
     }
     if ($f['veckans'] && in_array($f['kategori'], ['Sport', 'Geografi', 'Musik', 'Lokal'], true)) {
         echo '<p class="etikett">Veckans ' . h(mb_strtolower($f['kategori'])) . 'fråga</p>';
     }
     fraga_ram($f, $grans, (bool)$visning);
-    if ($reg['grupp'] !== 'Barn') {
+    if ($reg['grupp'] !== 'Barn' && !$ikapp) { // missade frågor besvaras inte vid lappen, så positionen behövs inte
         echo '<p class="gps" data-gps>Hämtar din position …</p>';
     }
     echo '<div class="kvitto" hidden></div>';
@@ -393,7 +394,7 @@ function fraga_innehall(array $f): array
 
 /**
  * Gemensam kontroll för /api/visa och /api/svar. Returnerar [deltagare, registrering, fråga, lapp_nr, lapp, den vuxnes registrering].
- * Med barn=1 gäller svaret barnet på den vuxnes telefon (registrering = barnets); med ikapp=1 en missad barnfråga (lapp = null).
+ * Med barn=1 gäller svaret barnet på den vuxnes telefon (registrering = barnets); med ikapp=1 en missad fråga efter rundan, deltagarens egen eller barnets (lapp = null).
  */
 function fraga_kontext(array $in): array
 {
@@ -402,7 +403,7 @@ function fraga_kontext(array $in): array
         json_svar(['fel' => 'Du är inte inloggad. Skanna lappen igen.', 'kod' => 'inloggning'], 401);
     }
     $f = rad('SELECT f.*, r.vecka, r.slinga_id, r.status FROM fragor f JOIN rundor r ON r.id = f.runda_id WHERE f.id = ?', [(int)($in['fraga'] ?? 0)]);
-    $ikapp = !empty($in['ikapp']) && !empty($in['barn']); // barnets missade frågor efter sista lappen
+    $ikapp = !empty($in['ikapp']); // missade frågor efter rundan
     $lapp = $ikapp ? null : rad('SELECT * FROM lappar WHERE kod = ? AND aktiv = 1', [(string)($in['kod'] ?? '')]);
     if (!$f || (!$lapp && !$ikapp) || !$f['vald'] || $f['status'] === 'utkast' || ($lapp && (int)$lapp['slinga_id'] !== (int)$f['slinga_id'])) {
         json_svar(['fel' => 'Frågan hittades inte.'], 404);
@@ -422,6 +423,12 @@ function fraga_kontext(array $in): array
     }
     if ($reg['grupp'] !== $f['grupp']) {
         json_svar(['fel' => 'Frågan hör till den andra gruppen.'], 403);
+    }
+    if ($ikapp && empty($in['barn'])) {
+        if (count(framsteg($vreg, (int)$f['runda_id'])['kvar']) > MISSADE_MAX) {
+            json_svar(['fel' => 'Du har för många frågor kvar för att svara i efterhand. Skanna lapparna på slingan.'], 409);
+        }
+        return [$d, $reg, $f, (int)$f['nr'], null, $vreg];
     }
     if ($ikapp) {
         if (!framsteg($vreg, (int)$f['runda_id'])['klar']) {
@@ -444,9 +451,51 @@ function framsteg_svar(array $reg, array $vreg, int $runda_id): array
 {
     $egen = framsteg($reg, $runda_id);
     if ((int)$reg['id'] === (int)$vreg['id']) {
-        return $egen;
+        return $egen + ['fraga_missade' => fraga_om_missade($vreg, $egen)];
     }
-    return framsteg($vreg, $runda_id) + ['barn_kvar' => $egen['kvar']];
+    $vuxen = framsteg($vreg, $runda_id);
+    return $vuxen + ['barn_kvar' => $egen['kvar'], 'fraga_missade' => fraga_om_missade($vreg, $vuxen)];
+}
+
+const MISSADE_MAX = 5; // så många missade frågor får besvaras efter rundan utan att lappen skannas
+
+/** Har deltagaren svarat på varvets sista lapp men missat 1–5 frågor? Då frågar vi om de ska besvaras nu. */
+function fraga_om_missade(array $reg, array $framsteg): bool
+{
+    if (!$framsteg['kvar'] || count($framsteg['kvar']) > MISSADE_MAX) {
+        return false;
+    }
+    $ordning = array_map('intval', array_column(rader('SELECT lapp_nr FROM svar WHERE registrering_id = ? ORDER BY tid, id', [$reg['id']]), 'lapp_nr'));
+    $sista = varvets_sista_lapp($ordning, $framsteg['totalt']);
+    return $sista !== null && in_array($sista, $ordning, true);
+}
+
+/** Lappen före den man började på, åt det håll man går. Slingan är en cirkel. Null när riktningen inte är känd än. */
+function varvets_sista_lapp(array $ordning, int $antal): ?int
+{
+    $framat = 0;
+    for ($i = 1; $i < count($ordning); $i++) {
+        $steg = ($ordning[$i] - $ordning[$i - 1] + $antal) % $antal;
+        $framat += $steg === 0 ? 0 : ($steg <= intdiv($antal, 2) ? 1 : -1);
+    }
+    if ($framat === 0) {
+        return null;
+    }
+    return ($ordning[0] - 1 + ($framat > 0 ? -1 : 1) + $antal) % $antal + 1;
+}
+
+/** "4", "4 och 9" eller "4, 9 och 11". */
+function lapplista(array $nr): string
+{
+    $sist = array_pop($nr);
+    return $nr ? implode(', ', $nr) . ' och ' . $sist : (string)$sist;
+}
+
+/** Knappen till de missade frågorna, när högst fem är kvar. */
+function klar_med_rundan_knapp(int $svarade, array $kvar): string
+{
+    return $svarade > 0 && $kvar && count($kvar) <= MISSADE_MAX
+        ? '<p><a class="knapp sekundar" href="' . h(url('/ikapp')) . '">Jag är klar med rundan</a></p>' : '';
 }
 
 /** Hur deltagaren ligger till: antal besvarade, totalt och vilka lappar som är kvar. */
@@ -565,8 +614,9 @@ function api_svar(): void
     $lon = is_numeric($in['lon'] ?? null) ? (float)$in['lon'] : null;
     $acc = is_numeric($in['acc'] ?? null) ? (int)round((float)$in['acc']) : null;
     $avst = null;
-    $saknad = (int)($in['saknad'] ?? 0);
-    if ($reg['grupp'] === 'Barn') {
+    $efterat = !empty($in['ikapp']) && empty($in['barn']); // egen missad fråga efter rundan: ingen position, flaggas som saknad lapp
+    $saknad = $efterat || (int)($in['saknad'] ?? 0);
+    if ($reg['grupp'] === 'Barn' || $efterat) {
         $lat = $lon = $acc = null; // barns position sparas aldrig, och barnsvar flaggas inte för position
     } elseif ($lat === null || $lon === null) {
         $flaggor[] = 'ingen_gps';
@@ -929,6 +979,9 @@ function sida_avslut(): void
     $antal = count(valda_fragor((int)$runda['id'], $reg['grupp']));
     $n = (int)varde('SELECT COUNT(*) FROM svar WHERE registrering_id = ?', [$reg['id']]);
     if ($n < $antal) {
+        if ($antal - $n <= MISSADE_MAX) {
+            till('/ikapp');
+        }
         felsida(200, 'Inte klart än', 'Du har svarat på ' . $n . ' av ' . $antal . ' frågor. Avslutningen öppnas när alla är besvarade.');
     }
 
@@ -994,12 +1047,54 @@ function sida_avslut(): void
     sida_slut();
 }
 
+/** Deltagarens egna missade frågor efter rundan: först frågan om de ska besvaras nu, sedan en i taget med vanlig tidsgräns. */
+function sida_missade(array $runda, array $reg, array $kvar): void
+{
+    $n = count($kvar);
+    if ($n > MISSADE_MAX) {
+        sida_start('Frågor kvar', ['nocache' => true]);
+        echo '<section class="kort"><h1>Du har ' . $n . ' frågor kvar</h1><p>Kvar: lapp ' . h(lapplista($kvar)) . '. Skanna lapparna på slingan för att svara. '
+            . 'När högst ' . MISSADE_MAX . ' frågor är kvar kan du svara på dem utan att gå tillbaka.</p>'
+            . '<button class="knapp stor" data-skanna>Skanna nästa QR-kod</button></section>';
+        sida_slut();
+        return;
+    }
+    if (empty($_GET['svara'])) {
+        sida_start('Missade frågor', ['nocache' => true]);
+        echo '<section class="kort"><h1>Du missade lapp ' . h(lapplista($kvar)) . '</h1>'
+            . '<p>Vill du svara på ' . ($n === 1 ? 'den frågan' : 'de frågorna') . ' nu? '
+            . ($n === 1 ? '' : 'De kommer en i taget. ') . ($reg['grupp'] === 'Barn' ? '' : 'Klockan startar när du trycker på Visa frågan.') . '</p>'
+            . '<p><a class="knapp stor" href="' . h(url('/ikapp?svara=1')) . '">Ja, svara nu</a></p>'
+            . '<p><a class="knapp sekundar" href="' . h(url('/')) . '">Nej, jag går tillbaka</a></p>'
+            . '<p class="hjalp">Rundan är öppen till torsdag kl. 23.59. Du kan skanna ' . ($n === 1 ? 'lappen' : 'lapparna') . ' när som helst till dess.</p></section>';
+        sida_slut();
+        return;
+    }
+    $f = rad('SELECT * FROM fragor WHERE runda_id = ? AND grupp = ? AND vald = 1 AND nr = ?', [$runda['id'], $reg['grupp'], $kvar[0]]);
+    if (!$f) {
+        felsida(500, 'Frågan saknas', 'Det finns ingen fråga för lapp ' . (int)$kvar[0] . '. Säg gärna till arrangören.');
+    }
+    sida_start('Missade frågor', ['nocache' => true, 'karta' => str_starts_with($f['svarstyp'], 'Geo'), 'klass' => 'fragesida']);
+    echo '<p class="hjalp">' . $n . ' ' . ($n === 1 ? 'fråga' : 'frågor') . ' kvar.</p>';
+    fraga_sektion($f, $reg, ['kod' => '', 'saknad' => 0, 'skannad' => 0, 'antal' => count(valda_fragor((int)$runda['id'], $reg['grupp'])), 'ikapp' => true]);
+    sida_slut();
+}
+
 /** Barnets missade frågor efter sista lappen: nästa obesvarade fråga, utan tidsgräns. Efter svaret kommer nästa direkt. */
 function sida_ikapp(): void
 {
+    // Först deltagarens egna missade frågor, sedan barnets på samma telefon
     $d = deltagare();
     $runda = aktuell_runda();
     $vreg = ($d && $runda) ? registrering((int)$d['id'], (int)$runda['id']) : null;
+    if ($vreg && upplast($vreg)) {
+        stang_utgangna($vreg);
+        if ($egna = framsteg($vreg, (int)$runda['id'])['kvar']) {
+            sida_missade($runda, $vreg, $egna);
+            return;
+        }
+        $vreg = registrering((int)$d['id'], (int)$runda['id']);
+    }
     $barn = $vreg ? medfoljande_barn($d, (int)$runda['id']) : null;
     if (!$barn || !upplast($vreg) || !framsteg($vreg, (int)$runda['id'])['klar']) {
         till('/avslut');
@@ -1204,7 +1299,7 @@ function sida_mina_sidor(): void
         if (count($besv) < $antal) {
             echo ' Kvar: lapp ' . h(implode(', ', array_diff(range(1, $antal), $besv))) . '.';
         }
-        echo '</p>';
+        echo '</p>' . (upplast($reg) ? klar_med_rundan_knapp(count($besv), array_values(array_diff(range(1, $antal), $besv))) : '');
     } elseif ($runda) {
         echo '<p>Du är inte registrerad för veckans runda än. Skanna en lapp för att börja.</p>';
     }
