@@ -381,3 +381,11 @@ API:t med agentnyckeln (samma som för granskningen):
   kan gå rundan igen från lapp 1 utan att anmäla sig eller betala på nytt (om rundan fortfarande är öppen). Inget mejl skickas.
 - Deltagaren ser sina poäng men ingen placering: "Ditt resultat är inte med i listan den här veckan." Facit visas som vanligt.
 - Logiken ligger i `veckoresultat()`, `borttagna_resultat()` och `eget_veckoresultat()` i `app/poang.php`.
+
+## En deltagares svar i admin (2026-12-21)
+
+- Namnen på Admin → Resultat (även under *Borttagna resultat*) och knappen *Visa veckans svar* på Admin → Deltagare
+  leder till `/admin/resultat/deltagare?vecka=…&deltagare=…`.
+- Sidan visar poäng och placering (eller att resultatet är borttaget) och deltagarens facit med rätt/fel och kartbild,
+  plus en detaljrad per fråga: när frågan visades och svaret kom, svarstid, avstånd till lappen, GPS-noggrannhet och flaggor
+  (`facit(..., $admin = true)` och `admin_svarsdetaljer()` i `app/sidor.php`). Bara deltagare i det valda tipset visas.

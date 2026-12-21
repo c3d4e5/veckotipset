@@ -265,13 +265,14 @@ function admin_resultat(): void
     echo '<form method="post" class="formular">' . csrf_falt() . '<input type="hidden" name="vecka" value="' . h($vecka) . '"><input type="hidden" name="atgard" value="priser">'
         . '<label class="falt"><span>Veckans priser (visas med resultatet)</span><textarea name="priser" rows="3">' . h($runda['priser'] ?? '') . '</textarea></label>'
         . '<button class="knapp">Spara priser</button></form>';
+    $svarslank = fn(array $r) => '<a href="' . url('/admin/resultat/deltagare?vecka=' . $vecka . '&deltagare=' . (int)$r['deltagare_id']) . '" title="Visa svaren">' . h($r['namn']) . '</a>';
     foreach (['Vuxen', 'Barn'] as $g) {
         $lista = veckoresultat($runda, $g);
         echo '<h2>' . $g . ' – ' . count($lista) . ' deltagare</h2><table class="tabell"><tr><th>#</th><th>Namn</th><th>Poäng</th>'
             . ($g === 'Vuxen' ? '<th title="Avgör vid lika poäng – närmast rätt punkt i veckans geografifråga vinner">Geografi</th>' : '')
             . '<th title="Avgör vid lika poäng' . ($g === 'Vuxen' ? ' och lika avstånd' : '') . ' – lägst lott vinner">Lott</th><th>Klar</th><th></th></tr>';
         foreach (array_slice($lista, 0, 30) as $r) {
-            echo '<tr><td>' . $r['placering'] . '</td><td>' . h($r['namn']) . '</td><td>' . $r['poang'] . '</td><td>'
+            echo '<tr><td>' . $r['placering'] . '</td><td>' . $svarslank($r) . '</td><td>' . $r['poang'] . '</td><td>'
                 . ($g === 'Vuxen' ? ($r['geo_km'] === null ? '–' : number_format($r['geo_km'], 1, ',', ' ') . ' km') . '</td><td>' : '')
                 . (int)$r['lott']
                 . '</td><td>' . h(substr((string)$r['klar_tid'], 5, 11)) . '</td><td>'
@@ -293,7 +294,7 @@ function admin_resultat(): void
         if ($borta) {
             echo '<h3>Borttagna resultat – ' . $g . '</h3><table class="tabell"><tr><th>Namn</th><th>Poäng</th><th>Anledning</th><th>Borttaget</th><th></th></tr>';
             foreach ($borta as $r) {
-                echo '<tr><td>' . h($r['namn']) . '</td><td>' . $r['poang'] . '</td><td>' . h($r['borttagen_anledning'] ?? '–') . '</td>'
+                echo '<tr><td>' . $svarslank($r) . '</td><td>' . $r['poang'] . '</td><td>' . h($r['borttagen_anledning'] ?? '–') . '</td>'
                     . '<td>' . h(substr((string)$r['borttagen_tid'], 0, 16)) . '</td><td><form method="post" class="inline">' . csrf_falt()
                     . '<input type="hidden" name="vecka" value="' . h($vecka) . '"><input type="hidden" name="atgard" value="aterstall_resultat">'
                     . '<input type="hidden" name="reg_id" value="' . (int)$r['reg_id'] . '"><button class="knapp liten sekundar">Återställ</button></form> '
@@ -311,6 +312,44 @@ function admin_resultat(): void
         echo '<p><a href="' . url('/resultat/' . $vecka) . '" target="_blank">Visa publicerat resultat</a></p><form method="post">' . csrf_falt()
             . '<input type="hidden" name="vecka" value="' . h($vecka) . '"><input type="hidden" name="atgard" value="avpublicera"><button class="knapp sekundar liten">Avpublicera</button></form>';
     }
+    echo '</section>';
+    sida_slut();
+}
+
+/** En deltagares svar en vecka: facit med rätt/fel och admindetaljer (klockslag, svarstid, avstånd till lappen, flaggor). */
+function admin_resultat_deltagare(): void
+{
+    krav_admin();
+    $s = slinga();
+    $vecka = admin_vecka();
+    $runda = hamta_runda((int)$s['id'], $vecka);
+    $id = (int)($_GET['deltagare'] ?? 0);
+    $reg = $runda ? rad('SELECT rg.*, d.namn, d.ar_barn FROM registreringar rg JOIN deltagare d ON d.id = rg.deltagare_id WHERE rg.runda_id = ? AND rg.deltagare_id = ?',
+        [$runda['id'], $id]) : null;
+    admin_start('Svar – ' . ($reg['namn'] ?? 'deltagare'), ['karta' => true]);
+    echo '<section class="kort"><p><a href="' . url('/admin/resultat?vecka=' . $vecka) . '">← Resultat ' . h(veckodag_text($vecka)) . '</a></p>';
+    if (!$reg) {
+        echo '<h1>Inga svar</h1><p>Deltagaren har inte gått rundan ' . h(veckodag_text($vecka)) . ' i ' . h($s['namn']) . '.</p></section>';
+        sida_slut();
+        return;
+    }
+    $res = eget_veckoresultat($runda, $reg['grupp'], $id);
+    $antal = (int)varde('SELECT COUNT(*) FROM svar WHERE registrering_id = ?', [$reg['id']]);
+    echo '<h1>' . h($reg['namn']) . '</h1><p>' . h($reg['grupp']) . ' · rundan ' . h(veckodag_text($vecka)) . ' · ' . $antal . ' av '
+        . count(valda_fragor((int)$runda['id'], $reg['grupp'])) . ' frågor besvarade' . ($reg['klar_tid'] ? ' · klar ' . h(substr($reg['klar_tid'], 0, 16)) : '') . '</p>';
+    if ($res) {
+        echo '<p><strong>' . $res['poang'] . ' poäng</strong>'
+            . ($res['placering'] !== null ? ', plats ' . $res['placering'] : '') . ($res['geo_km'] !== null ? ' · geografi ' . number_format($res['geo_km'], 1, ',', ' ') . ' km' : '') . '</p>';
+    }
+    if ($reg['borttagen_tid']) {
+        echo '<p class="varning">Resultatet är borttaget ur resultatlistorna (' . h(substr($reg['borttagen_tid'], 0, 16)) . ')'
+            . ($reg['borttagen_anledning'] ? ': ' . h($reg['borttagen_anledning']) : '') . '.</p>';
+    }
+    if (!$reg['ar_barn']) { // barn: ingen position
+        echo '<p><a class="knapp liten sekundar" href="' . url('/admin/karta?vecka=' . $vecka . '&deltagare=' . $id) . '">Visa veckans pos</a></p>';
+    }
+    echo '</section><section class="kort"><h2>Svar</h2>';
+    facit((int)$runda['id'], $reg['grupp'], $reg, true);
     echo '</section>';
     sida_slut();
 }
@@ -363,9 +402,10 @@ function admin_deltagare(): void
         $antal_flaggor = $v ? array_sum($v['flaggor'] ?? []) : 0;
         $detalj = $v && !empty($v['flaggor'])
             ? implode(', ', array_map(fn($k, $n) => $n . ' × ' . ($namn[$k] ?? $k), array_keys($v['flaggor']), $v['flaggor'])) : '';
-        $pos = $v && !$d['ar_barn']
+        $pos = ($v ? '<a class="knapp liten sekundar" href="' . url('/admin/resultat/deltagare?vecka=' . $vecka . '&deltagare=' . (int)$d['id']) . '">Visa veckans svar</a> ' : '')
+            . ($v && !$d['ar_barn']
             ? '<a class="knapp liten sekundar" href="' . url('/admin/karta?vecka=' . $vecka . '&deltagare=' . (int)$d['id']) . '">Visa veckans pos</a>'
-            : ($d['ar_barn'] ? '<small class="hjalp">Barn – ingen position</small>' : '');
+            : ($d['ar_barn'] ? '<small class="hjalp">Barn – ingen position</small>' : ''));
         echo '<tr><td>' . h($d['namn']) . '</td><td>' . h(visa_telefon($d['telefon'])) . '</td><td>' . h($d['epost']) . ($d['epost_utskick'] ? ' ✉' : '') . '</td>'
             . '<td>' . ($d['ar_barn'] ? 'Barn' : 'Vuxen') . '</td><td>' . ($v ? (int)$v['svar'] : '–') . '</td>'
             . '<td' . ($antal_flaggor ? ' class="flaggantal" title="' . h($detalj) . '"' : '') . '>' . ($v ? $antal_flaggor : '–')

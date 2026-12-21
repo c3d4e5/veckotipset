@@ -61,6 +61,7 @@ try {
             $vag === '/admin/svar' => admin_svar(),
             $vag === '/admin/karta' => admin_karta(),
             $vag === '/admin/resultat' => admin_resultat(),
+            $vag === '/admin/resultat/deltagare' => admin_resultat_deltagare(),
             $vag === '/admin/deltagare' => admin_deltagare(),
             $vag === '/admin/betalningar' => admin_betalningar(),
             $vag === '/admin/bilder' => admin_bilder(),

@@ -1272,13 +1272,22 @@ function sida_resultat(?string $vecka = null): void
     sida_slut();
 }
 
-/** Rundans frågor med rätt svar, och deltagarens eget svar när $reg anges. Används på resultatsidan och Mina sidor. */
-function facit(int $runda_id, string $grupp, ?array $reg): void
+/**
+ * Rundans frågor med rätt svar, och deltagarens eget svar när $reg anges. Används på resultatsidan och Mina sidor.
+ * $admin = true lägger till en detaljrad per fråga (klockslag, svarstid, avstånd till lappen, flaggor) – bara i admin.
+ */
+function facit(int $runda_id, string $grupp, ?array $reg, bool $admin = false): void
 {
     $egna = [];
+    $visad = [];
     if ($reg) {
-        foreach (rader('SELECT fraga_id, svar, ratt, avstand_km FROM svar WHERE registrering_id = ?', [$reg['id']]) as $sv) {
+        foreach (rader('SELECT * FROM svar WHERE registrering_id = ?', [$reg['id']]) as $sv) {
             $egna[$sv['fraga_id']] = $sv;
+        }
+        if ($admin) {
+            foreach (rader('SELECT fraga_id, visad FROM visningar WHERE registrering_id = ?', [$reg['id']]) as $v) {
+                $visad[$v['fraga_id']] = $v['visad'];
+            }
         }
     }
     echo '<ol class="facit">';
@@ -1292,6 +1301,9 @@ function facit(int $runda_id, string $grupp, ?array $reg): void
                 echo '<p class="miss">Inte besvarad.</p>';
             } else {
                 echo '<p class="' . ($sv['ratt'] ? 'ok' : 'miss') . '">' . h(eget_svar_text($f, $sv)) . ($sv['ratt'] ? ' – rätt!' : '') . '</p>';
+            }
+            if ($admin) {
+                echo admin_svarsdetaljer($sv, $visad[$f['id']] ?? null);
             }
         }
         if (str_starts_with($f['svarstyp'], 'Geo')) {
@@ -1316,6 +1328,36 @@ function facit(int $runda_id, string $grupp, ?array $reg): void
         echo '</li>';
     }
     echo '</ol>';
+}
+
+/** Admins detaljrad under en fråga: när svaret kom, svarstid, avstånd till lappen, GPS-noggrannhet och flaggor. */
+function admin_svarsdetaljer(?array $sv, ?string $visad): string
+{
+    $delar = [];
+    if ($visad) {
+        $delar[] = 'Visad ' . substr($visad, 11, 8);
+    }
+    if ($sv) {
+        $delar[] = 'svar ' . substr($sv['tid'], 11, 8);
+        if ($visad) {
+            $delar[] = 'svarstid ' . max(0, strtotime($sv['tid']) - strtotime($visad)) . ' s';
+        }
+        if ($sv['avstand_lapp_m'] !== null) {
+            $delar[] = (int)$sv['avstand_lapp_m'] . ' m från lappen';
+        }
+        if ($sv['noggrannhet_m'] !== null) {
+            $delar[] = 'GPS ±' . (int)$sv['noggrannhet_m'] . ' m';
+        }
+        if ($sv['ratt'] === null) {
+            $delar[] = 'inte rättat än';
+        }
+    }
+    $flaggor = $sv ? str_replace(['fel_plats', 'osaker', 'ingen_gps', 'for_snabbt', 'saknad_lapp', 'tid_slut', 'sen_tackning', ','],
+        ['fel plats', 'osäker position', 'ingen GPS', 'för snabbt', 'saknad lapp', 'tiden ute', 'skickat i efterhand', ', '], $sv['flaggor']) : '';
+    if (!$delar && $flaggor === '') {
+        return '';
+    }
+    return '<p class="hjalp svarsdetaljer">' . h(implode(' · ', $delar)) . ($flaggor !== '' ? ' · <strong class="flaggantal">' . h($flaggor) . '</strong>' : '') . '</p>';
 }
 
 /** Deltagarens svar i klartext, t.ex. "Ditt svar: C: 180" eller "Din nål: 12 km från rätt plats". */
