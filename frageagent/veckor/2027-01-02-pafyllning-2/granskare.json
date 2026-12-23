@@ -1,0 +1,34 @@
+[
+  {
+    "id": "2026-12-23-V06",
+    "grupp": "Vuxen",
+    "fraga": "Vilken släkt har ägt Johannishus gods sedan slutet av 1600-talet?",
+    "ersatt_med": "",
+    "orsak": "Visste du att stämmer inte med källorna: namnet Johannishus togs 1769, inte 1796 (sv.wikipedia Johannishus slott; Länsstyrelsen Blekinge). Länsstyrelsen anger dessutom att uppgiften om ett Johannishus i Livland motbevisades 1919.",
+    "tid": "2026-12-23T20:05:48"
+  },
+  {
+    "id": "2026-12-23-V11",
+    "grupp": "Vuxen",
+    "fraga": "Vem förde expeditionens sista skepp hem till Spanien?",
+    "ersatt_med": "",
+    "orsak": "Introt innehåller ett faktafel: 'Bara ett av dem kom tillbaka' stämmer inte. San Antonio deserterade i Magellans sund och nådde Sevilla i maj 1521 (en.wikipedia Magellan expedition; Fundación Elkano/Google Arts & Culture).",
+    "tid": "2026-12-23T20:05:48"
+  },
+  {
+    "id": "2026-12-23-V15",
+    "grupp": "Vuxen",
+    "fraga": "Vilken fisk ingår i den klassiska worcestershiresåsen?",
+    "ersatt_med": "",
+    "orsak": "Introt återger ursprungshistorien (kemisterna som ställde undan såsen tills den jäst) som fakta. Källan kallar den 'company lore' och säger att receptets ursprung är oklart (en.wikipedia Worcestershire sauce). Visste du att: första flaskorna såldes 1838, märket lanserades 1837.",
+    "tid": "2026-12-23T20:05:48"
+  },
+  {
+    "id": "2026-12-23-B02",
+    "grupp": "Barn",
+    "fraga": "Vilken del av kroppen är allra hårdast?",
+    "ersatt_med": "",
+    "orsak": "Bilden passar inte frågan: den visar två flickor som går på en gräsmatta, inga tänder och inget annat som har med frågan att göra.",
+    "tid": "2026-12-23T20:05:48"
+  }
+]
