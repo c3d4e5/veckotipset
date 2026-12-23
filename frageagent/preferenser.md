@@ -25,6 +25,10 @@ Martin får ändra fritt. Rader som Martin skrivit själv (märkta "Martin:") f�
 - Granskaren byter ut frågor där rätt alternativ sticker ut genom längd eller antal ord ("Amerikansk sekvoja" bland enordsalternativ, 2027-01-02) – gör alla fyra alternativen lika långa och lika formulerade.
 - Superlativfrågor ("världens snabbaste/största") där ett felalternativ kan vara rätt i vardagligt språk byts ut (pilgrimsfalk/gepard, 2027-01-02) – undvik dem eller precisera.
 - Reserver utan bild är oanvändbara för granskaren – varje ny fråga ska ha bild direkt.
+- Granskaren parkerade 3 barnfrågor för att bilden inte visade ämnet alls (gatuscen till "längsta benet", runstenar till vikingaskepp, fuchsior till kolibri, 2026-12-20-påfyllningen). Bilden ska visa själva ämnet – titta på varje bild och välj aldrig efter filnamnet.
+- Felalternativ som också är rätt i vid mening parkeras ("Gräs" när svaret är bambu – bambu är ett gräs). Kontrollera att felalternativen inte är över- eller underbegrepp till rätt svar.
+- Intro som beskriver svaret så att felalternativ faller bort parkeras ("en apparat utan rörliga delar" till kylskåpsfrågan).
+- Visste du att-fakta som kan ha blivit inaktuella (vilka kommuner som ingår i ett område, benämningar som ändrats) parkeras – skriv bara tidlösa fakta.
 
 ## Svårighet
 
@@ -38,3 +42,4 @@ Martin får ändra fritt. Rader som Martin skrivit själv (märkta "Martin:") f�
 - 2026-12-19 – Martin godkände hela förra veckans förslag (27/27) utan kommentarer eller ändringar, och inga reserver kastades. Jag behåller därför upplägget med säsongstema, resonerbara årtalsfrågor och lokala fakta. Inget nytt att undvika ännu. Reservfrågor för barn som var samma fråga som en använd vuxenfråga har tagits bort, och nu undviker jag att skriva samma fråga för båda grupperna.
 - 2026-12-26 – Granskningen av 2026-12-19: 26 använda, 2 kastade (Tomten-dikten "för enkel", adventsljusen för barn), Smygehuk "lite för enkel". Martin bytte bild på 4 frågor och två orimliga felalternativ på en barnfråga. Höjer svårigheten på vuxenfrågor, väljer mindre självklara geografiplatser, rimligare felalternativ och tydligare bilder.
 - 2027-01-02-pafyllning (2026-12-20) – Ingen ny granskning från Martin. Granskaren bytte 3 vuxenfrågor 2027-01-02: mörk siluettbild, rätt alternativ som stack ut genom längd, och en superlativfråga med två möjliga svar. Skriver nu alternativ av samma längd/form och undviker tvetydiga superlativ.
+- 2027-01-02-pafyllning-2 (2026-12-23) – Ingen ny granskning från Martin. Granskaren parkerade 9 av 38 påfyllningsfrågor: 3 barnfrågor med bilder som inte visade ämnet, en GeoOmråde för vuxna (regeln har sedan förtydligats: tillåtet som reserv), ett felalternativ som också var rätt (gräs/bambu), ett intro som uteslöt alternativ och två inaktuella visste du att. Tittar noggrannare på varje bild och kontrollerar över-/underbegrepp bland felalternativen.
