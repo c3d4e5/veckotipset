@@ -68,7 +68,7 @@ def fel(text: str, kod: int = 1) -> None:
 
 
 def senast_stangda_lordag(idag: dt.date | None = None) -> dt.date:
-    """Rundan öppnar lördag och stänger torsdag; resultatet kommer på fredag. Lördagen före i dag."""
+    """Rundan öppnar lördag och stänger fredag kl. 20. Lördagen före i dag (på en lördag: för en vecka sedan)."""
     idag = idag or dt.date.today()
     dagar = (idag.weekday() - 5) % 7 or 7
     return idag - dt.timedelta(days=dagar)
@@ -464,6 +464,13 @@ def cmd_tips(_a) -> None:
         print("INGA AKTIVA TIPS")
 
 
+def stanger_text(stanger: str, datum: bool = True) -> str:
+    """'2026-12-25 20:00' (från sajten) -> 'fredag 2026-12-25 kl. 20.00', eller utan datum."""
+    d = dt.datetime.strptime(stanger, "%Y-%m-%d %H:%M")
+    dag = ("måndag", "tisdag", "onsdag", "torsdag", "fredag", "lördag", "söndag")[d.weekday()]
+    return f"{dag} {d.date().isoformat() + ' ' if datum else ''}kl. {d:%H.%M}"
+
+
 def cmd_paminnelse(a) -> None:
     """Veckans öppna runda för ett tips: mapp och data till påminnelseinlägget."""
     if a.test:
@@ -471,7 +478,7 @@ def cmd_paminnelse(a) -> None:
         data = {"slug": a.tips, "namn": "Ronneby-tipset", "ort": "Ronneby", "url": f"https://veckotipset.cedconab.se/{a.tips}",
                 "antal_lappar": 13, "admins": 1,
                 "runda": {"vecka": lordag, "oppen": True, "status": "klar", "stanger": "", "priser": ""}}
-        data["runda"]["stanger"] = (dt.date.fromisoformat(lordag) + dt.timedelta(days=5)).isoformat() + " 23:59"
+        data["runda"]["stanger"] = (dt.date.fromisoformat(lordag) + dt.timedelta(days=6)).isoformat() + " 20:00"
     else:
         bas, nyckel = las_konfig()
         data = hamta_json(f"{bas}/api/agent/socialt?nyckel={nyckel}&tips={a.tips}")
@@ -485,10 +492,9 @@ def cmd_paminnelse(a) -> None:
     data.update({"typ": "paminnelse", "tips": a.tips, "slinga": data["namn"], "vecka": r["vecka"],
                  "veckonummer": dt.date.fromisoformat(r["vecka"]).isocalendar().week, "idag": dt.date.today().isoformat()})
     (mapp / "data.json").write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
-    stanger = dt.date.fromisoformat(r["stanger"][:10])
     print(f"MAPP: {mapp}")
     print(f"Tips: {data['namn']} ({data['ort']})  Adress: {data['url']}")
-    print(f"Runda: öppnade lördag {r['vecka']}, stänger torsdag {stanger.isoformat()} kl. 23.59 (vecka {data['veckonummer']})")
+    print(f"Runda: öppnade lördag {r['vecka']}, stänger {stanger_text(r['stanger'])} (vecka {data['veckonummer']})")
     print(f"Lappar: {data['antal_lappar']}  I dag: {data['idag']}")
     print("Priser:", (r["priser"] or "(inga angivna)").replace("\n", " / "))
     texter = PROFILER / a.tips / "texter.md"
@@ -502,7 +508,7 @@ def cmd_paminnelsebild(a) -> None:
     data = json.loads((mapp / "data.json").read_text(encoding="utf-8"))
     profil = las_profil(data.get("tips"))
     rubrik = a.rubrik or "Veckans frågor är ute!"
-    under = a.underrubrik or f"{data.get('antal_lappar') or 13} nya frågor · öppet till torsdag kl. 23.59"
+    under = a.underrubrik or f"{data.get('antal_lappar') or 13} nya frågor · öppet till {stanger_text(data['runda']['stanger'], False)}"
     for namn, (b, h) in {"paminnelse_facebook.jpg": (1200, 1200), "paminnelse_instagram.jpg": (1080, 1350)}.items():
         duk = Image.new("RGB", (b, h), profil["bakgrund"])
         d = ImageDraw.Draw(duk)

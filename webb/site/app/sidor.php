@@ -11,9 +11,9 @@ function sida_start_hem(): void
     $lu = logga_url($s);
     echo '<section class="kort hero">' . ($lu !== '' ? '<img class="presentationslogga" src="' . h($lu) . '" alt="">' : '') . '<h1>' . h($s['namn']) . '</h1>'
         . '<p>En tipspromenad med 13 lappar längs slingan' . (trim((string)($s['langd'] ?? '')) !== '' ? ', ca ' . h(trim($s['langd'])) : '') . '. Skanna en lapp med mobilkameran, svara på frågan och gå vidare. '
-        . 'Nya frågor varje lördag – rätt svar och vinnare på fredagen.</p>' . testinfo($s);
+        . 'Nya frågor varje lördag – rätt svar och vinnare på fredagskvällen.</p>' . testinfo($s);
     if ($runda) {
-        echo '<p class="status oppen">Veckans runda är öppen till torsdag kl. 23.59.</p>';
+        echo '<p class="status oppen">Veckans runda är öppen till ' . RUNDA_STANGER_TEXT . '.</p>';
         if ($d && ($reg = registrering((int)$d['id'], (int)$runda['id']))) {
             $svarade = array_map('intval', array_column(rader('SELECT lapp_nr FROM svar WHERE registrering_id = ?', [$reg['id']]), 'lapp_nr'));
             $antal = count(valda_fragor((int)$runda['id'], $reg['grupp'])) ?: 13;
@@ -28,8 +28,8 @@ function sida_start_hem(): void
         } else {
             echo '<p>Gå till valfri lapp på slingan och skanna den för att börja. Vuxna betalar ' . (int)$s['pris_vuxen'] . ' kr, barn är gratis.</p>';
         }
-    } elseif ((int)nu()->format('N') === 5) {
-        echo '<p class="status">Veckans runda är stängd. Resultatet publiceras under fredagen och nästa runda öppnar '
+    } elseif (!runda_oppen(rundans_lordag())) {
+        echo '<p class="status">Veckans runda är stängd. Resultatet publiceras under kvällen och nästa runda öppnar '
             . h(veckodag_text(nasta_lordag())) . ' kl. 00.00.</p>';
     } else {
         echo '<p class="status">Veckans frågor är inte klara än. Titta in snart igen!</p>';
@@ -148,8 +148,8 @@ function sida_lapp(string $kod): void
     $runda = aktuell_runda();
     if (!$runda) {
         $rubrik = 'Rundan är stängd';
-        $text = (int)nu()->format('N') === 5
-            ? 'Fredag är resultatdag. <a href="' . url('/resultat') . '">Se resultatet</a> när det har publicerats. Nästa runda öppnar ' . h(veckodag_text(nasta_lordag())) . ' kl. 00.00.'
+        $text = !runda_oppen(rundans_lordag())
+            ? 'Rundan stängde ' . RUNDA_STANGER_TEXT . '. <a href="' . url('/resultat') . '">Se resultatet</a> när det har publicerats. Nästa runda öppnar ' . h(veckodag_text(nasta_lordag())) . ' kl. 00.00.'
             : 'Veckans frågor är inte klara än. Försök igen om en stund.';
         felsida(200, $rubrik, $text);
     }
@@ -675,7 +675,7 @@ function sida_registrera(): void
 {
     $runda = aktuell_runda();
     if (!$runda) {
-        felsida(200, 'Ingen öppen runda', 'Det går att registrera sig när veckans runda är öppen (lördag–torsdag).');
+        felsida(200, 'Ingen öppen runda', 'Det går att registrera sig när veckans runda är öppen (lördag till ' . RUNDA_STANGER_TEXT . ').');
     }
     sessionsstart();
     $s = slinga();
@@ -1015,7 +1015,7 @@ function sida_avslut(): void
     }
     echo '<p class="bekraftelse">✓ Alla dina svar är inskickade – du är med i veckans tävling.'
         . ($barn && !$barn_kvar ? ' ' . h(genitiv($barn['namn'])) . ' svar är också inskickade.' : '') . '<br>'
-        . '<small>Rätt svar och vinnare kommer på fredag. Resten av sidan är frivillig, du kan stänga den nu.</small></p>'
+        . '<small>Rätt svar och vinnare kommer på fredag kväll. Resten av sidan är frivillig, du kan stänga den nu.</small></p>'
         . presentation()
         . sociala_lankar('Följ ' . slinga()['namn'] . ' – där kommer veckans svar och vinnare')
         // Barn får ingen fråga om bild
@@ -1066,7 +1066,7 @@ function sida_missade(array $runda, array $reg, array $kvar): void
             . ($n === 1 ? '' : 'De kommer en i taget. ') . ($reg['grupp'] === 'Barn' ? '' : 'Klockan startar när du trycker på Visa frågan.') . '</p>'
             . '<p><a class="knapp stor" href="' . h(url('/ikapp?svara=1')) . '">Ja, svara nu</a></p>'
             . '<p><a class="knapp sekundar" href="' . h(url('/')) . '">Nej, jag går tillbaka</a></p>'
-            . '<p class="hjalp">Rundan är öppen till torsdag kl. 23.59. Du kan skanna ' . ($n === 1 ? 'lappen' : 'lapparna') . ' när som helst till dess.</p></section>';
+            . '<p class="hjalp">Rundan är öppen till ' . RUNDA_STANGER_TEXT . '. Du kan skanna ' . ($n === 1 ? 'lappen' : 'lapparna') . ' när som helst till dess.</p></section>';
         sida_slut();
         return;
     }
@@ -1323,7 +1323,7 @@ function sida_mina_sidor(): void
         }
     }
     // Tidigare veckor: poäng, placering och – utfällbart – frågorna med egna svar. Bara publicerade rundor,
-    // så att veckans frågor och rätta svar aldrig syns innan fredagen. Barn på den vuxnes telefon visas också.
+    // så att veckans frågor och rätta svar aldrig syns innan resultatet är publicerat. Barn på den vuxnes telefon visas också.
     $personer = array_merge([$d], rader('SELECT * FROM deltagare WHERE foralder_id = ? ORDER BY id', [$d['id']]));
     foreach ($personer as $p) {
         $hist = rader('SELECT r.*, rg.id AS reg_id, rg.grupp FROM registreringar rg JOIN rundor r ON r.id = rg.runda_id
@@ -1391,7 +1391,7 @@ function sida_resultat(?string $vecka = null): void
         ? rad('SELECT * FROM rundor WHERE slinga_id = ? AND vecka = ? AND status = \'publicerad\'', [$s['id'], $vecka])
         : rad('SELECT * FROM rundor WHERE slinga_id = ? AND status = \'publicerad\' ORDER BY vecka DESC LIMIT 1', [$s['id']]);
     if (!$runda) {
-        felsida(200, 'Inget resultat än', 'Resultatet publiceras på fredagar.');
+        felsida(200, 'Inget resultat än', 'Resultatet publiceras på fredagskvällar.');
     }
     $d = deltagare();
     sida_start('Resultat ' . $runda['vecka'], ['karta' => true]);

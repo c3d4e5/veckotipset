@@ -210,7 +210,7 @@ function admin_resultat(): void
     $s = slinga();
     $vecka = admin_vecka();
     if ((int)nu()->format('N') === 5 && empty($_GET['vecka'])) {
-        $vecka = rundans_lordag(); // på fredagen gäller rundan som just stängt
+        $vecka = rundans_lordag(); // på fredagen gäller rundan som stänger kl. 20
     }
     $runda = hamta_runda((int)$s['id'], $vecka);
     if ($_SERVER['REQUEST_METHOD'] === 'POST' && $runda) {
@@ -220,7 +220,7 @@ function admin_resultat(): void
             flash('Priserna är sparade.');
         } elseif (post('atgard') === 'publicera') {
             if (runda_oppen($runda['vecka'])) {
-                flash('Rundan är fortfarande öppen – resultatet kan publiceras från fredag.');
+                flash('Rundan är fortfarande öppen – resultatet kan publiceras från ' . RUNDA_STANGER_TEXT . '.');
             } else {
                 ratta_om_saknade((int)$runda['id']);
                 q("UPDATE rundor SET status = 'publicerad', publicerad_tid = ? WHERE id = ?", [nu_sql(), $runda['id']]);

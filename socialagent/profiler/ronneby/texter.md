@@ -26,8 +26,8 @@ Skrivet 2026-12-19 utifrån Ronneby-tipsets inställningar på sajten. Texterna 
 > **Så funkar det**
 > 📱 Skanna en lapp med mobilkameran, svara på frågan och gå vidare till nästa.
 > 🔢 Börja vid vilken lapp du vill. Missar du en lapp svarar du på båda frågorna vid nästa.
-> 📅 Nya frågor varje lördag. Rundan är öppen till torsdag kl. 23.59.
-> 🏆 På fredagen kommer rätt svar och veckans vinnare.
+> 📅 Nya frågor varje lördag. Rundan är öppen till fredag kl. 20.00.
+> 🏆 På fredagskvällen kommer rätt svar och veckans vinnare.
 > 👨‍👩‍👧 Vuxna betalar 30 kr och barn går gratis, med egna barnfrågor.
 >
 > **Pengarna stannar i Ronneby**
@@ -37,7 +37,7 @@ Skrivet 2026-12-19 utifrån Ronneby-tipsets inställningar på sajten. Texterna 
 
 ### Instagram – bio (max 150 tecken)
 
-> Tipspromenad i Ronneby Brunnsskog 🌲 13 QR-lappar, ca 2,5 km. Nya frågor varje lördag, vinnare på fredag 🏆 Länk nedan 👇
+> Tipspromenad i Ronneby Brunnsskog 🌲 13 QR-lappar, ca 2,5 km. Nya frågor varje lördag, vinnare på fredag kväll 🏆 Länk nedan 👇
 
 Lägg `[LÄNK]` i länkfältet på profilen.
 
@@ -53,8 +53,8 @@ Lägg `[LÄNK]` i länkfältet på profilen.
 >
 > Just nu kör vi några veckors test. Då kostar det ingenting, och vi delar inte ut några priser än. Vi vill hellre att du provar, tycker till och hjälper oss att göra det riktigt bra.
 >
-> 📅 Nya frågor varje lördag. Rundan är öppen till torsdag kväll.
-> 🏆 Rätt svar och topplista kommer på fredagen.
+> 📅 Nya frågor varje lördag. Rundan är öppen till fredag kl. 20.00.
+> 🏆 Rätt svar och topplista kommer på fredagskvällen.
 > 👨‍👩‍👧 Barn är välkomna och har egna frågor.
 >
 > Börja här: [LÄNK]
@@ -69,7 +69,7 @@ Lägg `[LÄNK]` i länkfältet på profilen.
 >
 > Just nu testar vi i några veckor. Det är gratis att vara med, och vi delar inte ut några priser än. Tyck gärna till!
 >
-> Nya frågor varje lördag, rätt svar och topplista på fredag 🏆
+> Nya frågor varje lördag, rätt svar och topplista på fredag kväll 🏆
 > Länk i profilen 👆
 >
 > #ronnebytipset #veckotipset #ronneby #tipspromenad #brunnsskogen #blekinge #promenad #frågesport #quiz #utomhus #helgtips #lokalt
@@ -85,8 +85,8 @@ Lägg `[LÄNK]` i länkfältet på profilen.
 > 1️⃣ Gå till elljusspåret i Ronneby Brunnsskog. Där sitter 13 lappar med QR-koder.
 > 2️⃣ Skanna en lapp med mobilkameran. Du kan börja vid vilken lapp du vill.
 > 3️⃣ Svara på frågan och gå vidare till nästa lapp. Missar du en lapp svarar du på båda frågorna vid nästa.
-> 4️⃣ Rundan är öppen från lördag morgon till torsdag kl. 23.59.
-> 5️⃣ På fredagen kommer rätt svar, veckans topplista och vinnaren.
+> 4️⃣ Rundan är öppen från lördag morgon till fredag kl. 20.00.
+> 5️⃣ På fredagskvällen kommer rätt svar, veckans topplista och vinnaren.
 >
 > 💡 Lägg till Ronneby-tipset på hemskärmen, så öppnas det som en app med en knapp för att skanna. Slå gärna på notiser, så får du veta när nya frågor är ute.
 >
@@ -103,8 +103,8 @@ Under testperioden: byt raden om 30 kr mot "Under testperioden är det gratis f�
 >
 > 📍 13 QR-lappar längs elljusspåret i Brunnsskogen
 > 📱 Skanna, svara och gå vidare. Börja var du vill!
-> 📅 Nya frågor lördag, öppet till torsdag kväll
-> 🏆 Rätt svar och vinnare på fredag
+> 📅 Nya frågor lördag, öppet till fredag kl. 20.00
+> 🏆 Rätt svar och vinnare på fredag kväll
 > 🛍️ Priser från lokala handlare
 > 💚 Överskottet går till unga i Ronneby
 >
@@ -116,11 +116,11 @@ Under testperioden: byt raden om 30 kr mot "Under testperioden är det gratis f�
 
 ## 4. Varje vecka
 
-Fredagens resultatinlägg skriver Facebook-agenten. De här två kan du använda på lördag och torsdag.
+Lördagens resultatinlägg skriver Facebook-agenten. De här två kan du använda på lördag och fredag.
 
 ### Lördag – nya frågor ute
 
-> God morgon Ronneby! ☀️ Veckans nya frågor sitter uppe längs elljusspåret i Brunnsskogen. 13 lappar väntar, och en av dem handlar om Ronneby. Rundan är öppen till torsdag kväll. Trevlig promenad! 🌲
+> God morgon Ronneby! ☀️ Veckans nya frågor sitter uppe längs elljusspåret i Brunnsskogen. 13 lappar väntar, och en av dem handlar om Ronneby. Rundan är öppen till fredag kl. 20.00. Trevlig promenad! 🌲
 >
 > [LÄNK]
 >
@@ -130,9 +130,9 @@ Instagram: samma text, "Länk i profilen 👆" i stället för länken, och hash
 
 Raden om Ronneby förutsätter att veckans lokala fråga handlar om Ronneby. Stryk den om det inte stämmer.
 
-### Torsdag – sista chansen
+### Fredag – sista chansen
 
-> Har du gått veckans runda? ⏰ Ronneby-tipset stänger i kväll kl. 23.59. En kvällspromenad längs elljusspåret, kanske? I morgon kommer rätt svar och veckans vinnare! 🏆
+> Har du gått veckans runda? ⏰ Ronneby-tipset stänger i dag kl. 20.00. En promenad längs elljusspåret, kanske? I kväll kommer rätt svar och veckans vinnare! 🏆
 >
 > [LÄNK]
 >
@@ -172,6 +172,6 @@ Raden om Ronneby förutsätter att veckans lokala fråga handlar om Ronneby. Str
 
 ### Bilder från promenaden
 
-> Har du tagit en fin bild längs slingan? 📸 Skicka den när du svarar på frågorna, så kan den komma med i fredagens kollage. Vi publicerar bara bilder som du själv har godkänt.
+> Har du tagit en fin bild längs slingan? 📸 Skicka den när du svarar på frågorna, så kan den komma med i lördagens kollage. Vi publicerar bara bilder som du själv har godkänt.
 >
 > #Ronnebytipset #Brunnsskogen #Ronneby

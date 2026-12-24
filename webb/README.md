@@ -53,7 +53,7 @@ släpps in utan betalning med status `test`. Båda delarna byts med inställning
 
 ### Testa utan att vänta på lördag
 
-En runda är öppen lördag 00:00–torsdag 23:59. I testläget kan du godkänna rundan för den pågående veckan (välj
+En runda är öppen lördag 00:00–fredag 20:00 (`runda_slut()` i `app/karna.php`). I testläget kan du godkänna rundan för den pågående veckan (välj
 veckan i admin) så öppnas den direkt. Skriv ut lapparna på vanligt papper (**Lappar → Skriv ut QR-lappar**) och
 skanna dem med telefonen, eller öppna `/p/<kod>` direkt.
 
@@ -212,7 +212,7 @@ Kontrollerat på testdomänen samma dag: testrundorna var borta i alla tips och 
   lapp 13 granskad, frågorna granskade och rundan godkänd, priser ifyllda, flaggade svar granskade, resultatet
   publicerat, Facebook-inlägget) med ✓/○, länk till var steget görs och sista dag
   ("senast fredag · om 3 dagar"). Gul markering när det är högst en dag kvar, röd när steget är försenat. Förberedelser ska
-  vara klara fredagen före rundan, resultatstegen fredagen efter. Lokal admin ser alla steg men har bara länkar till sina
+  vara klara fredagen före rundan, resultatstegen fredagen efter och Facebook-steget lördagen efter. Lokal admin ser alla steg men har bara länkar till sina
   egna; huvudadminens steg står som "(görs av huvudadmin)". Facebook-steget är en bock som admin sätter själv
   (`rundor.facebook_tid`, schemaversion 19).
 - **Testinfo:** så länge tipset inte tar betalt (ingen Swish, `testinfo()` i `app/betalning.php`) visas rutan
@@ -222,24 +222,29 @@ Kontrollerat på testdomänen samma dag: testrundorna var borta i alla tips och 
   bockar i alla flaggade svar som inte är granskade och byter till *Bocka ur alla*. Inget sparas förrän man trycker
   *Markera valda som granskade*, som finns både ovanför och under tabellen. Knappen syns bara när det finns rutor.
 
-## Veckoflödet: vem gör vad (2026-12-19)
+## Veckoflödet: vem gör vad (nya tider 2026-12-24)
 
-Agenterna i molnet behöver inte datorn; bara Facebook-agenten gör det. Din publicering på fredagen styr både
+Agenterna i molnet behöver inte datorn; bara Facebook-agenten gör det. Din publicering på fredagskvällen styr både
 Facebook-inlägget och lördagsmejlet.
 
 | När | Vem | Vad |
 | --- | --- | --- |
 | Varje dag 07.00 | Quizagenten (molnet) | Gör beställda quizfrågor, skickar dem till sajten och sparar i GitHub. Avslutar direkt om inget är beställt. |
+| Tisdag 10.00 | Sociala medier-agenten (molnet) | Mejlar ett påminnelseinlägg till tipsens admins. |
 | Onsdag 18.00 | Frågeagenten (molnet) | Hämtar granskningen, gör frågorna en vecka i förväg (lördagen efter kommande), laddar upp dem som utkast i alla tips och sparar i GitHub. |
 | Onsdag 21.00 | Granskningsagenten (molnet) | Granskar omgången mot `granskningsregler.md`, byter ut frågor som bryter mot en regel, laddar upp på nytt. Sajten godkänner rundan och mejlar huvudadmin via Brevo. |
 | Fram till rundan öppnar | Huvudadmin (frivilligt) | Läser granskarens rapport, granskar och ändrar frågor, avgör de parkerade. |
 | Fram till lördag 00.00 | Lokala admins | Granskar tipsets egna frågor på lapp 13. |
-| Torsdag 23.59 | Sajten | Rundan stänger. |
-| Fredag | Sajten, mejl via Brevo | Rättar om saknade svar och mejlar admins att resultatet väntar på godkännande. |
-| Fredag före 14.00 | Huvudadmin | Granskar flaggade svar och publicerar rätt svar och vinnare. |
-| Fredag 14.00 | Facebook-agenten (datorn, Chrome) | Gör ett utkast om resultatet i Business Suite; du publicerar inlägget. |
+| Torsdag från 17.00 | Sajten | Skickar notis till dem som har frågor kvar. |
+| Fredag 20.00 | Sajten | Rundan stänger. |
+| Fredag 20.30 | Sajten, mejl via Brevo | Rättar om saknade svar och mejlar admins att resultatet väntar på godkännande. |
+| Fredag före 23.00 | Huvudadmin | Granskar flaggade svar och publicerar rätt svar och vinnare. |
 | Lördag 00.00 | Sajten | Den nya rundan öppnar. |
+| Lördag 05.00 | Facebook-agenten (datorn, Chrome) | Gör ett utkast om resultatet i Business Suite. |
+| Lördag 05.00 | Sociala medier-agenten (molnet) | Mejlar resultatinlägget till tipsens admins. |
+| Lördag före 10.00 | Huvudadmin | Granskar och publicerar Facebook-utkastet. |
 | Lördag från 07.00 | Sajten, mejl via Brevo | Lördagsmejlet till deltagare som vill ha det, om förra rundan är publicerad. |
+| Lördag efter 08.00 | Sajten | Notis om att nya frågor är ute. Resultatnotisen kommer minst 10 minuter senare om resultatet publicerades efter kl. 21. |
 | När som helst | Sajten, mejl via Brevo | Inloggningskoder och -länkar, adminkoder och admininbjudningar (högst 300 mejl per dygn på gratisplanen). |
 
 ## E-post via Brevo (2026-12-19)

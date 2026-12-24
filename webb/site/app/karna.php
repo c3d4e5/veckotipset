@@ -463,7 +463,10 @@ function stang_utgangna(array $reg): void
 }
 
 // ------------------------------------------------------------------ tid och veckocykel
-// En runda öppnar lördag 00:00 och stänger torsdag 23:59:59. Fredag är resultatdag.
+// En runda öppnar lördag 00:00 och stänger fredag 20:00 (sedan 2026-12-24, förut torsdag 23:59). Resultatet publiceras
+// på fredagskvällen. Ändras tiden: ändra också texten i assets/app.js och socialagent/ och frageagent/.
+const RUNDA_STANGER_TEXT = 'fredag kl. 20.00';
+
 function nu(): DateTimeImmutable
 {
     $tz = new DateTimeZone(konfig('tidszon'));
@@ -476,7 +479,7 @@ function nu_sql(): string
     return nu()->format('Y-m-d H:i:s');
 }
 
-/** Lördagen för rundan som gäller vid tidpunkten $t (fredag räknas till rundan som just stängt). */
+/** Lördagen för rundan som gäller vid tidpunkten $t (hela fredagen räknas till rundan som stänger då). */
 function rundans_lordag(?DateTimeImmutable $t = null): string
 {
     $t = ($t ?? nu())->setTime(0, 0);
@@ -484,12 +487,17 @@ function rundans_lordag(?DateTimeImmutable $t = null): string
     return $t->modify("-$dagar days")->format('Y-m-d');
 }
 
+/** När rundan som öppnar lördag $lordag stänger: fredagen efter kl. 20.00. */
+function runda_slut(string $lordag, ?DateTimeZone $tz = null): DateTimeImmutable
+{
+    return (new DateTimeImmutable($lordag . ' 00:00:00', $tz ?? nu()->getTimezone()))->modify('+6 days')->setTime(20, 0);
+}
+
 function runda_oppen(string $lordag, ?DateTimeImmutable $t = null): bool
 {
     $t = $t ?? nu();
     $start = new DateTimeImmutable($lordag . ' 00:00:00', $t->getTimezone());
-    $slut = $start->modify('+6 days'); // fredag 00:00
-    return $t >= $start && $t < $slut;
+    return $t >= $start && $t < runda_slut($lordag, $t->getTimezone());
 }
 
 function nasta_lordag(?DateTimeImmutable $t = null): string

@@ -316,7 +316,7 @@ function admin_logga_ut(): void
     till('/admin/logga-in');
 }
 
-/** Vilken runda adminsidan gäller: ?vecka=ÅÅÅÅ-MM-DD, annars aktuell (eller nästa om det är fredag). */
+/** Vilken runda adminsidan gäller: ?vecka=ÅÅÅÅ-MM-DD, annars aktuell (hela fredagen räknas till rundan som stänger då). */
 function admin_vecka(): string
 {
     $v = (string)($_GET['vecka'] ?? $_POST['vecka'] ?? '');
@@ -351,13 +351,13 @@ function steg_frist(string $datum, bool $klar): array
     return [$text, $klar ? 'klar' : ($n < 0 ? 'forsenat' : ($n <= 1 ? 'snart' : ''))];
 }
 
-/** Veckans steg för en runda (lördag $vecka): förberedelser till fredagen innan, resultatet fredagen efter. */
+/** Veckans steg för en runda (lördag $vecka): förberedelser till fredagen innan, resultatet fredagen efter, Facebook lördagen efter. */
 function admin_steglista(array $s, string $vecka, string $rubrik, bool $lokal): string
 {
     $runda = hamta_runda((int)$s['id'], $vecka);
     $fore = (new DateTimeImmutable($vecka))->modify('-1 day')->format('Y-m-d');
     $efter = (new DateTimeImmutable($vecka))->modify('+6 days')->format('Y-m-d');
-    $stangd = nu() >= new DateTimeImmutable($efter . ' 00:00:00', nu()->getTimezone());
+    $stangd = nu() >= runda_slut($vecka);
     $rid = $runda ? (int)$runda['id'] : 0;
     $antal = $rid ? (int)varde('SELECT COUNT(*) FROM fragor WHERE runda_id = ? AND vald = 1', [$rid]) : 0;
     $lapp13 = $rid ? rader('SELECT granskning FROM fragor WHERE runda_id = ? AND vald = 1 AND nr = ?', [$rid, LOKAL_LAPP]) : [];
@@ -374,7 +374,7 @@ function admin_steglista(array $s, string $vecka, string $rubrik, bool $lokal): 
         ['Frågorna granskade och rundan godkänd', $status !== 'utkast', '/admin/granska' . $v, $fore, '', true],
         ['Veckans priser ifyllda', trim((string)($runda['priser'] ?? '')) !== '', '/admin/resultat' . $v, $fore, '', false],
         ['Flaggade svar granskade', $stangd && $flaggade === 0, '/admin/svar' . $v . '&flaggade=1', $efter,
-            $stangd ? ($flaggade ? "$flaggade kvar" : '') : 'efter torsdag' . ($flaggade ? " · $flaggade flaggade hittills" : ''), false],
+            $stangd ? ($flaggade ? "$flaggade kvar" : '') : 'efter ' . RUNDA_STANGER_TEXT . ($flaggade ? " · $flaggade flaggade hittills" : ''), false],
         ['Resultatet godkänt och publicerat', $status === 'publicerad', '/admin/resultat' . $v, $efter, '', false],
     ];
     $ut = '<div class="steglista"><h2>' . h($rubrik) . ' <small>' . h(veckodag_text($vecka)) . '</small></h2><ol>';
@@ -386,7 +386,7 @@ function admin_steglista(array $s, string $vecka, string $rubrik, bool $lokal): 
     }
     // Facebook-inlägget: sajten vet inte om det är publicerat, admin bockar av själv
     $fb = $runda['facebook_tid'] ?? null;
-    [$fristtext, $klass] = steg_frist($efter, (bool)$fb);
+    [$fristtext, $klass] = steg_frist((new DateTimeImmutable($vecka))->modify('+7 days')->format('Y-m-d'), (bool)$fb);
     $ut .= '<li class="' . $klass . '"><span class="bock" aria-hidden="true">' . ($fb ? '✓' : '○') . '</span><span>'
         . '<form method="post" class="inline">' . csrf_falt() . '<input type="hidden" name="atgard" value="facebook"><input type="hidden" name="vecka" value="' . h($vecka) . '">'
         . '<label class="kryss liten"><input type="checkbox" name="klar" value="1"' . ($fb ? ' checked' : '') . ' onchange="this.form.submit()"> Facebook-inlägget publicerat</label></form>'

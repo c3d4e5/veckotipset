@@ -36,14 +36,22 @@ function markera(string $namn): void
     q('REPLACE INTO jobb (namn, senast) VALUES (?, ?)', [$namn, nu_sql()]);
 }
 
-/** Fredag (rundan stängd): rätta om det som inte gick att rätta direkt, och tala om för admin att resultatet väntar. */
+/**
+ * Fredag från kl. 20.30 (rundan stängde kl. 20): rätta om det som inte gick att rätta direkt, och tala om för admin att
+ * resultatet väntar. Kördes inget jobb på fredagskvällen tas det igen på lördagen.
+ */
 function jobb_fredag(array $s): array
 {
     $t = nu();
-    if ((int)$t->format('N') !== 5) {
+    $dag = (int)$t->format('N');
+    if ($dag === 5 && $t->format('H:i') >= '20:30') {
+        $lordag = rundans_lordag($t);
+    } elseif ($dag === 6) {
+        $lordag = rundans_lordag($t->modify('-1 day'));
+    } else {
         return [];
     }
-    $runda = hamta_runda((int)$s['id'], rundans_lordag($t));
+    $runda = hamta_runda((int)$s['id'], $lordag);
     if (!$runda || $runda['status'] !== 'klar' || gjort('fredag:' . $runda['id'])) {
         return [];
     }
@@ -54,7 +62,7 @@ function jobb_fredag(array $s): array
     foreach (rader('SELECT epost FROM admins WHERE slinga_id IS NULL OR slinga_id = ?', [$s['id']]) as $a) {
         skicka_mejl($a['epost'], "{$s['namn']}: resultatet väntar på godkännande",
             "Rundan som öppnade {$runda['vecka']} är stängd.\n\nDeltagare: $deltagare\nFlaggade svar att granska: $flaggade\n\n"
-            . "Granska och publicera: " . url('/admin/resultat?tips=' . rawurlencode($s['slug'])) . "\n");
+            . "Granska och publicera: " . url('/admin/resultat?tips=' . rawurlencode($s['slug']) . '&vecka=' . $runda['vecka']) . "\n");
     }
     return ["{$s['slug']}: fredag klar för runda {$runda['vecka']} ($n svar omrättade)"];
 }
@@ -87,7 +95,7 @@ function jobb_lordagsmejl(array $s): array
     }
     $text .= "\nRätt svar och hela resultatet: " . url('/resultat/' . $runda['vecka']) . "\n";
     if ($ny && $ny['status'] !== 'utkast') {
-        $text .= "\nNya frågor ligger ute nu! Rundan är öppen till torsdag kl. 23.59.\n";
+        $text .= "\nNya frågor ligger ute nu! Rundan är öppen till " . RUNDA_STANGER_TEXT . ".\n";
     }
     $skickade = 0;
     // En gång per e-postadress (en förälder med flera barn får ett mejl), bara de som gått den här slingan senaste 10 veckorna.

@@ -102,7 +102,7 @@
       return '<p><strong>Du missade lapp ' + lista + '.</strong> Vill du svara på ' + (k.length > 1 ? 'dem' : 'den') + ' nu?</p>'
         + '<p><a class="knapp stor" href="' + VT.bas + '/ikapp?svara=1">Ja, svara nu</a></p>'
         + '<p><a class="knapp sekundar" href="' + VT.bas + '/">Nej, jag går tillbaka</a></p>'
-        + '<p class="hjalp">Rundan är öppen till torsdag kl. 23.59, så du kan skanna ' + (k.length > 1 ? 'lapparna' : 'lappen') + ' senare.</p>';
+        + '<p class="hjalp">Rundan är öppen till fredag kl. 20.00, så du kan skanna ' + (k.length > 1 ? 'lapparna' : 'lappen') + ' senare.</p>';
     }
     return (j.kvar && j.kvar.length ? '<p>Gå vidare till nästa lapp. Kvar: lapp ' + j.kvar.join(', ') + '.</p>' : '<p>Gå vidare till nästa lapp.</p>')
       + '<button class="knapp stor" data-skanna>Skanna nästa QR-kod</button>';

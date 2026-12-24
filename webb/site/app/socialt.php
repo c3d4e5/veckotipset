@@ -37,7 +37,6 @@ function socialt_info(array $t): void
     $lordag = rundans_lordag();
     $r = hamta_runda((int)$t['id'], $lordag);
     $godkand = $r && $r['status'] !== 'utkast';
-    $stanger = (new DateTimeImmutable($lordag))->modify('+5 days')->format('Y-m-d');
     json_svar([
         'slug' => $t['slug'], 'namn' => $t['namn'], 'ort' => $t['ort'],
         'url' => tips_url($t, '/'),
@@ -46,7 +45,7 @@ function socialt_info(array $t): void
             'vecka' => $lordag,
             'oppen' => $godkand && runda_oppen($lordag),
             'status' => $r['status'] ?? 'saknas',
-            'stanger' => $stanger . ' 23:59',
+            'stanger' => runda_slut($lordag)->format('Y-m-d H:i'),
             'priser' => $godkand ? (string)($r['priser'] ?? '') : '',
         ],
         'admins' => (int)varde('SELECT COUNT(*) FROM admins WHERE slinga_id = ?', [$t['id']]),

@@ -210,13 +210,16 @@ function jobb_push_inre(array $s): array
     $lordag = rundans_lordag($t);
     $runda = hamta_runda((int)$s['id'], $lordag);
 
-    // Nya frågor: rundan är godkänd och öppen (lördag–torsdag). Godkänns den sent skickas notisen då.
+    // Nya frågor: rundan är godkänd och öppen (lördag–fredag kl. 20). Godkänns den sent skickas notisen då.
     if ($runda && $runda['status'] !== 'utkast' && runda_oppen($lordag) && !gjort('push-runda:' . $runda['id'])) {
         [$n, $klart] = push_till_alla($s, 'runda', 'runda:' . $runda['id']);
         if ($klart) {
             markera('push-runda:' . $runda['id']);
         }
         $logg[] = "{$s['slug']}: push om ny runda till $n";
+        // Telefonen hämtar bara det senaste meddelandet. Publicerades resultatet sent på fredagen väntar den notisen till
+        // nästa körning (minst 10 minuter), annars skriver den över notisen om nya frågor.
+        return $logg;
     }
 
     // Påminnelse torsdag från kl. 17 till inloggade som har betalat/registrerat sig men har frågor kvar
@@ -264,8 +267,8 @@ function push_meddelande(array $p): array
     $runda = $id !== '' ? rad('SELECT * FROM rundor WHERE id = ? AND slinga_id = ?', [(int)$id, $s['id']]) : null;
     $namn = $s['namn'];
     $m = match ($sort) {
-        'runda' => ['titel' => "Nya frågor på $namn!", 'text' => 'Veckans runda är öppen till torsdag kl. 23.59. Ta en promenad och skanna lapparna.', 'url' => url('/')],
-        'paminnelse' => ['titel' => "$namn stänger i kväll", 'text' => push_kvar_text($p, $runda), 'url' => url('/')],
+        'runda' => ['titel' => "Nya frågor på $namn!", 'text' => 'Veckans runda är öppen till ' . RUNDA_STANGER_TEXT . '. Ta en promenad och skanna lapparna.', 'url' => url('/')],
+        'paminnelse' => ['titel' => "$namn stänger snart", 'text' => push_kvar_text($p, $runda), 'url' => url('/')],
         'resultat' => ['titel' => "Resultatet är klart – $namn", 'text' => 'Se rätt svar, din poäng och veckans vinnare.',
             'url' => $runda ? url('/resultat/' . $runda['vecka']) : url('/resultat')],
         'admin' => push_admin_text($id) + ['url' => url('/')],
@@ -283,11 +286,11 @@ function push_kvar_text(array $p, ?array $runda): string
             $kvar = count(valda_fragor((int)$runda['id'], $reg['grupp']))
                 - (int)varde('SELECT COUNT(*) FROM svar WHERE registrering_id = ?', [$reg['id']]);
             if ($kvar > 0) {
-                return 'Du har ' . $kvar . ' ' . ($kvar === 1 ? 'fråga' : 'frågor') . ' kvar. Rundan stänger kl. 23.59.';
+                return 'Du har ' . $kvar . ' ' . ($kvar === 1 ? 'fråga' : 'frågor') . ' kvar. Rundan stänger ' . RUNDA_STANGER_TEXT . '.';
             }
         }
     }
-    return 'Rundan stänger kl. 23.59. Hinner du gå klart?';
+    return 'Rundan stänger ' . RUNDA_STANGER_TEXT . '. Hinner du gå klart?';
 }
 
 /** GET /api/push/meddelande?e=<sha256 av endpoint> – service workern hämtar notisens text. */

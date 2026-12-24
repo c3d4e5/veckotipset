@@ -1197,7 +1197,7 @@ def cmd_visa_omgang(a) -> None:
 def cmd_reserver(a) -> None:
     omg = las_omgang(a.vecka)
     i_omg = {qid for _, _, qid in omgangens_lappar(omg)} | lasta_ids(a.vecka)
-    sista =(dt.date.fromisoformat(a.vecka) + dt.timedelta(days=5)).isoformat()   # rundan pågår till torsdag
+    sista =(dt.date.fromisoformat(a.vecka) + dt.timedelta(days=6)).isoformat()   # rundan pågår till fredag kl. 20
     lista = [q for q in las_bank() if q["grupp"] == a.grupp and redo(q) and q["id"] not in i_omg
              and (q.get("slinga") or "") == (a.slinga or "")
              and (not a.kategori or q.get("kategori") == a.kategori)

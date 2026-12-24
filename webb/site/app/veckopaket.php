@@ -421,8 +421,8 @@ function kontrollera_runda(array $runda): array
             if ($q['bild'] && !is_file("$mapp/{$q['bild']}")) {
                 $fel[] = $namn . "bilden {$q['bild']} saknas i paketet.";
             }
-            if ($q['giltig_till'] && $q['giltig_till'] < (new DateTimeImmutable($runda['vecka']))->modify('+5 days')->format('Y-m-d')) {
-                $fel[] = $namn . "frågan gäller bara till {$q['giltig_till']}, men rundan pågår till torsdag.";
+            if ($q['giltig_till'] && $q['giltig_till'] < (new DateTimeImmutable($runda['vecka']))->modify('+6 days')->format('Y-m-d')) {
+                $fel[] = $namn . "frågan gäller bara till {$q['giltig_till']}, men rundan pågår till fredag.";
             }
         }
     }

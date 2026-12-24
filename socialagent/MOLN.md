@@ -6,10 +6,10 @@ mejlar dem till tipsets admins (kopia till huvudadmin) via sajten. **Admin publi
 något, loggar aldrig in någonstans och mejlar bara via `verktyg.py skicka`.
 
 Det finns två körningar. Prompten säger vilken:
-- **Resultat** – fredag kl. 14: veckans topplistor och ett kollage av deltagarnas bilder.
+- **Resultat** – lördag kl. 05: topplistorna från rundan som stängde i går och ett kollage av deltagarnas bilder.
 - **Påminnelse** – tisdag kl. 10: ett kort inlägg som lockar folk att gå veckans tipspromenad.
 
-En runda är öppen lördag 00:00 – torsdag 23:59. På fredagen publiceras resultatet på sajten.
+En runda är öppen lördag 00:00 – fredag 20:00. Resultatet publiceras på sajten på fredagskvällen, före kl. 23.
 
 Alla sökvägar är relativa till mappen där den här filen ligger (`socialagent/` i repot). Kör hjälpskriptet med
 `python verktyg.py <kommando>` från den mappen. Sajtens adress och nyckel finns i miljövariablerna
@@ -29,7 +29,7 @@ Steg 7 i `AGENT.md` (Business Suite i Chrome) gäller **inte** här.
    texter: bakgrund om slingan (plats, längd, pris, vart pengarna går). Använd fakta därifrån bara om de stämmer med
    sajtens data, och skriv aldrig ut något som står inom [hakparentes] där.
 
-## Resultat (fredag)
+## Resultat (lördag)
 För varje tips:
 1. `python verktyg.py hamta --tips <slug>`.
    - `INGET RESULTAT`: hoppa över tipset och skriv det i sammanfattningen (ingen omkörning).
@@ -56,7 +56,7 @@ För varje tips:
      i en tipspromenad?" Variera från vecka till vecka och tänk på datumet (t.ex. om rundan stänger på julafton,
      nyårsafton eller under ett lov).
    - Att veckans frågor är ute: antal lappar, att man skannar QR-koden med mobilen, att det finns barnfrågor och att
-     rundan är öppen till torsdag kl. 23.59.
+     när rundan stänger (dag och klockslag som `paminnelse` skriver ut, normalt fredag kl. 20.00).
    - Priserna om fältet `priser` har innehåll (med de namn som står där), annars inget om priser.
    - Tipsets adress (`url` i datan) och 2–3 hashtaggar sist.
    - **Inga frågor, ämnen eller svar** från veckans runda – du känner inte till dem och ska inte gissa. Inga resultat,

@@ -1,12 +1,12 @@
 # Facebook/Instagram-agenten – så använder du den
 
-Agenten körs automatiskt **fredagar kl. 14.00** (schemalagd uppgift i Claude-appen, "Veckotipset – Facebook-inlägg").
+Agenten körs automatiskt **lördagar kl. 05.00** (schemalagd uppgift i Claude-appen, "Veckotipset – Facebook-inlägg").
 Appen måste vara igång. Är den stängd körs uppgiften nästa gång appen startar. Du kan också starta den själv med
 "Kör nu" i appens lista över schemalagda uppgifter.
 
-## Varje fredag
+## Varje vecka
 
-1. **Publicera resultatet i admin före kl. 14** (Resultat → Publicera). Är det inte publicerat avslutar agenten och
+1. **Publicera resultatet i admin på fredagskvällen, före kl. 23** (rundan stänger kl. 20) (Resultat → Publicera). Är det inte publicerat avslutar agenten och
    säger till. Starta den då med "Kör nu" när du har publicerat.
 2. Öppna `veckor/<rundans lördag>/`. Där finns:
    - `facebook.txt`: inläggstexten med veckans topp 10 och topp 10 för de senaste 10 veckorna (bara vuxna, förnamn + initial)
@@ -14,7 +14,7 @@ Appen måste vara igång. Är den stängd körs uppgiften nästa gång appen sta
    - `kollage_facebook.jpg` (1200×1200) och `kollage_instagram.jpg` (1080×1350)
    - `sammanfattning.md`, `data.json` och `bilder/` (originalbilderna)
 3. **Facebook:** agenten lägger inlägget som **utkast** i Meta Business Suite via Chrome (Chrome måste vara igång och
-   inloggat på Facebook fredag kl. 14). Öppna Business Suite → Innehåll → Inlägg och reels → **Utkast**, granska och tryck
+   inloggat på Facebook lördag kl. 05, och datorn får inte vara i viloläge). Öppna Business Suite → Innehåll → Inlägg och reels → **Utkast**, granska och tryck
    Publicera eller schemalägg. Har agenten inte kunnat lägga utkastet står det i `sammanfattning.md`. Gör då som förut:
    Skapa inlägg → klistra in `facebook.txt` → lägg till `kollage_facebook.jpg`.
 4. **Instagram:** Nytt inlägg → `kollage_instagram.jpg` → klistra in `instagram.txt`.
@@ -28,7 +28,7 @@ Business Suite. I stället mejlar den inläggen till **varje aktivt tips lokala 
 
 | När | Körning | Mejlet innehåller |
 | --- | --- | --- |
-| Fredag kl. 14 | Resultat | Facebook- och Instagram-text med topplistorna, `kollage_facebook.jpg` och `kollage_instagram.jpg` som bilagor |
+| Lördag kl. 05 | Resultat | Facebook- och Instagram-text med topplistorna, `kollage_facebook.jpg` och `kollage_instagram.jpg` som bilagor |
 | Tisdag kl. 10 | Påminnelse | Kort text som lockar till veckans runda, och en bild i tipsets profil (`paminnelse_*.jpg`) |
 
 - Mejlen går via sajten (`POST /api/agent/socialt`, Brevo-nyckeln stannar där), en gång per tips, vecka och typ.
@@ -36,7 +36,7 @@ Business Suite. I stället mejlar den inläggen till **varje aktivt tips lokala 
   committas aldrig – `veckor/` är undantagen från git.
 - Profil per tips: `profiler/<slug>/profil.json` och `logga.png` (kopior från `Städer\<namn>\`). Tips utan egen profil
   får `profiler/veckotipset/`. Nytt tips: kopiera märket på mörk botten som `logga.png` och färgerna till `profil.json`.
-- Den lokala agenten här ovan fortsätter som förut. Varje fredag kommer alltså både ett utkast i Business Suite och ett
+- Den lokala agenten här ovan fortsätter som förut. Varje lördag kommer alltså både ett utkast i Business Suite och ett
   mejl.
 - Testa: `python verktyg.py hamta --tips ronneby --test`, `paminnelse --tips ronneby --test`, `paminnelsebild`,
   `kontroll` och `skicka --prova` (skickar inget).
