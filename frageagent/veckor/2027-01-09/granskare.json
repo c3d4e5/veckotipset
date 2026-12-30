@@ -1,0 +1,50 @@
+[
+  {
+    "id": "2027-01-09-V04",
+    "grupp": "Vuxen",
+    "fraga": "Vilken svenskfödd uppfinnare tog fram det moderna blixtlåset?",
+    "ersatt_med": "2026-12-20-V11",
+    "orsak": "Upprepning: samma fakta (Gideon Sundbäck och blixtlåset) användes vecka 2026-12-26 (2026-12-17-V30). liknande missade den eftersom frågan var omvänd.",
+    "tid": "2026-12-30T20:10:08"
+  },
+  {
+    "id": "2027-01-09-V05",
+    "grupp": "Vuxen",
+    "fraga": "Vilken stad var Danmarks huvudstad fram till 1443?",
+    "ersatt_med": "2026-12-20-V10",
+    "orsak": "Bilden passar inte frågan: den visar Nyhavn i Köpenhamn, inte Roskilde, i en fråga där Köpenhamn är det naturliga felsvaret.",
+    "tid": "2026-12-30T20:10:08"
+  },
+  {
+    "id": "2026-12-23-V13",
+    "grupp": "Vuxen",
+    "fraga": "Vilket grundämne upptäcktes i solens spektrum innan man hittade det på jorden?",
+    "ersatt_med": "2026-12-17-V21",
+    "orsak": "Visste du att stämmer inte med källorna: '1881' anges av en.wikipedia, men sv.wikipedia (frågans egen källa) anger 1895 (Ramsay), och andra källor anger 1882 (Palmieri).",
+    "tid": "2026-12-30T20:10:08"
+  },
+  {
+    "id": "2027-01-09-V07",
+    "grupp": "Vuxen",
+    "fraga": "Vilken svensk skådespelerska har vunnit tre Oscar?",
+    "ersatt_med": "2026-12-20-V20",
+    "orsak": "Introt utesluter ett felalternativ: 'en skådespelerska från Stockholm' utesluter Alicia Vikander, som är född i Göteborg.",
+    "tid": "2026-12-30T20:10:08"
+  },
+  {
+    "id": "2027-01-09-B02",
+    "grupp": "Barn",
+    "fraga": "Vad hette vikingarnas gud som hade en hammare?",
+    "ersatt_med": "2026-12-23-B04",
+    "orsak": "Upprepning: 'Vilken av vikingarnas gudar hade en hammare?' (Tor) användes vecka 2026-12-12 (2026-12-12-B21).",
+    "tid": "2026-12-30T20:10:08"
+  },
+  {
+    "id": "2027-01-09-B07",
+    "grupp": "Barn",
+    "fraga": "Vad pumpar hjärtat runt i kroppen?",
+    "ersatt_med": "2026-12-23-B01",
+    "orsak": "Upprepning: samma fakta (hjärtat pumpar blod) användes omvänt vecka 2026-12-19 ('Vilken del av kroppen pumpar runt blodet?', 2026-12-19-B14).",
+    "tid": "2026-12-30T20:10:08"
+  }
+]

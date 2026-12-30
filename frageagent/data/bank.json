@@ -1057,10 +1057,10 @@
     "alt": {
       "A": "Syre",
       "B": "Koldioxid",
-      "C": "Kväve",
-      "D": "Argon"
+      "C": "Argon",
+      "D": "Kväve"
     },
-    "ratt": "C",
+    "ratt": "D",
     "visste_du_att": "Torr luft består av ungefär 78 procent kväve, 21 procent syre och knappt 1 procent argon. Koldioxid är bara 0,04 procent.",
     "kallor": [
       "https://sv.wikipedia.org/wiki/Jordens_atmosfär",
@@ -1069,7 +1069,7 @@
     "bild": "2026-12-17-V21.jpg",
     "bildlicens": "Foto: Lance Vanlewen, CC BY-SA 4.0, Wikimedia Commons",
     "skapad": "2026-12-17",
-    "status": "Reserv"
+    "status": "Förslag"
   },
   {
     "veckans": false,
@@ -2742,12 +2742,12 @@
     "intro": "Kring år 750 växte en livlig handelsplats fram på en ö i Mälaren, några mil väster om dagens Stockholm.",
     "fraga": "På vilken ö i Mälaren låg vikingastaden Birka?",
     "alt": {
-      "A": "Adelsö",
+      "A": "Björkö",
       "B": "Helgö",
-      "C": "Björkö",
+      "C": "Adelsö",
       "D": "Munsö"
     },
-    "ratt": "C",
+    "ratt": "A",
     "lat": null,
     "lon": null,
     "grans_km": null,
@@ -2763,7 +2763,7 @@
       "https://sv.wikipedia.org/wiki/Birka"
     ],
     "skapad": "2026-12-20",
-    "status": "Reserv"
+    "status": "Förslag"
   },
   {
     "id": "2026-12-20-V11",
@@ -2776,12 +2776,12 @@
     "intro": "Tekniken som kopplar ihop hörlurar och telefoner utan sladd började utvecklas på Ericsson i Lund 1989.",
     "fraga": "Vad består Bluetooth-symbolen ursprungligen av?",
     "alt": {
-      "A": "Två runor",
-      "B": "Två morsetecken",
+      "A": "Två morsetecken",
+      "B": "Två runor",
       "C": "Två grekiska tecken",
       "D": "Två kinesiska tecken"
     },
-    "ratt": "A",
+    "ratt": "B",
     "lat": null,
     "lon": null,
     "grans_km": null,
@@ -2797,7 +2797,7 @@
       "https://sv.wikipedia.org/wiki/Bluetooth"
     ],
     "skapad": "2026-12-20",
-    "status": "Reserv"
+    "status": "Förslag"
   },
   {
     "id": "2026-12-20-V12",
@@ -3083,12 +3083,12 @@
     "intro": "På Rick's Café sitter Sam vid pianot när Ilsa kliver in och känner igen honom.",
     "fraga": "Vilken sång ber Ilsa Sam att spela i Casablanca?",
     "alt": {
-      "A": "As Time Goes By",
-      "B": "Moon River",
+      "A": "Moon River",
+      "B": "As Time Goes By",
       "C": "Night and Day",
       "D": "Stardust"
     },
-    "ratt": "A",
+    "ratt": "B",
     "lat": null,
     "lon": null,
     "grans_km": null,
@@ -3105,7 +3105,7 @@
       "https://en.wikipedia.org/wiki/As_Time_Goes_By_(song)"
     ],
     "skapad": "2026-12-20",
-    "status": "Reserv"
+    "status": "Förslag"
   },
   {
     "id": "2026-12-20-V21",
@@ -4072,12 +4072,12 @@
     "intro": "Du slickar på en kall glass och känner direkt hur söt och god den är.",
     "fraga": "Vad heter de små delarna på tungan som känner smak?",
     "alt": {
-      "A": "Smakbönor",
-      "B": "Smaklökar",
+      "A": "Smaklökar",
+      "B": "Smakbönor",
       "C": "Smakfrön",
       "D": "Smakärtor"
     },
-    "ratt": "B",
+    "ratt": "A",
     "lat": null,
     "lon": null,
     "grans_km": null,
@@ -4093,7 +4093,7 @@
       "https://en.wikipedia.org/wiki/Taste_bud"
     ],
     "skapad": "2026-12-23",
-    "status": "Reserv"
+    "status": "Förslag"
   },
   {
     "id": "2026-12-23-B02",
@@ -4196,7 +4196,7 @@
       "https://snl.no/farao"
     ],
     "skapad": "2026-12-23",
-    "status": "Reserv"
+    "status": "Förslag"
   },
   {
     "id": "2026-12-23-B05",
@@ -4505,7 +4505,8 @@
       "https://en.wikipedia.org/wiki/Helium"
     ],
     "skapad": "2026-12-23",
-    "status": "Förslag"
+    "status": "Parkerad",
+    "granskare": "Visste du att stämmer inte med källorna: '1881' anges av en.wikipedia, men sv.wikipedia (frågans egen källa) anger 1895 (Ramsay), och andra källor anger 1882 (Palmieri). (granskaren 2027-01-09)"
   },
   {
     "id": "2026-12-23-V14",
@@ -5216,7 +5217,8 @@
       "https://en.wikipedia.org/wiki/Gideon_Sundback"
     ],
     "skapad": "2026-12-30",
-    "status": "Förslag"
+    "status": "Parkerad",
+    "granskare": "Upprepning: samma fakta (Gideon Sundbäck och blixtlåset) användes vecka 2026-12-26 (2026-12-17-V30). liknande missade den eftersom frågan var omvänd. (granskaren 2027-01-09)"
   },
   {
     "id": "2027-01-09-V05",
@@ -5250,7 +5252,8 @@
       "https://en.wikipedia.org/wiki/Roskilde"
     ],
     "skapad": "2026-12-30",
-    "status": "Förslag"
+    "status": "Parkerad",
+    "granskare": "Bilden passar inte frågan: den visar Nyhavn i Köpenhamn, inte Roskilde, i en fråga där Köpenhamn är det naturliga felsvaret. (granskaren 2027-01-09)"
   },
   {
     "id": "2027-01-09-V07",
@@ -5284,7 +5287,8 @@
       "https://en.wikipedia.org/wiki/Ingrid_Bergman"
     ],
     "skapad": "2026-12-30",
-    "status": "Förslag"
+    "status": "Parkerad",
+    "granskare": "Introt utesluter ett felalternativ: 'en skådespelerska från Stockholm' utesluter Alicia Vikander, som är född i Göteborg. (granskaren 2027-01-09)"
   },
   {
     "id": "2027-01-09-V08",
@@ -5454,7 +5458,8 @@
       "https://en.wikipedia.org/wiki/Thor"
     ],
     "skapad": "2026-12-30",
-    "status": "Förslag"
+    "status": "Parkerad",
+    "granskare": "Upprepning: 'Vilken av vikingarnas gudar hade en hammare?' (Tor) användes vecka 2026-12-12 (2026-12-12-B21). (granskaren 2027-01-09)"
   },
   {
     "id": "2027-01-09-B03",
@@ -5522,7 +5527,8 @@
       "https://en.wikipedia.org/wiki/Heart"
     ],
     "skapad": "2026-12-30",
-    "status": "Förslag"
+    "status": "Parkerad",
+    "granskare": "Upprepning: samma fakta (hjärtat pumpar blod) användes omvänt vecka 2026-12-19 ('Vilken del av kroppen pumpar runt blodet?', 2026-12-19-B14). (granskaren 2027-01-09)"
   },
   {
     "id": "2027-01-09-B08",
