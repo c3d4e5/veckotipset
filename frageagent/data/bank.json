@@ -20,8 +20,8 @@
     "lon": null,
     "grans_km": null,
     "kartstart": "",
-    "bild": "2026-12-12-V02.jpg",
-    "bildlicens": "Foto: eGuide Travel, CC BY 2.0, Wikimedia Commons",
+    "bild": "",
+    "bildlicens": "",
     "spotify": "",
     "visste_du_att": "Spelen i Chamonix 1924 hette först ”Internationella vintersportveckan” och fick status som de första olympiska vinterspelen i efterhand, 1925.",
     "lank_fredag": "",
@@ -119,7 +119,7 @@
     "grans_km": null,
     "kartstart": "",
     "bild": "2026-12-12-B02.jpg",
-    "bildlicens": "Foto: ProtoplasmaKid, CC BY 4.0, Wikimedia Commons",
+    "bildlicens": "Foto: Davide Restivo from Aarau, Switzerland, CC BY-SA 2.0, Wikimedia Commons",
     "spotify": "",
     "visste_du_att": "De fem ringarna är blå, svart, röd, gul och grön och står för världsdelarna.",
     "lank_fredag": "",
@@ -176,8 +176,8 @@
     "lon": 18.0686,
     "grans_km": 50,
     "kartstart": "Sverige",
-    "bild": "2026-12-12-B06.jpg",
-    "bildlicens": "Foto: Blondinrikard Fröberg, CC BY 2.0, Wikimedia Commons",
+    "bild": "",
+    "bildlicens": "",
     "spotify": "",
     "visste_du_att": "Stockholm är byggt på fjorton öar där sjön Mälaren möter Östersjön.",
     "lank_fredag": "",
@@ -210,8 +210,8 @@
     "lon": null,
     "grans_km": null,
     "kartstart": "",
-    "bild": "2026-12-12-B11.jpg",
-    "bildlicens": "Foto: Bernt Fransson, CC BY-SA 4.0, Wikimedia Commons",
+    "bild": "",
+    "bildlicens": "",
     "spotify": "",
     "visste_du_att": "Ronnebyån hette förr Rotne å – ”den rytande ån” – för att vattnet brusar i forsar och vattenfall.",
     "lank_fredag": "",
@@ -280,7 +280,7 @@
     "grans_km": null,
     "kartstart": "",
     "bild": "2026-12-19-V07.jpg",
-    "bildlicens": "Foto: KMJ, CC BY-SA 3.0, Wikimedia Commons",
+    "bildlicens": "Foto: Sasha Taylor, CC BY-SA 4.0, Wikimedia Commons",
     "spotify": "",
     "visste_du_att": "Tungsten betyder helt enkelt tung sten på svenska. Tecknet W kommer däremot från det tyska namnet Wolfram.",
     "lank_fredag": "",
@@ -288,36 +288,6 @@
     "kallor": [
       "https://en.wikipedia.org/wiki/Tungsten",
       "https://sv.wikipedia.org/wiki/Volfram"
-    ],
-    "skapad": "2026-12-15",
-    "status": "Reserv"
-  },
-  {
-    "id": "2026-12-19-V08",
-    "grupp": "Vuxen",
-    "kategori": "Geografi",
-    "veckans": true,
-    "amne": "Nuuk",
-    "slinga": "",
-    "svarstyp": "GeoPunkt",
-    "intro": "Färgglada trähus klättrar uppför klipporna vid en fjordmynning, och huvudstaden är en av världens minsta.",
-    "fraga": "Sätt ut Nuuk, Grönlands huvudstad, på kartan.",
-    "alt": {},
-    "ratt": "Nuuk",
-    "lat": 64.1767,
-    "lon": -51.7361,
-    "grans_km": 250,
-    "kartstart": "Världen",
-    "bild": "2026-12-19-V08.jpg",
-    "bildlicens": "Foto: amanderson2, CC BY 2.0, Wikimedia Commons",
-    "spotify": "",
-    "visste_du_att": "Nuuk ligger på cirka 64 grader nord och är världens nordligaste huvudstad – några kilometer nordligare än Reykjavik.",
-    "lank_fredag": "",
-    "giltig_till": "",
-    "kallor": [
-      "https://sv.wikipedia.org/wiki/Nuuk",
-      "https://en.wikipedia.org/wiki/Nuuk",
-      "https://www.openstreetmap.org/search?query=Nuuk"
     ],
     "skapad": "2026-12-15",
     "status": "Reserv"
@@ -343,8 +313,8 @@
     "lon": null,
     "grans_km": null,
     "kartstart": "",
-    "bild": "2026-12-19-V10.jpg",
-    "bildlicens": "Foto: János Korom Dr. >17 Million views from Wien, Austria, CC BY-SA 2.0, Wikimedia Commons",
+    "bild": "",
+    "bildlicens": "",
     "spotify": "",
     "visste_du_att": "Neil Papworth skickade meddelandet den 3 december 1992 till Richard Jarvis på Vodafone, som var på kontorets julfest.",
     "lank_fredag": "",
@@ -378,7 +348,7 @@
     "grans_km": null,
     "kartstart": "",
     "bild": "2026-12-19-V11.jpg",
-    "bildlicens": "Foto: From an oil painting by R. J. Lane, Public domain, Wikimedia Commons",
+    "bildlicens": "Foto: Achim Raschka (talk), CC BY-SA 4.0, Wikimedia Commons",
     "spotify": "",
     "visste_du_att": "En julsaga kom ut den 19 december 1843, och första upplagan var slutsåld till julafton. En svensk översättning kom redan året efter.",
     "lank_fredag": "",
@@ -413,7 +383,7 @@
     "grans_km": null,
     "kartstart": "",
     "bild": "2026-12-19-V12.jpg",
-    "bildlicens": "Foto: Anemone Nemorosa, CC BY 2.0, Wikimedia Commons",
+    "bildlicens": "Foto: Santeri Viinamäki, CC BY 3.0, Wikimedia Commons",
     "spotify": "",
     "visste_du_att": "VM spelades i Helsingfors. Sovjetunionen vann före Finland och Sverige.",
     "lank_fredag": "",
@@ -447,7 +417,7 @@
     "grans_km": null,
     "kartstart": "",
     "bild": "2026-12-19-V13.jpg",
-    "bildlicens": "Foto: https://techcraft7.blogspot.com, CC BY-SA 4.0, Wikimedia Commons",
+    "bildlicens": "Foto: Adolf Hacker, Public domain, Wikimedia Commons",
     "spotify": "",
     "visste_du_att": "Julstjärnan förekommer naturligt i Mexiko. Det engelska namnet poinsettia kommer från Joel Poinsett, USA:s förste sändebud i Mexiko.",
     "lank_fredag": "",
@@ -548,8 +518,8 @@
     "lon": null,
     "grans_km": null,
     "kartstart": "",
-    "bild": "2026-12-19-B10.jpg",
-    "bildlicens": "Foto: Johan Jönsson (Julle), CC BY-SA 4.0, Wikimedia Commons",
+    "bild": "",
+    "bildlicens": "",
     "spotify": "",
     "visste_du_att": "Risgrynsgröt kokas på runda risgryn, vatten och mjölk. Förr var ris dyrt, så bara rika åt det.",
     "lank_fredag": "",
@@ -583,7 +553,7 @@
     "grans_km": null,
     "kartstart": "",
     "bild": "2026-12-19-B11.jpg",
-    "bildlicens": "Foto: Kolforn (Kolforn), CC BY-SA 4.0, Wikimedia Commons",
+    "bildlicens": "Foto: Fir0002 (talk) (Uploads), CC BY-SA 3.0, Wikimedia Commons",
     "spotify": "",
     "visste_du_att": "Spindlar har åtta ben. Insekter, som myror och flugor, har bara sex.",
     "lank_fredag": "",
@@ -612,7 +582,7 @@
     "grans_km": null,
     "kartstart": "Europa",
     "bild": "2026-12-19-B13.jpg",
-    "bildlicens": "Foto: Haogenarchive, CC0, Wikimedia Commons",
+    "bildlicens": "Foto: Valerio Capello at English Wikipedia, CC BY-SA 3.0, Wikimedia Commons",
     "spotify": "",
     "visste_du_att": "Italien liknar en stövel. Uppe i norr ligger Alperna.",
     "lank_fredag": "",
@@ -645,8 +615,8 @@
     "lon": null,
     "grans_km": null,
     "kartstart": "",
-    "bild": "2026-12-19-B15.jpg",
-    "bildlicens": "Foto: USFWS Mountain-Prairie, Public domain, Wikimedia Commons",
+    "bild": "",
+    "bildlicens": "",
     "spotify": "",
     "visste_du_att": "Solen är en stjärna, precis som de som tindrar på natthimlen. Den ser bara större ut för att den är närmast oss.",
     "lank_fredag": "",
@@ -689,69 +659,6 @@
     ],
     "bild": "2026-12-17-V01.jpg",
     "bildlicens": "Foto: Bonoahx, CC BY-SA 4.0, Wikimedia Commons",
-    "skapad": "2026-12-17",
-    "status": "Förslag"
-  },
-  {
-    "veckans": true,
-    "slinga": "",
-    "lat": null,
-    "lon": null,
-    "grans_km": null,
-    "kartstart": "",
-    "spotify": "",
-    "lank_fredag": "",
-    "giltig_till": "",
-    "id": "2026-12-17-V02",
-    "grupp": "Vuxen",
-    "kategori": "Sport",
-    "amne": "Golf",
-    "svarstyp": "Flerval",
-    "intro": "Bollen rullar sakta över greenen mot flaggan, och spelaren håller andan.",
-    "fraga": "Vad kallas det att gå i hål på två slag under par?",
-    "alt": {
-      "A": "Birdie",
-      "B": "Albatross",
-      "C": "Bogey",
-      "D": "Eagle"
-    },
-    "ratt": "D",
-    "visste_du_att": "Birdie är ett slag under par, eagle två och albatross tre. Ju bättre resultat, desto större fågel.",
-    "kallor": [
-      "https://sv.wikipedia.org/wiki/Eagle_(golf)",
-      "https://en.wikipedia.org/wiki/Par_(score)"
-    ],
-    "bild": "2026-12-17-V02.jpg",
-    "bildlicens": "Foto: Photos2Use, CC0, Wikimedia Commons",
-    "skapad": "2026-12-17",
-    "status": "Förslag"
-  },
-  {
-    "veckans": true,
-    "slinga": "",
-    "lat": null,
-    "lon": null,
-    "grans_km": null,
-    "kartstart": "Europa",
-    "spotify": "",
-    "lank_fredag": "",
-    "giltig_till": "",
-    "id": "2026-12-17-V03",
-    "grupp": "Vuxen",
-    "kategori": "Geografi",
-    "amne": "Transsylvanien",
-    "svarstyp": "GeoOmråde",
-    "intro": "Skogklädda berg ringar in ett gammalt landskap med borgar, städer och små byar.",
-    "fraga": "Markera landet där Transsylvanien ligger.",
-    "ratt": "RO",
-    "visste_du_att": "Transsylvanien är ett historiskt landskap i centrala och nordvästra Rumänien. Karpaterna bildar dess naturliga gräns i öster och söder.",
-    "kallor": [
-      "https://sv.wikipedia.org/wiki/Transsylvanien",
-      "https://en.wikipedia.org/wiki/Transylvania"
-    ],
-    "alt": {},
-    "bild": "2026-12-17-V03.jpg",
-    "bildlicens": "Foto: Sb2s3, CC BY-SA 4.0, Wikimedia Commons",
     "skapad": "2026-12-17",
     "status": "Förslag"
   },
@@ -817,42 +724,8 @@
     "bild": "2026-12-17-V05.jpg",
     "bildlicens": "Foto: Saruwine, CC BY 4.0, Wikimedia Commons",
     "skapad": "2026-12-17",
-    "status": "Parkerad",
+    "status": "Reserv",
     "granskare": "Bild: bilden visar ett av alternativen (pukor syns nere till vänster i orkesterbilden). (granskaren 2026-12-26)"
-  },
-  {
-    "veckans": true,
-    "slinga": "",
-    "lat": null,
-    "lon": null,
-    "grans_km": null,
-    "kartstart": "",
-    "spotify": "https://open.spotify.com/track/3Dy4REq8O09IlgiwuHQ3sk",
-    "lank_fredag": "",
-    "giltig_till": "",
-    "id": "2026-12-17-V06",
-    "grupp": "Vuxen",
-    "kategori": "Musik",
-    "amne": "Waterloo",
-    "svarstyp": "Musik",
-    "intro": "En sång om Napoleons nederlag blev startskottet för en svensk världskarriär.",
-    "fraga": "Vilket år vann låten Eurovision Song Contest?",
-    "alt": {
-      "A": "1972",
-      "B": "1974",
-      "C": "1976",
-      "D": "1978"
-    },
-    "ratt": "B",
-    "visste_du_att": "Waterloo vann först Melodifestivalen den 9 februari 1974 och sedan Eurovision i Brighton i England samma vår.",
-    "kallor": [
-      "https://sv.wikipedia.org/wiki/Waterloo_(sång)",
-      "https://en.wikipedia.org/wiki/Waterloo_(ABBA_song)"
-    ],
-    "bild": "2026-12-17-V06.jpg",
-    "bildlicens": "Foto: ProtoplasmaKid, CC BY-SA 3.0, Wikimedia Commons",
-    "skapad": "2026-12-17",
-    "status": "Förslag"
   },
   {
     "veckans": true,
@@ -923,40 +796,6 @@
     "status": "Reserv"
   },
   {
-    "veckans": true,
-    "slinga": "ronneby",
-    "lat": null,
-    "lon": null,
-    "grans_km": null,
-    "kartstart": "",
-    "spotify": "",
-    "lank_fredag": "",
-    "giltig_till": "",
-    "id": "2026-12-17-V09",
-    "grupp": "Vuxen",
-    "kategori": "Lokal",
-    "amne": "F 17 Kallinge",
-    "svarstyp": "Flerval",
-    "intro": "Norr om Ronneby lyfter jaktplanen från flygplatsen i Kallinge.",
-    "fraga": "Vilket år anlades Blekinge flygflottilj, F 17, i Kallinge?",
-    "alt": {
-      "A": "1934",
-      "B": "1944",
-      "C": "1954",
-      "D": "1964"
-    },
-    "ratt": "B",
-    "visste_du_att": "Flottiljen sattes upp den 1 juli 1944 och har sedan dess varit en stor arbetsgivare för både Kallinge och Ronneby.",
-    "kallor": [
-      "https://sv.wikipedia.org/wiki/Ronneby",
-      "https://sv.wikipedia.org/wiki/Blekinge_flygflottilj"
-    ],
-    "bild": "2026-12-17-V09.jpg",
-    "bildlicens": "Foto: Johannes Jansson, CC BY 2.5 dk, Wikimedia Commons",
-    "skapad": "2026-12-17",
-    "status": "Förslag"
-  },
-  {
     "veckans": false,
     "slinga": "",
     "lat": null,
@@ -989,40 +828,6 @@
     "bildlicens": "Foto: Sandun De Silva, CC BY-SA 4.0, Wikimedia Commons",
     "skapad": "2026-12-17",
     "status": "Reserv"
-  },
-  {
-    "veckans": false,
-    "slinga": "",
-    "lat": null,
-    "lon": null,
-    "grans_km": null,
-    "kartstart": "",
-    "spotify": "",
-    "lank_fredag": "",
-    "giltig_till": "",
-    "id": "2026-12-17-V11",
-    "grupp": "Vuxen",
-    "kategori": "Historia",
-    "amne": "Hundraåriga kriget",
-    "svarstyp": "Flerval",
-    "intro": "Engelska och franska kungar slogs om makten i Frankrike under den sena medeltiden.",
-    "fraga": "Hur länge pågick det så kallade hundraåriga kriget?",
-    "alt": {
-      "A": "100 år",
-      "B": "99 år",
-      "C": "130 år",
-      "D": "116 år"
-    },
-    "ratt": "D",
-    "visste_du_att": "Kriget räknas från 1337 till 1453, alltså 116 år. Det var en rad konflikter med långa vapenvilor emellan.",
-    "kallor": [
-      "https://sv.wikipedia.org/wiki/Hundraåriga_kriget",
-      "https://en.wikipedia.org/wiki/Hundred_Years%27_War"
-    ],
-    "bild": "2026-12-17-V11.jpg",
-    "bildlicens": "Foto: Niklas from Östersund, Sweden, CC BY 2.0, Wikimedia Commons",
-    "skapad": "2026-12-17",
-    "status": "Förslag"
   },
   {
     "veckans": false,
@@ -1125,76 +930,8 @@
     "bild": "2026-12-17-V14.jpg",
     "bildlicens": "Foto: Emőke Dénes, CC BY-SA 4.0, Wikimedia Commons",
     "skapad": "2026-12-17",
-    "status": "Parkerad",
+    "status": "Reserv",
     "granskare": "Rätt alternativ sticker ut: 'Svamp och alg i samarbete' är längre och annorlunda formulerat än de tre 'En sorts …'/'En ung …'. (granskaren 2026-12-26)"
-  },
-  {
-    "veckans": false,
-    "slinga": "",
-    "lat": null,
-    "lon": null,
-    "grans_km": null,
-    "kartstart": "",
-    "spotify": "",
-    "lank_fredag": "",
-    "giltig_till": "",
-    "id": "2026-12-17-V15",
-    "grupp": "Vuxen",
-    "kategori": "Natur",
-    "amne": "Klorofyll",
-    "svarstyp": "Flerval",
-    "intro": "På hösten bleknar det gröna i löven och gult och rött tar över.",
-    "fraga": "Vad heter ämnet som gör växternas blad gröna?",
-    "alt": {
-      "A": "Karoten",
-      "B": "Klorofyll",
-      "C": "Antocyan",
-      "D": "Melanin"
-    },
-    "ratt": "B",
-    "visste_du_att": "Klorofyll fångar solljuset i fotosyntesen. Namnet kommer från grekiskans ord för ljusgrön.",
-    "kallor": [
-      "https://sv.wikipedia.org/wiki/Klorofyll",
-      "https://en.wikipedia.org/wiki/Chlorophyll"
-    ],
-    "bild": "2026-12-17-V15.jpg",
-    "bildlicens": "Foto: Frankie Fouganthin, CC BY-SA 4.0, Wikimedia Commons",
-    "skapad": "2026-12-17",
-    "status": "Förslag"
-  },
-  {
-    "veckans": false,
-    "slinga": "",
-    "lat": null,
-    "lon": null,
-    "grans_km": null,
-    "kartstart": "",
-    "spotify": "",
-    "lank_fredag": "",
-    "giltig_till": "",
-    "id": "2026-12-17-V16",
-    "grupp": "Vuxen",
-    "kategori": "Djur",
-    "amne": "Elefant",
-    "svarstyp": "Flerval",
-    "intro": "En elefanthona får bara en kalv vart fjärde eller femte år.",
-    "fraga": "Hur länge är en elefant dräktig?",
-    "alt": {
-      "A": "Nästan två år",
-      "B": "Nio månader",
-      "C": "Ett år",
-      "D": "Tre år"
-    },
-    "ratt": "A",
-    "visste_du_att": "Dräktigheten varar 18–24 månader. Därför får honan sällan mer än en kalv på fyra–fem år.",
-    "kallor": [
-      "https://sv.wikipedia.org/wiki/Elefanter",
-      "https://en.wikipedia.org/wiki/Elephant"
-    ],
-    "bild": "2026-12-17-V16.jpg",
-    "bildlicens": "Foto: Charles J. Sharp, CC BY-SA 4.0, Wikimedia Commons",
-    "skapad": "2026-12-17",
-    "status": "Förslag"
   },
   {
     "veckans": false,
@@ -1249,9 +986,9 @@
     "intro": "I skogsbrynet står ett rådjur och betar i gryningen, med öronen på helspänn.",
     "fraga": "Vad kallas en rådjurshona?",
     "alt": {
-      "A": "Get",
-      "B": "Hind",
-      "C": "Kviga",
+      "A": "Hind",
+      "B": "Kviga",
+      "C": "Get",
       "D": "Sugga"
     },
     "ratt": "A",
@@ -1263,40 +1000,6 @@
     ],
     "bild": "2026-12-17-V18.jpg",
     "bildlicens": "Foto: Alexandar Vujadinovic, CC BY-SA 4.0, Wikimedia Commons",
-    "skapad": "2026-12-17",
-    "status": "Förslag"
-  },
-  {
-    "veckans": false,
-    "slinga": "",
-    "lat": null,
-    "lon": null,
-    "grans_km": null,
-    "kartstart": "",
-    "spotify": "",
-    "lank_fredag": "",
-    "giltig_till": "",
-    "id": "2026-12-17-V19",
-    "grupp": "Vuxen",
-    "kategori": "Vetenskap",
-    "amne": "Celsiusskalan",
-    "svarstyp": "Flerval",
-    "intro": "Uppsalaastronomen Anders Celsius mätte vattnets kokpunkt och fryspunkt på olika orter och vid olika lufttryck.",
-    "fraga": "Vad betydde 0 grader på Celsius ursprungliga skala?",
-    "alt": {
-      "A": "Vattnets kokpunkt",
-      "B": "Vattnets fryspunkt",
-      "C": "Kroppstemperatur",
-      "D": "Absoluta nollpunkten"
-    },
-    "ratt": "A",
-    "visste_du_att": "Celsius satte 0 vid kokpunkten och 100 vid fryspunkten. Skalan vändes 1745, året efter hans död.",
-    "kallor": [
-      "https://sv.wikipedia.org/wiki/Anders_Celsius",
-      "https://en.wikipedia.org/wiki/Anders_Celsius"
-    ],
-    "bild": "2026-12-17-V19.jpg",
-    "bildlicens": "Foto: Jacek Halicki, CC BY-SA 4.0, Wikimedia Commons",
     "skapad": "2026-12-17",
     "status": "Förslag"
   },
@@ -1481,40 +1184,6 @@
     "spotify": "",
     "lank_fredag": "",
     "giltig_till": "",
-    "id": "2026-12-17-V25",
-    "grupp": "Vuxen",
-    "kategori": "Film",
-    "amne": "Guldpalmen",
-    "svarstyp": "Flerval",
-    "intro": "Filmfestivalen i Cannes delar varje år ut sitt finaste pris, Guldpalmen.",
-    "fraga": "För vilken film fick Ruben Östlund sin första Guldpalm?",
-    "alt": {
-      "A": "Turist",
-      "B": "Play",
-      "C": "The Square",
-      "D": "De ofrivilliga"
-    },
-    "ratt": "C",
-    "visste_du_att": "The Square vann Guldpalmen 2017. Fem år senare, 2022, vann Östlund igen med Triangle of Sadness.",
-    "kallor": [
-      "https://sv.wikipedia.org/wiki/Ruben_Östlund",
-      "https://en.wikipedia.org/wiki/The_Square_(2017_film)"
-    ],
-    "bild": "2026-12-17-V25.jpg",
-    "bildlicens": "Foto: Txllxt TxllxT, CC BY-SA 4.0, Wikimedia Commons",
-    "skapad": "2026-12-17",
-    "status": "Förslag"
-  },
-  {
-    "veckans": false,
-    "slinga": "",
-    "lat": null,
-    "lon": null,
-    "grans_km": null,
-    "kartstart": "",
-    "spotify": "",
-    "lank_fredag": "",
-    "giltig_till": "",
     "id": "2026-12-17-V26",
     "grupp": "Vuxen",
     "kategori": "Mat",
@@ -1583,40 +1252,6 @@
     "spotify": "",
     "lank_fredag": "",
     "giltig_till": "",
-    "id": "2026-12-17-V28",
-    "grupp": "Vuxen",
-    "kategori": "Mat",
-    "amne": "Vanilj",
-    "svarstyp": "Flerval",
-    "intro": "De svarta kapslarna med små frön doftar sött och används i allt från glass till kakor.",
-    "fraga": "Kryddan vanilj kommer från en klätterväxt. Vilken sorts växt?",
-    "alt": {
-      "A": "Lilja",
-      "B": "Orkidé",
-      "C": "Murgröna",
-      "D": "Vinranka"
-    },
-    "ratt": "B",
-    "visste_du_att": "Den mesta naturliga vaniljen kommer från vaniljorkidén. Aztekerna använde tidigt vanilj för att smaksätta kakaodrycker.",
-    "kallor": [
-      "https://sv.wikipedia.org/wiki/Vanilj",
-      "https://en.wikipedia.org/wiki/Vanilla"
-    ],
-    "bild": "2026-12-17-V28.jpg",
-    "bildlicens": "Foto: Forest and Kim Starr, CC BY 2.0, Wikimedia Commons",
-    "skapad": "2026-12-17",
-    "status": "Förslag"
-  },
-  {
-    "veckans": false,
-    "slinga": "",
-    "lat": null,
-    "lon": null,
-    "grans_km": null,
-    "kartstart": "",
-    "spotify": "",
-    "lank_fredag": "",
-    "giltig_till": "",
     "id": "2026-12-17-V29",
     "grupp": "Vuxen",
     "kategori": "Teknik",
@@ -1640,40 +1275,6 @@
     "bildlicens": "Foto: Andrew from London, UK, CC BY-SA 2.0, Wikimedia Commons",
     "skapad": "2026-12-17",
     "status": "Reserv"
-  },
-  {
-    "veckans": false,
-    "slinga": "",
-    "lat": null,
-    "lon": null,
-    "grans_km": null,
-    "kartstart": "",
-    "spotify": "",
-    "lank_fredag": "",
-    "giltig_till": "",
-    "id": "2026-12-17-V30",
-    "grupp": "Vuxen",
-    "kategori": "Teknik",
-    "amne": "Gideon Sundbäck",
-    "svarstyp": "Flerval",
-    "intro": "Gideon Sundbäck föddes på en gård i Ödestugu i Småland och blev uppfinnare i Amerika.",
-    "fraga": "Vilken vardagssak utvecklade han till den form vi använder i dag?",
-    "alt": {
-      "A": "Kardborrebandet",
-      "B": "Säkerhetsnålen",
-      "C": "Blixtlåset",
-      "D": "Tryckknappen"
-    },
-    "ratt": "C",
-    "visste_du_att": "Sundbäck utvecklade och förbättrade blixtlåset. Hans första patent på det godkändes 1913.",
-    "kallor": [
-      "https://sv.wikipedia.org/wiki/Gideon_Sundbäck",
-      "https://en.wikipedia.org/wiki/Gideon_Sundback"
-    ],
-    "bild": "2026-12-17-V30.jpg",
-    "bildlicens": "Foto: Luis Miguel Bugallo Sánchez (Lmbuga), CC BY-SA 4.0, Wikimedia Commons",
-    "skapad": "2026-12-17",
-    "status": "Förslag"
   },
   {
     "veckans": false,
@@ -1787,40 +1388,6 @@
     "spotify": "",
     "lank_fredag": "",
     "giltig_till": "",
-    "id": "2026-12-17-V34",
-    "grupp": "Vuxen",
-    "kategori": "Litteratur",
-    "amne": "Sherlock Holmes",
-    "svarstyp": "Flerval",
-    "intro": "En berömd detektiv tar emot sina klienter i en lägenhet i London.",
-    "fraga": "Vilket nummer på Baker Street bor Sherlock Holmes?",
-    "alt": {
-      "A": "221B",
-      "B": "10",
-      "C": "42",
-      "D": "13"
-    },
-    "ratt": "A",
-    "visste_du_att": "Adressen 221B fanns inte på Arthur Conan Doyles tid. I dag finns ett Sherlock Holmes-museum på gatan.",
-    "kallor": [
-      "https://sv.wikipedia.org/wiki/221B_Baker_Street",
-      "https://en.wikipedia.org/wiki/221B_Baker_Street"
-    ],
-    "bild": "2026-12-17-V34.jpg",
-    "bildlicens": "Foto: DiscoA340, CC BY-SA 4.0, Wikimedia Commons",
-    "skapad": "2026-12-17",
-    "status": "Förslag"
-  },
-  {
-    "veckans": false,
-    "slinga": "",
-    "lat": null,
-    "lon": null,
-    "grans_km": null,
-    "kartstart": "",
-    "spotify": "",
-    "lank_fredag": "",
-    "giltig_till": "",
     "id": "2026-12-17-V35",
     "grupp": "Vuxen",
     "kategori": "Litteratur",
@@ -1829,8 +1396,8 @@
     "intro": "En man lever i 28 år på en nästan öde ö, tillsammans med en följeslagare han kallar Fredag.",
     "fraga": "Vem skrev Robinson Crusoe?",
     "alt": {
-      "A": "Daniel Defoe",
-      "B": "Jonathan Swift",
+      "A": "Jonathan Swift",
+      "B": "Daniel Defoe",
       "C": "Walter Scott",
       "D": "R. L. Stevenson"
     },
@@ -1878,40 +1445,6 @@
     "bildlicens": "Foto: John Morgan, CC BY 2.0, Wikimedia Commons",
     "skapad": "2026-12-17",
     "status": "Reserv"
-  },
-  {
-    "veckans": false,
-    "slinga": "",
-    "lat": null,
-    "lon": null,
-    "grans_km": null,
-    "kartstart": "",
-    "spotify": "",
-    "lank_fredag": "",
-    "giltig_till": "",
-    "id": "2026-12-17-V37",
-    "grupp": "Vuxen",
-    "kategori": "Språk",
-    "amne": "Alfabetet",
-    "svarstyp": "Flerval",
-    "intro": "Sedan 2006 har en bokstav fått en egen plats i det svenska alfabetet.",
-    "fraga": "Hur många bokstäver har det svenska alfabetet?",
-    "alt": {
-      "A": "26",
-      "B": "28",
-      "C": "29",
-      "D": "30"
-    },
-    "ratt": "C",
-    "visste_du_att": "26 latinska grundbokstäver plus å, ä och ö. W blev egen bokstav i Svenska Akademiens ordlista 2006 – innan dess var de 28.",
-    "kallor": [
-      "https://sv.wikipedia.org/wiki/Svenska_alfabetet",
-      "https://si.se/app/uploads/2023/10/svenska-spraket.pdf"
-    ],
-    "bild": "2026-12-17-V37.jpg",
-    "bildlicens": "Foto: Petar Milošević, CC BY-SA 4.0, Wikimedia Commons",
-    "skapad": "2026-12-17",
-    "status": "Förslag"
   },
   {
     "veckans": false,
@@ -1980,41 +1513,6 @@
     "bildlicens": "Foto: Kane Reinholdtsen kanereinholdtsen, CC0, Wikimedia Commons",
     "skapad": "2026-12-17",
     "status": "Förslag"
-  },
-  {
-    "veckans": false,
-    "slinga": "",
-    "lat": null,
-    "lon": null,
-    "grans_km": null,
-    "kartstart": "",
-    "spotify": "",
-    "lank_fredag": "",
-    "giltig_till": "",
-    "id": "2026-12-17-V40",
-    "grupp": "Vuxen",
-    "kategori": "Språk",
-    "amne": "Schweiz",
-    "svarstyp": "Flerval",
-    "intro": "Mitt i Alperna ligger ett land med grannar som Frankrike, Tyskland och Italien.",
-    "fraga": "Hur många nationella språk har Schweiz?",
-    "alt": {
-      "A": "Två",
-      "B": "Tre",
-      "C": "Fem",
-      "D": "Fyra"
-    },
-    "ratt": "D",
-    "visste_du_att": "Tyska, franska, italienska och rätoromanska. Lagtexter skrivs bara på de tre första.",
-    "kallor": [
-      "https://sv.wikipedia.org/wiki/Schweiz",
-      "https://en.wikipedia.org/wiki/Languages_of_Switzerland"
-    ],
-    "bild": "2026-12-17-V40.jpg",
-    "bildlicens": "Foto: Liridon, CC BY-SA 4.0, Wikimedia Commons",
-    "skapad": "2026-12-17",
-    "status": "Parkerad",
-    "granskare": "Visste du att stämmer inte: lagtexter av särskild betydelse publiceras även på rätoromanska (språklagen SR 441.1 art. 11), inte bara på tyska, franska och italienska. (granskaren 2026-12-26)"
   },
   {
     "veckans": true,
@@ -2090,40 +1588,6 @@
     "lat": null,
     "lon": null,
     "grans_km": null,
-    "kartstart": "",
-    "spotify": "",
-    "lank_fredag": "",
-    "giltig_till": "",
-    "id": "2026-12-17-B03",
-    "grupp": "Barn",
-    "kategori": "Sport",
-    "amne": "Bowling",
-    "svarstyp": "Flerval",
-    "intro": "Klotet rullar längs banan mot tio käglor.",
-    "fraga": "Vad kallas det när alla käglor ramlar på första slaget?",
-    "alt": {
-      "A": "Strike",
-      "B": "Spärr",
-      "C": "Mål",
-      "D": "Smash"
-    },
-    "ratt": "A",
-    "visste_du_att": "En strike skrivs som ett X. Får man ner resten av käglorna på andra slaget kallas det spärr.",
-    "kallor": [
-      "https://sv.wikipedia.org/wiki/Bowling",
-      "https://en.wikipedia.org/wiki/Strike_(bowling)"
-    ],
-    "bild": "2026-12-17-B03.jpg",
-    "bildlicens": "Foto: RCraig09, CC BY-SA 4.0, Wikimedia Commons",
-    "skapad": "2026-12-17",
-    "status": "Förslag"
-  },
-  {
-    "veckans": true,
-    "slinga": "",
-    "lat": null,
-    "lon": null,
-    "grans_km": null,
     "kartstart": "Världen",
     "spotify": "",
     "lank_fredag": "",
@@ -2144,35 +1608,6 @@
     ],
     "bild": "2026-12-17-B04.jpg",
     "bildlicens": "Foto: PotMart186, CC BY-SA 4.0, Wikimedia Commons",
-    "skapad": "2026-12-17",
-    "status": "Förslag"
-  },
-  {
-    "veckans": true,
-    "slinga": "",
-    "lat": null,
-    "lon": null,
-    "grans_km": null,
-    "kartstart": "Europa",
-    "spotify": "",
-    "lank_fredag": "",
-    "giltig_till": "",
-    "id": "2026-12-17-B05",
-    "grupp": "Barn",
-    "kategori": "Geografi",
-    "amne": "Lego",
-    "svarstyp": "GeoOmråde",
-    "intro": "De små plastbitarna kan bli hus, rymdskepp och djur.",
-    "fraga": "I vilket land finns LEGO-företaget? Markera landet.",
-    "alt": {},
-    "ratt": "DK",
-    "visste_du_att": "Lego har sitt huvudkontor i Billund i Danmark. Namnet kommer från danska ord som betyder ungefär lek gott.",
-    "kallor": [
-      "https://sv.wikipedia.org/wiki/Lego",
-      "https://en.wikipedia.org/wiki/Lego"
-    ],
-    "bild": "2026-12-17-B05.jpg",
-    "bildlicens": "Foto: Benjamin D. Esham (bdesham), CC BY-SA 4.0, Wikimedia Commons",
     "skapad": "2026-12-17",
     "status": "Förslag"
   },
@@ -2251,40 +1686,6 @@
     "lon": null,
     "grans_km": null,
     "kartstart": "",
-    "spotify": "https://open.spotify.com/track/2stkLJ0JNcXkIRDNF3ld6c",
-    "lank_fredag": "",
-    "giltig_till": "",
-    "id": "2026-12-17-B08",
-    "grupp": "Barn",
-    "kategori": "Musik",
-    "amne": "Toy Story",
-    "svarstyp": "Musik",
-    "intro": "När ingen ser på vaknar leksakerna till liv.",
-    "fraga": "Vad heter cowboyen i Toy Story?",
-    "alt": {
-      "A": "Buzz",
-      "B": "Woody",
-      "C": "Jessie",
-      "D": "Andy"
-    },
-    "ratt": "B",
-    "visste_du_att": "Woody är Andys favoritleksak – tills rymdleksaken Buzz Lightyear dyker upp.",
-    "kallor": [
-      "https://sv.wikipedia.org/wiki/Toy_Story",
-      "https://en.wikipedia.org/wiki/Toy_Story"
-    ],
-    "bild": "2026-12-17-B08.jpg",
-    "bildlicens": "Foto: RandomKatze, CC0, Wikimedia Commons",
-    "skapad": "2026-12-17",
-    "status": "Förslag"
-  },
-  {
-    "veckans": true,
-    "slinga": "",
-    "lat": null,
-    "lon": null,
-    "grans_km": null,
-    "kartstart": "",
     "spotify": "https://open.spotify.com/track/6p9Hu6aWnhlJb9l594yL4U",
     "lank_fredag": "",
     "giltig_till": "",
@@ -2311,40 +1712,6 @@
     "bildlicens": "Foto: J. Triepke, CC BY 2.0, Wikimedia Commons",
     "skapad": "2026-12-17",
     "status": "Reserv"
-  },
-  {
-    "veckans": true,
-    "slinga": "ronneby",
-    "lat": null,
-    "lon": null,
-    "grans_km": null,
-    "kartstart": "",
-    "spotify": "",
-    "lank_fredag": "",
-    "giltig_till": "",
-    "id": "2026-12-17-B10",
-    "grupp": "Barn",
-    "kategori": "Lokal",
-    "amne": "Blekinge",
-    "svarstyp": "Flerval",
-    "intro": "Ronneby ligger vid Ronnebyån, mellan havet och skogen.",
-    "fraga": "I vilket landskap ligger Ronneby?",
-    "alt": {
-      "A": "Skåne",
-      "B": "Småland",
-      "C": "Öland",
-      "D": "Blekinge"
-    },
-    "ratt": "D",
-    "visste_du_att": "Ronneby ligger i Blekinge. Andra orter i Blekinge är Karlskrona, Karlshamn, Olofström och Sölvesborg.",
-    "kallor": [
-      "https://sv.wikipedia.org/wiki/Ronneby",
-      "https://www.visitblekinge.se/ronneby/brunnsparken"
-    ],
-    "bild": "2026-12-17-B10.jpg",
-    "bildlicens": "Foto: Sendelbach (talk), CC BY-SA 3.0, Wikimedia Commons",
-    "skapad": "2026-12-17",
-    "status": "Förslag"
   },
   {
     "veckans": true,
@@ -2424,74 +1791,6 @@
     "spotify": "",
     "lank_fredag": "",
     "giltig_till": "",
-    "id": "2026-12-17-B13",
-    "grupp": "Barn",
-    "kategori": "Historia",
-    "amne": "Borg",
-    "svarstyp": "Flerval",
-    "intro": "Riddaren rider över bron in genom den stora porten.",
-    "fraga": "Vad kallas det stora stenhuset där riddare och kungar bodde förr?",
-    "alt": {
-      "A": "Igloo",
-      "B": "Kåta",
-      "C": "Borg",
-      "D": "Villa"
-    },
-    "ratt": "C",
-    "visste_du_att": "En borg var både ett hem och en fästning med tjocka murar.",
-    "kallor": [
-      "https://sv.wikipedia.org/wiki/Borg",
-      "https://en.wikipedia.org/wiki/Castle"
-    ],
-    "bild": "2026-12-17-B13.jpg",
-    "bildlicens": "Foto: Saffron Blaze, CC BY-SA 3.0, Wikimedia Commons",
-    "skapad": "2026-12-17",
-    "status": "Förslag"
-  },
-  {
-    "veckans": false,
-    "slinga": "",
-    "lat": null,
-    "lon": null,
-    "grans_km": null,
-    "kartstart": "",
-    "spotify": "",
-    "lank_fredag": "",
-    "giltig_till": "",
-    "id": "2026-12-17-B14",
-    "grupp": "Barn",
-    "kategori": "Historia",
-    "amne": "Stenåldern",
-    "svarstyp": "Flerval",
-    "intro": "För länge sedan fanns det inga metaller att göra verktyg av.",
-    "fraga": "Vilken sten använde man ofta till vassa verktyg på stenåldern?",
-    "alt": {
-      "A": "Granit",
-      "B": "Flinta",
-      "C": "Marmor",
-      "D": "Kalksten"
-    },
-    "ratt": "B",
-    "visste_du_att": "Flinta kan slås så att den får vassa kanter. Man använde också kvarts och andra hårda stenar.",
-    "kallor": [
-      "https://sv.wikipedia.org/wiki/Stenåldern",
-      "https://en.wikipedia.org/wiki/Stone_Age"
-    ],
-    "bild": "2026-12-17-B14.jpg",
-    "bildlicens": "Foto: Rauenstein, CC BY-SA 3.0, Wikimedia Commons",
-    "skapad": "2026-12-17",
-    "status": "Förslag"
-  },
-  {
-    "veckans": false,
-    "slinga": "",
-    "lat": null,
-    "lon": null,
-    "grans_km": null,
-    "kartstart": "",
-    "spotify": "",
-    "lank_fredag": "",
-    "giltig_till": "",
     "id": "2026-12-17-B15",
     "grupp": "Barn",
     "kategori": "Historia",
@@ -2547,40 +1846,6 @@
     ],
     "bild": "2026-12-17-B16.jpg",
     "bildlicens": "Foto: Thamizhpparithi Maari, CC BY-SA 3.0, Wikimedia Commons",
-    "skapad": "2026-12-17",
-    "status": "Förslag"
-  },
-  {
-    "veckans": false,
-    "slinga": "",
-    "lat": null,
-    "lon": null,
-    "grans_km": null,
-    "kartstart": "",
-    "spotify": "",
-    "lank_fredag": "",
-    "giltig_till": "",
-    "id": "2026-12-17-B17",
-    "grupp": "Barn",
-    "kategori": "Natur",
-    "amne": "Grodyngel",
-    "svarstyp": "Flerval",
-    "intro": "I dammen simmar små svarta yngel med långa svansar.",
-    "fraga": "Vad blir ynglen när de växer upp?",
-    "alt": {
-      "A": "Fiskar",
-      "B": "Ödlor",
-      "C": "Fjärilar",
-      "D": "Grodor"
-    },
-    "ratt": "D",
-    "visste_du_att": "Grodyngel lever i vattnet och äter bland annat alger. Sedan förvandlas de till grodor som kan leva på land.",
-    "kallor": [
-      "https://sv.wikipedia.org/wiki/Grodor",
-      "https://en.wikipedia.org/wiki/Tadpole"
-    ],
-    "bild": "2026-12-17-B17.jpg",
-    "bildlicens": "Foto: R. Henrik Nilsson, CC BY 4.0, Wikimedia Commons",
     "skapad": "2026-12-17",
     "status": "Förslag"
   },
@@ -2685,74 +1950,6 @@
     "bildlicens": "Foto: CorraleH, CC0, Wikimedia Commons",
     "skapad": "2026-12-17",
     "status": "Reserv"
-  },
-  {
-    "veckans": false,
-    "slinga": "",
-    "lat": null,
-    "lon": null,
-    "grans_km": null,
-    "kartstart": "",
-    "spotify": "",
-    "lank_fredag": "",
-    "giltig_till": "",
-    "id": "2026-12-17-B21",
-    "grupp": "Barn",
-    "kategori": "Djur",
-    "amne": "Blåval",
-    "svarstyp": "Flerval",
-    "intro": "Långt ute i havet simmar ett djur som kan bli över 30 meter långt.",
-    "fraga": "Vilket är världens största djur?",
-    "alt": {
-      "A": "Elefant",
-      "B": "Giraff",
-      "C": "Blåval",
-      "D": "Valhaj"
-    },
-    "ratt": "C",
-    "visste_du_att": "Blåvalen är världens största och tyngsta djur. Den äter små kräftdjur som heter krill.",
-    "kallor": [
-      "https://sv.wikipedia.org/wiki/Blåval",
-      "https://en.wikipedia.org/wiki/Blue_whale"
-    ],
-    "bild": "2026-12-17-B21.jpg",
-    "bildlicens": "Foto: Christian Ferrer, CC BY 4.0, Wikimedia Commons",
-    "skapad": "2026-12-17",
-    "status": "Förslag"
-  },
-  {
-    "veckans": false,
-    "slinga": "",
-    "lat": null,
-    "lon": null,
-    "grans_km": null,
-    "kartstart": "",
-    "spotify": "",
-    "lank_fredag": "",
-    "giltig_till": "",
-    "id": "2026-12-17-B22",
-    "grupp": "Barn",
-    "kategori": "Djur",
-    "amne": "Kameleont",
-    "svarstyp": "Flerval",
-    "intro": "Vissa djur gömmer sig genom att smälta in bland löven.",
-    "fraga": "Vilket djur är känt för att kunna byta färg?",
-    "alt": {
-      "A": "Kameleont",
-      "B": "Giraff",
-      "C": "Igelkott",
-      "D": "Ko"
-    },
-    "ratt": "A",
-    "visste_du_att": "Kameleonter byter färg med hjälp av särskilda celler i huden.",
-    "kallor": [
-      "https://sv.wikipedia.org/wiki/Kameleonter",
-      "https://en.wikipedia.org/wiki/Chameleon"
-    ],
-    "bild": "2026-12-17-B22.jpg",
-    "bildlicens": "Foto: Leimenide, CC BY 2.0, Wikimedia Commons",
-    "skapad": "2026-12-17",
-    "status": "Förslag"
   },
   {
     "veckans": false,
@@ -2968,74 +2165,6 @@
     "spotify": "",
     "lank_fredag": "",
     "giltig_till": "",
-    "id": "2026-12-17-B29",
-    "grupp": "Barn",
-    "kategori": "Mat",
-    "amne": "Pommes frites",
-    "svarstyp": "Flerval",
-    "intro": "Krispiga, gyllene stavar ligger i en strut bredvid hamburgaren.",
-    "fraga": "Vad gör man pommes frites av?",
-    "alt": {
-      "A": "Morötter",
-      "B": "Majs",
-      "C": "Potatis",
-      "D": "Bröd"
-    },
-    "ratt": "C",
-    "visste_du_att": "Pommes frites är potatis som skurits i stavar och friterats. Namnet är franska.",
-    "kallor": [
-      "https://sv.wikipedia.org/wiki/Pommes_frites",
-      "https://en.wikipedia.org/wiki/French_fries"
-    ],
-    "bild": "2026-12-17-B29.jpg",
-    "bildlicens": "Foto: Tony Webster from Minneapolis, Minnesota, United States, CC BY-SA 2.0, Wikimedia Commons",
-    "skapad": "2026-12-17",
-    "status": "Förslag"
-  },
-  {
-    "veckans": false,
-    "slinga": "",
-    "lat": null,
-    "lon": null,
-    "grans_km": null,
-    "kartstart": "",
-    "spotify": "",
-    "lank_fredag": "",
-    "giltig_till": "",
-    "id": "2026-12-17-B30",
-    "grupp": "Barn",
-    "kategori": "Kroppen",
-    "amne": "Skelettet",
-    "svarstyp": "Flerval",
-    "intro": "Inne i kroppen finns ett skelett som håller dig upprätt.",
-    "fraga": "Ungefär hur många ben har en vuxen människa?",
-    "alt": {
-      "A": "26",
-      "B": "106",
-      "C": "506",
-      "D": "206"
-    },
-    "ratt": "D",
-    "visste_du_att": "En bebis har ungefär 270 ben. När man växer, växer en del av dem ihop.",
-    "kallor": [
-      "https://sv.wikipedia.org/wiki/Skelett",
-      "https://en.wikipedia.org/wiki/Human_skeleton"
-    ],
-    "bild": "2026-12-17-B30.jpg",
-    "bildlicens": "Foto: EvanCarroll, CC BY-SA 4.0, Wikimedia Commons",
-    "skapad": "2026-12-17",
-    "status": "Förslag"
-  },
-  {
-    "veckans": false,
-    "slinga": "",
-    "lat": null,
-    "lon": null,
-    "grans_km": null,
-    "kartstart": "",
-    "spotify": "",
-    "lank_fredag": "",
-    "giltig_till": "",
     "id": "2026-12-17-B31",
     "grupp": "Barn",
     "kategori": "Kroppen",
@@ -3058,8 +2187,11 @@
     "bild": "2026-12-17-B31.jpg",
     "bildlicens": "Foto: IRRI Images, CC BY 2.0, Wikimedia Commons",
     "skapad": "2026-12-17",
-    "status": "Parkerad",
-    "granskare": "Visste du att stämmer inte med källorna: stigbygeln är ca 2–3 mm enligt en.wikipedia (Stapes) och 2,6–3,4 mm enligt Guinness, inte ca 5 mm. (granskaren 2026-12-26)"
+    "status": "Reserv",
+    "granskare": "Visste du att stämmer inte med källorna: stigbygeln är ca 2–3 mm enligt en.wikipedia (Stapes) och 2,6–3,4 mm enligt Guinness, inte ca 5 mm. (granskaren 2026-12-26)",
+    "kommentarer": [
+      "Källorna oense. Undvik då exakta mått i \"Visste du att\"."
+    ]
   },
   {
     "veckans": false,
@@ -3139,40 +2271,6 @@
     "spotify": "",
     "lank_fredag": "",
     "giltig_till": "",
-    "id": "2026-12-17-B34",
-    "grupp": "Barn",
-    "kategori": "Rymden",
-    "amne": "Mars",
-    "svarstyp": "Flerval",
-    "intro": "Om natten kan man ibland se en planet som lyser lite rödaktigt.",
-    "fraga": "Vilken planet kallas den röda planeten?",
-    "alt": {
-      "A": "Mars",
-      "B": "Venus",
-      "C": "Jupiter",
-      "D": "Merkurius"
-    },
-    "ratt": "A",
-    "visste_du_att": "Mars är röd för att det finns mycket järnoxid – rost – på ytan.",
-    "kallor": [
-      "https://sv.wikipedia.org/wiki/Mars_(planet)",
-      "https://en.wikipedia.org/wiki/Mars"
-    ],
-    "bild": "2026-12-17-B34.jpg",
-    "bildlicens": "Foto: Photo Brainandforce, edited from raw by Cart, CC BY 4.0, Wikimedia Commons",
-    "skapad": "2026-12-17",
-    "status": "Förslag"
-  },
-  {
-    "veckans": false,
-    "slinga": "",
-    "lat": null,
-    "lon": null,
-    "grans_km": null,
-    "kartstart": "",
-    "spotify": "",
-    "lank_fredag": "",
-    "giltig_till": "",
     "id": "2026-12-17-B35",
     "grupp": "Barn",
     "kategori": "Rymden",
@@ -3194,40 +2292,6 @@
     ],
     "bild": "2026-12-17-B35.jpg",
     "bildlicens": "Foto: Whyistheskyblue1, CC BY-SA 4.0, Wikimedia Commons",
-    "skapad": "2026-12-17",
-    "status": "Förslag"
-  },
-  {
-    "veckans": false,
-    "slinga": "",
-    "lat": null,
-    "lon": null,
-    "grans_km": null,
-    "kartstart": "",
-    "spotify": "",
-    "lank_fredag": "",
-    "giltig_till": "",
-    "id": "2026-12-17-B36",
-    "grupp": "Barn",
-    "kategori": "Språk",
-    "amne": "Valp",
-    "svarstyp": "Flerval",
-    "intro": "Hunden har fått små ungar som ligger och sover i korgen.",
-    "fraga": "Vad kallas en hundunge?",
-    "alt": {
-      "A": "Kalv",
-      "B": "Föl",
-      "C": "Kid",
-      "D": "Valp"
-    },
-    "ratt": "D",
-    "visste_du_att": "En hundunge kallas valp. En hund av honkön kallas tik.",
-    "kallor": [
-      "https://sv.wikipedia.org/wiki/Hund",
-      "https://en.wikipedia.org/wiki/Puppy"
-    ],
-    "bild": "2026-12-17-B36.jpg",
-    "bildlicens": "Foto: Basile Morin, CC BY-SA 4.0, Wikimedia Commons",
     "skapad": "2026-12-17",
     "status": "Förslag"
   },
@@ -4252,7 +3316,7 @@
     "id": "2026-12-20-B03",
     "grupp": "Barn",
     "kategori": "Musik",
-    "veckans": false,
+    "veckans": true,
     "amne": "Imse vimse spindel",
     "slinga": "",
     "svarstyp": "Musik",
@@ -4280,7 +3344,7 @@
       "https://en.wikipedia.org/wiki/Itsy_Bitsy_Spider"
     ],
     "skapad": "2026-12-20",
-    "status": "Reserv"
+    "status": "Förslag"
   },
   {
     "id": "2026-12-20-B05",
@@ -4665,7 +3729,7 @@
     "id": "2026-12-23-V01",
     "grupp": "Vuxen",
     "kategori": "Geografi",
-    "veckans": false,
+    "veckans": true,
     "amne": "Mont-Saint-Michel",
     "slinga": "",
     "svarstyp": "GeoPunkt",
@@ -4689,7 +3753,7 @@
       "https://nominatim.openstreetmap.org/search?format=json&q=Mont-Saint-Michel"
     ],
     "skapad": "2026-12-23",
-    "status": "Reserv"
+    "status": "Förslag"
   },
   {
     "id": "2026-12-23-V02",
@@ -4897,7 +3961,7 @@
     "id": "2026-12-23-V08",
     "grupp": "Vuxen",
     "kategori": "Sport",
-    "veckans": false,
+    "veckans": true,
     "amne": "Hinderlöpning",
     "slinga": "",
     "svarstyp": "Flerval",
@@ -4925,13 +3989,13 @@
       "https://en.wikipedia.org/wiki/Steeplechase_(athletics)"
     ],
     "skapad": "2026-12-23",
-    "status": "Reserv"
+    "status": "Förslag"
   },
   {
     "id": "2026-12-23-V09",
     "grupp": "Vuxen",
     "kategori": "Musik",
-    "veckans": false,
+    "veckans": true,
     "amne": "Macarena",
     "slinga": "",
     "svarstyp": "Musik",
@@ -4940,10 +4004,10 @@
     "alt": {
       "A": "Madrid",
       "B": "Barcelona",
-      "C": "Sevilla",
-      "D": "Valencia"
+      "C": "Valencia",
+      "D": "Sevilla"
     },
-    "ratt": "C",
+    "ratt": "D",
     "lat": null,
     "lon": null,
     "grans_km": null,
@@ -4961,7 +4025,7 @@
       "https://en.wikipedia.org/wiki/Macarena_(song)"
     ],
     "skapad": "2026-12-23",
-    "status": "Reserv"
+    "status": "Förslag"
   },
   {
     "id": "2026-12-23-V10",
@@ -5268,7 +4332,7 @@
       "https://en.wikipedia.org/wiki/Tree_ring"
     ],
     "skapad": "2026-12-23",
-    "status": "Reserv"
+    "status": "Förslag"
   },
   {
     "id": "2026-12-23-B09",
@@ -5282,11 +4346,11 @@
     "fraga": "Vad heter galaxen som vi bor i?",
     "alt": {
       "A": "Andromeda",
-      "B": "Vintergatan",
-      "C": "Karlavagnen",
+      "B": "Karlavagnen",
+      "C": "Vintergatan",
       "D": "Sjustjärnan"
     },
-    "ratt": "B",
+    "ratt": "C",
     "lat": null,
     "lon": null,
     "grans_km": null,
@@ -5302,13 +4366,13 @@
       "https://snl.no/Melkeveien"
     ],
     "skapad": "2026-12-23",
-    "status": "Reserv"
+    "status": "Förslag"
   },
   {
     "id": "2026-12-23-B10",
     "grupp": "Barn",
     "kategori": "Sport",
-    "veckans": false,
+    "veckans": true,
     "amne": "Basket",
     "slinga": "",
     "svarstyp": "Flerval",
@@ -5336,7 +4400,7 @@
       "https://snl.no/basketball"
     ],
     "skapad": "2026-12-23",
-    "status": "Reserv"
+    "status": "Förslag"
   },
   {
     "id": "2026-12-23-V11",
@@ -5419,12 +4483,12 @@
     "intro": "Vid en solförmörkelse 1868 syntes spektrallinjer i solljuset som inget känt grundämne kunde förklara.",
     "fraga": "Vilket grundämne upptäcktes i solens spektrum innan man hittade det på jorden?",
     "alt": {
-      "A": "Helium",
+      "A": "Väte",
       "B": "Neon",
       "C": "Argon",
-      "D": "Väte"
+      "D": "Helium"
     },
-    "ratt": "A",
+    "ratt": "D",
     "lat": null,
     "lon": null,
     "grans_km": null,
@@ -5441,7 +4505,7 @@
       "https://en.wikipedia.org/wiki/Helium"
     ],
     "skapad": "2026-12-23",
-    "status": "Reserv"
+    "status": "Förslag"
   },
   {
     "id": "2026-12-23-V14",
@@ -5629,11 +4693,11 @@
     "fraga": "Vilken tand växer ut till narvalens bete?",
     "alt": {
       "A": "Höger i överkäken",
-      "B": "Vänster i överkäken",
-      "C": "Höger i underkäken",
+      "B": "Höger i underkäken",
+      "C": "Vänster i överkäken",
       "D": "Vänster i underkäken"
     },
-    "ratt": "B",
+    "ratt": "C",
     "lat": null,
     "lon": null,
     "grans_km": null,
@@ -5650,7 +4714,7 @@
       "https://en.wikipedia.org/wiki/Narwhal"
     ],
     "skapad": "2026-12-23",
-    "status": "Reserv"
+    "status": "Förslag"
   },
   {
     "id": "2026-12-23-V20",
@@ -5719,7 +4783,7 @@
     "id": "2026-12-23-B12",
     "grupp": "Barn",
     "kategori": "Geografi",
-    "veckans": false,
+    "veckans": true,
     "amne": "Gotland",
     "slinga": "",
     "svarstyp": "GeoPunkt",
@@ -5743,7 +4807,7 @@
       "https://snl.no/Gotland"
     ],
     "skapad": "2026-12-23",
-    "status": "Reserv"
+    "status": "Förslag"
   },
   {
     "id": "2026-12-23-B13",
@@ -5846,7 +4910,7 @@
       "https://en.wikipedia.org/wiki/Paddington_Bear"
     ],
     "skapad": "2026-12-23",
-    "status": "Reserv"
+    "status": "Förslag"
   },
   {
     "id": "2026-12-23-B16",
@@ -5982,7 +5046,7 @@
       "https://en.wikipedia.org/wiki/Cross-linguistic_onomatopoeias"
     ],
     "skapad": "2026-12-23",
-    "status": "Reserv"
+    "status": "Förslag"
   },
   {
     "id": "2026-12-23-B20",
@@ -5996,11 +5060,11 @@
     "fraga": "Vilken av de här fiskarna simmar i Ronnebyån?",
     "alt": {
       "A": "Torsk",
-      "B": "Gädda",
-      "C": "Makrill",
+      "B": "Makrill",
+      "C": "Gädda",
       "D": "Tonfisk"
     },
-    "ratt": "B",
+    "ratt": "C",
     "lat": null,
     "lon": null,
     "grans_km": null,
@@ -6016,6 +5080,482 @@
       "https://sv.wikipedia.org/wiki/Ronneby%C3%A5n"
     ],
     "skapad": "2026-12-23",
+    "status": "Förslag"
+  },
+  {
+    "id": "2027-01-09-V01",
+    "grupp": "Vuxen",
+    "kategori": "Årstid",
+    "veckans": false,
+    "amne": "Knutsdagen",
+    "slinga": "",
+    "svarstyp": "Flerval",
+    "intro": "Granen har stått sin tid, och på tjugondag Knut dansas julen ut i många svenska hem.",
+    "fraga": "Knutsdagen låg från början på ett annat datum i almanackan. Vilket?",
+    "alt": {
+      "A": "1 januari",
+      "B": "7 januari",
+      "C": "20 januari",
+      "D": "2 februari"
+    },
+    "ratt": "B",
+    "lat": null,
+    "lon": null,
+    "grans_km": null,
+    "kartstart": "",
+    "bild": "2027-01-09-V01.jpg",
+    "bildlicens": "Foto: W.carter, CC BY-SA 4.0, Wikimedia Commons",
+    "spotify": "",
+    "visste_du_att": "Knut stod länge den 7 januari, dagen efter trettondagen. Under 1600-talet flyttades dagen en vecka framåt till den 13 januari, och julen blev en vecka längre.",
+    "lank_fredag": "",
+    "giltig_till": "2027-01-15",
+    "kallor": [
+      "https://sv.wikipedia.org/wiki/Tjugondedag_jul",
+      "https://en.wikipedia.org/wiki/Saint_Knut%27s_Day"
+    ],
+    "skapad": "2026-12-30",
+    "status": "Förslag"
+  },
+  {
+    "id": "2027-01-09-V02",
+    "grupp": "Vuxen",
+    "kategori": "Mat",
+    "veckans": false,
+    "amne": "Paella",
+    "slinga": "",
+    "svarstyp": "Flerval",
+    "intro": "Riset puttrar i en stor, flat panna med saffran, bönor och kött, och en gyllene skorpa bildas i botten.",
+    "fraga": "Från vilken spansk region kommer paellan ursprungligen?",
+    "alt": {
+      "A": "Andalusien",
+      "B": "Katalonien",
+      "C": "Valencia",
+      "D": "Galicien"
+    },
+    "ratt": "C",
+    "lat": null,
+    "lon": null,
+    "grans_km": null,
+    "kartstart": "",
+    "bild": "2027-01-09-V02.jpg",
+    "bildlicens": "Foto: Moby-Dick4000, CC BY-SA 4.0, Wikimedia Commons",
+    "spotify": "",
+    "visste_du_att": "Rätten har fått sitt namn efter pannan den lagas i: paella betyder stekpanna på valencianska.",
+    "lank_fredag": "",
+    "giltig_till": "",
+    "kallor": [
+      "https://sv.wikipedia.org/wiki/Paella",
+      "https://en.wikipedia.org/wiki/Paella"
+    ],
+    "skapad": "2026-12-30",
+    "status": "Förslag"
+  },
+  {
+    "id": "2027-01-09-V03",
+    "grupp": "Vuxen",
+    "kategori": "Lokal",
+    "veckans": true,
+    "amne": "Stadsrättigheter 1680",
+    "slinga": "ronneby",
+    "svarstyp": "Flerval",
+    "intro": "Ronneby är Blekinges äldsta stad, men under 200 år fick den klara sig utan stadsrättigheter.",
+    "fraga": "År 1680 förlorade Ronneby sina stadsprivilegier till förmån för en nygrundad stad. Vilken?",
+    "alt": {
+      "A": "Karlshamn",
+      "B": "Kristianstad",
+      "C": "Karlskrona",
+      "D": "Sölvesborg"
+    },
+    "ratt": "C",
+    "lat": null,
+    "lon": null,
+    "grans_km": null,
+    "kartstart": "",
+    "bild": "2027-01-09-V03.jpg",
+    "bildlicens": "Foto: nakhon100, CC BY 2.0, Wikimedia Commons",
+    "spotify": "",
+    "visste_du_att": "Ronneby fick tillbaka sina stadsrättigheter 1882.",
+    "lank_fredag": "",
+    "giltig_till": "",
+    "kallor": [
+      "https://sv.wikipedia.org/wiki/Ronneby",
+      "https://www.visitblekinge.se/en/ronneby/ronnebys-historia"
+    ],
+    "skapad": "2026-12-30",
+    "status": "Förslag"
+  },
+  {
+    "id": "2027-01-09-V04",
+    "grupp": "Vuxen",
+    "kategori": "Teknik",
+    "veckans": false,
+    "amne": "Blixtlås",
+    "slinga": "",
+    "svarstyp": "Flerval",
+    "intro": "Ett snabbt ryck, och jackan är stängd – tack vare en uppfinning som har drygt hundra år på nacken.",
+    "fraga": "Vilken svenskfödd uppfinnare tog fram det moderna blixtlåset?",
+    "alt": {
+      "A": "Gustaf de Laval",
+      "B": "Gideon Sundbäck",
+      "C": "Lars Magnus Ericsson",
+      "D": "Baltzar von Platen"
+    },
+    "ratt": "B",
+    "lat": null,
+    "lon": null,
+    "grans_km": null,
+    "kartstart": "",
+    "bild": "2027-01-09-V04.jpg",
+    "bildlicens": "Foto: Revensburger, CC BY-SA 4.0, Wikimedia Commons",
+    "spotify": "",
+    "visste_du_att": "Han föddes i Småland 1880, utvandrade till USA och fick patent på sitt blixtlås 1917. Han uppfann också maskinen som tillverkade blixtlåsen.",
+    "lank_fredag": "",
+    "giltig_till": "",
+    "kallor": [
+      "https://sv.wikipedia.org/wiki/Gideon_Sundb%C3%A4ck",
+      "https://en.wikipedia.org/wiki/Gideon_Sundback"
+    ],
+    "skapad": "2026-12-30",
+    "status": "Förslag"
+  },
+  {
+    "id": "2027-01-09-V05",
+    "grupp": "Vuxen",
+    "kategori": "Historia",
+    "veckans": false,
+    "amne": "Roskilde",
+    "slinga": "",
+    "svarstyp": "Flerval",
+    "intro": "Långt innan Köpenhamn blev Danmarks självklara centrum residerade kungarna i en annan stad på Själland.",
+    "fraga": "Vilken stad var Danmarks huvudstad fram till 1443?",
+    "alt": {
+      "A": "Roskilde",
+      "B": "Odense",
+      "C": "Aarhus",
+      "D": "Ribe"
+    },
+    "ratt": "A",
+    "lat": null,
+    "lon": null,
+    "grans_km": null,
+    "kartstart": "",
+    "bild": "2027-01-09-V05.jpg",
+    "bildlicens": "Foto: Rüdiger Stehn from Kiel, Deutschland, CC BY-SA 2.0, Wikimedia Commons",
+    "spotify": "",
+    "visste_du_att": "Roskilde var kunga- och biskopssäte sedan 900-talet. Kungen flyttade till Köpenhamn 1443 och biskopen följde efter 1536.",
+    "lank_fredag": "",
+    "giltig_till": "",
+    "kallor": [
+      "https://sv.wikipedia.org/wiki/Roskilde",
+      "https://en.wikipedia.org/wiki/Roskilde"
+    ],
+    "skapad": "2026-12-30",
+    "status": "Förslag"
+  },
+  {
+    "id": "2027-01-09-V07",
+    "grupp": "Vuxen",
+    "kategori": "Film",
+    "veckans": false,
+    "amne": "Ingrid Bergman",
+    "slinga": "",
+    "svarstyp": "Flerval",
+    "intro": "Strålkastarna tänds i Hollywood, och en skådespelerska från Stockholm blir en av sin tids största stjärnor.",
+    "fraga": "Vilken svensk skådespelerska har vunnit tre Oscar?",
+    "alt": {
+      "A": "Greta Garbo",
+      "B": "Ingrid Bergman",
+      "C": "Alicia Vikander",
+      "D": "Harriet Andersson"
+    },
+    "ratt": "B",
+    "lat": null,
+    "lon": null,
+    "grans_km": null,
+    "kartstart": "",
+    "bild": "2027-01-09-V07.jpg",
+    "bildlicens": "Foto: YellowFratello, CC BY-SA 4.0, Wikimedia Commons",
+    "spotify": "",
+    "visste_du_att": "Hon fick två Oscar för bästa kvinnliga huvudroll och en för bästa kvinnliga biroll. Den första kom för filmen Gasljus.",
+    "lank_fredag": "",
+    "giltig_till": "",
+    "kallor": [
+      "https://sv.wikipedia.org/wiki/Ingrid_Bergman",
+      "https://en.wikipedia.org/wiki/Ingrid_Bergman"
+    ],
+    "skapad": "2026-12-30",
+    "status": "Förslag"
+  },
+  {
+    "id": "2027-01-09-V08",
+    "grupp": "Vuxen",
+    "kategori": "Språk",
+    "veckans": false,
+    "amne": "Etymologi",
+    "slinga": "",
+    "svarstyp": "Flerval",
+    "intro": "Varför heter det fönster och varifrån kommer ordet kiosk? Det finns ett eget forskningsfält för sådana frågor.",
+    "fraga": "Vad kallas läran om ords ursprung och historia?",
+    "alt": {
+      "A": "Etymologi",
+      "B": "Entomologi",
+      "C": "Morfologi",
+      "D": "Fonologi"
+    },
+    "ratt": "A",
+    "lat": null,
+    "lon": null,
+    "grans_km": null,
+    "kartstart": "",
+    "bild": "2027-01-09-V08.jpg",
+    "bildlicens": "Foto: Guido Logio, Marcus Tullius Cicero, CC0, Wikimedia Commons",
+    "spotify": "",
+    "visste_du_att": "Ordet kommer från grekiskans etymon, ett ords sanna betydelse. Entomologi, som låter nästan likadant, är läran om insekter.",
+    "lank_fredag": "",
+    "giltig_till": "",
+    "kallor": [
+      "https://sv.wikipedia.org/wiki/Etymologi",
+      "https://en.wikipedia.org/wiki/Etymology"
+    ],
+    "skapad": "2026-12-30",
+    "status": "Förslag"
+  },
+  {
+    "id": "2027-01-09-V09",
+    "grupp": "Vuxen",
+    "kategori": "Litteratur",
+    "veckans": false,
+    "amne": "Moby Dick",
+    "slinga": "",
+    "svarstyp": "Flerval",
+    "intro": "Valfångstskeppet lämnar Nantucket, och kaptenen har bara en sak i tankarna: den vita valen.",
+    "fraga": "Vad heter kaptenen som jagar valen i Herman Melvilles Moby Dick?",
+    "alt": {
+      "A": "Nemo",
+      "B": "Hook",
+      "C": "Haddock",
+      "D": "Ahab"
+    },
+    "ratt": "D",
+    "lat": null,
+    "lon": null,
+    "grans_km": null,
+    "kartstart": "",
+    "bild": "2027-01-09-V09.jpg",
+    "bildlicens": "Foto: Will Falcon aka Vitaly Sokol, CC BY 4.0, Wikimedia Commons",
+    "spotify": "",
+    "visste_du_att": "Romanen kom 1851 och börjar med orden \"Call me Ishmael\". Skeppet heter Pequod.",
+    "lank_fredag": "",
+    "giltig_till": "",
+    "kallor": [
+      "https://sv.wikipedia.org/wiki/Moby_Dick",
+      "https://en.wikipedia.org/wiki/Moby-Dick"
+    ],
+    "skapad": "2026-12-30",
+    "status": "Förslag"
+  },
+  {
+    "id": "2027-01-09-V10",
+    "grupp": "Vuxen",
+    "kategori": "Sport",
+    "veckans": false,
+    "amne": "Handboll",
+    "slinga": "",
+    "svarstyp": "Flerval",
+    "intro": "Bollen studsar mot parketten, och ett snabbt kontringsanfall drar mot motståndarnas mål.",
+    "fraga": "Hur många spelare har ett handbollslag på planen samtidigt, målvakten inräknad?",
+    "alt": {
+      "A": "6",
+      "B": "7",
+      "C": "8",
+      "D": "9"
+    },
+    "ratt": "B",
+    "lat": null,
+    "lon": null,
+    "grans_km": null,
+    "kartstart": "",
+    "bild": "2027-01-09-V10.jpg",
+    "bildlicens": "Foto: Armin Kuebelbeck, CC BY-SA 3.0, Wikimedia Commons",
+    "spotify": "",
+    "visste_du_att": "Laget består av en målvakt och sex utespelare. Herrarnas boll är 58–60 cm i omkrets.",
+    "lank_fredag": "",
+    "giltig_till": "",
+    "kallor": [
+      "https://sv.wikipedia.org/wiki/Handboll",
+      "https://en.wikipedia.org/wiki/Handball"
+    ],
+    "skapad": "2026-12-30",
     "status": "Reserv"
+  },
+  {
+    "id": "2027-01-09-B01",
+    "grupp": "Barn",
+    "kategori": "Årstid",
+    "veckans": false,
+    "amne": "Tjugondag Knut",
+    "slinga": "",
+    "svarstyp": "Flerval",
+    "intro": "Julen är slut, och alla dansar en sista gång runt granen och äter upp godiset som hänger i den.",
+    "fraga": "Vad gör man med granen på tjugondag Knut?",
+    "alt": {
+      "A": "Klär den igen",
+      "B": "Kastar ut den",
+      "C": "Planterar den",
+      "D": "Målar den"
+    },
+    "ratt": "B",
+    "lat": null,
+    "lon": null,
+    "grans_km": null,
+    "kartstart": "",
+    "bild": "2027-01-09-B01.jpg",
+    "bildlicens": "Foto: Petey21, Public domain, Wikimedia Commons",
+    "spotify": "",
+    "visste_du_att": "Det heter att tjugondag Knut dansas julen ut. Det är tjugo dagar efter jul, räknat från juldagen.",
+    "lank_fredag": "",
+    "giltig_till": "2027-01-15",
+    "kallor": [
+      "https://sv.wikipedia.org/wiki/Tjugondedag_jul",
+      "https://en.wikipedia.org/wiki/Saint_Knut%27s_Day"
+    ],
+    "skapad": "2026-12-30",
+    "status": "Förslag"
+  },
+  {
+    "id": "2027-01-09-B02",
+    "grupp": "Barn",
+    "kategori": "Historia",
+    "veckans": false,
+    "amne": "Tor",
+    "slinga": "",
+    "svarstyp": "Flerval",
+    "intro": "Det blixtrar och mullrar på himlen. Vikingarna trodde att det var en gud som åkte förbi i sin vagn.",
+    "fraga": "Vad hette vikingarnas gud som hade en hammare?",
+    "alt": {
+      "A": "Oden",
+      "B": "Loke",
+      "C": "Frej",
+      "D": "Tor"
+    },
+    "ratt": "D",
+    "lat": null,
+    "lon": null,
+    "grans_km": null,
+    "kartstart": "",
+    "bild": "2027-01-09-B02.jpg",
+    "bildlicens": "Foto: Bojan Marušič, CC BY-SA 4.0, Wikimedia Commons",
+    "spotify": "",
+    "visste_du_att": "Hammaren hette Mjölner. Torsdagen har fått sitt namn efter Tor.",
+    "lank_fredag": "",
+    "giltig_till": "",
+    "kallor": [
+      "https://sv.wikipedia.org/wiki/Tor",
+      "https://en.wikipedia.org/wiki/Thor"
+    ],
+    "skapad": "2026-12-30",
+    "status": "Förslag"
+  },
+  {
+    "id": "2027-01-09-B03",
+    "grupp": "Barn",
+    "kategori": "Djur",
+    "veckans": false,
+    "amne": "Grodyngel",
+    "slinga": "",
+    "svarstyp": "Flerval",
+    "intro": "Grodan lägger sina ägg i en damm. Snart simmar där små svarta djur med lång svans.",
+    "fraga": "Vad kallas en grodas unge?",
+    "alt": {
+      "A": "Valp",
+      "B": "Grodyngel",
+      "C": "Kalv",
+      "D": "Kyckling"
+    },
+    "ratt": "B",
+    "lat": null,
+    "lon": null,
+    "grans_km": null,
+    "kartstart": "",
+    "bild": "2027-01-09-B03.jpg",
+    "bildlicens": "Foto: Andreas Eichler, CC BY-SA 3.0, Wikimedia Commons",
+    "spotify": "",
+    "visste_du_att": "Grodynglet bor i vattnet och har svans. Sedan växer benen ut och svansen försvinner.",
+    "lank_fredag": "",
+    "giltig_till": "",
+    "kallor": [
+      "https://sv.wikipedia.org/wiki/Grodyngel",
+      "https://en.wikipedia.org/wiki/Tadpole"
+    ],
+    "skapad": "2026-12-30",
+    "status": "Förslag"
+  },
+  {
+    "id": "2027-01-09-B07",
+    "grupp": "Barn",
+    "kategori": "Kroppen",
+    "veckans": false,
+    "amne": "Hjärtat",
+    "slinga": "",
+    "svarstyp": "Flerval",
+    "intro": "Lägg handen på bröstet och känn: där inne slår något hela tiden, dag och natt.",
+    "fraga": "Vad pumpar hjärtat runt i kroppen?",
+    "alt": {
+      "A": "Blod",
+      "B": "Vatten",
+      "C": "Luft",
+      "D": "Mat"
+    },
+    "ratt": "A",
+    "lat": null,
+    "lon": null,
+    "grans_km": null,
+    "kartstart": "",
+    "bild": "2027-01-09-B07.jpg",
+    "bildlicens": "Foto: Wellness GM (www.wellnesscorporatesolutions.com), CC BY-SA 2.0, Wikimedia Commons",
+    "spotify": "",
+    "visste_du_att": "Blodet bär syre och näring till hela kroppen. Hjärtat är en muskel som aldrig tar paus.",
+    "lank_fredag": "",
+    "giltig_till": "",
+    "kallor": [
+      "https://sv.wikipedia.org/wiki/Hj%C3%A4rta",
+      "https://en.wikipedia.org/wiki/Heart"
+    ],
+    "skapad": "2026-12-30",
+    "status": "Förslag"
+  },
+  {
+    "id": "2027-01-09-B08",
+    "grupp": "Barn",
+    "kategori": "Mat",
+    "veckans": false,
+    "amne": "Ägg",
+    "slinga": "",
+    "svarstyp": "Flerval",
+    "intro": "Till frukost kokar du ett ägg och knackar försiktigt på skalet med skeden.",
+    "fraga": "Vilket djur kommer de flesta ägg vi äter ifrån?",
+    "alt": {
+      "A": "Höna",
+      "B": "Anka",
+      "C": "Gås",
+      "D": "Struts"
+    },
+    "ratt": "A",
+    "lat": null,
+    "lon": null,
+    "grans_km": null,
+    "kartstart": "",
+    "bild": "2027-01-09-B08.jpg",
+    "bildlicens": "Foto: MONUMENTA, CC BY-SA 4.0, Wikimedia Commons",
+    "spotify": "",
+    "visste_du_att": "Höns finns på gårdar över hela världen. Moderna hönor kan värpa ägg året runt.",
+    "lank_fredag": "",
+    "giltig_till": "",
+    "kallor": [
+      "https://sv.wikipedia.org/wiki/H%C3%B6ns%C3%A4gg",
+      "https://en.wikipedia.org/wiki/Egg_as_food"
+    ],
+    "skapad": "2026-12-30",
+    "status": "Förslag"
   }
 ]
