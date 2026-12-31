@@ -266,7 +266,7 @@ function quiz_radera(array $q): void
     }
     @rmdir(quiz_bildmapp($q));
     @rmdir(quizbild_mapp($id));
-    q('DELETE FROM installningar WHERE nyckel IN (?, ?)', ['quiz_resultatrubrik_' . $id, 'quiz_resultattext_' . $id]);
+    q('DELETE FROM installningar WHERE nyckel IN (?, ?, ?)', ['quiz_resultatrubrik_' . $id, 'quiz_resultattext_' . $id, 'quiz_resultattext_storbild_' . $id]);
     q('DELETE FROM quiz WHERE id = ?', [$id]);
 }
 
@@ -366,6 +366,7 @@ function admin_quiz_redigera(): void
                             max(0, min(10000, (int)post('kostnad'))), $start, $slut, post('topplista') === 'efter' ? 'efter' : 'live', $id]);
                     satt_installning('quiz_resultatrubrik_' . $id, mb_substr(trim(post('resultatrubrik')), 0, 120));
                     satt_installning('quiz_resultattext_' . $id, mb_substr(trim(str_replace("\r\n", "\n", post('resultattext'))), 0, 1000));
+                    satt_installning('quiz_resultattext_storbild_' . $id, post('resultattext_storbild') === '1' ? '1' : '0');
                     flash('Inställningarna är sparade.');
                     break;
                 case 'alla_tider':
@@ -552,6 +553,8 @@ function admin_quiz_redigera(): void
         . '<label class="falt"><span>Rubrik på resultatsidan (frivillig)</span><input name="resultatrubrik" maxlength="120" value="' . h(quiz_resultattext($id)[0]) . '"></label>'
         . '<label class="falt"><span>Text på resultatsidan (frivillig, visas med en knapp till tipspromenaden – töm fältet för att ta bort rutan)</span>'
         . '<textarea name="resultattext" rows="5" maxlength="1000">' . h(quiz_resultattext($id)[1]) . '</textarea></label>'
+        . '<label class="kryss"><input type="checkbox" name="resultattext_storbild" value="1"' . (quiz_resultattext_storbild($id) ? ' checked' : '') . '><span><strong>Visa även på storbilden</strong>'
+        . ' – överst, ovanför topplistan. Är storbilden redan öppen behöver den laddas om när texten har ändrats.</span></label>'
         . '<div class="formular rad"><label class="falt"><span>Öppnar</span><input type="datetime-local" name="start" value="' . h($dt($q['start'])) . '" required></label>'
         . '<label class="falt"><span>Stänger</span><input type="datetime-local" name="slut" value="' . h($dt($q['slut'])) . '" required></label>'
         . '<label class="falt"><span>För</span><select name="malgrupp">';
@@ -1114,8 +1117,14 @@ function quiz_resultattext(int $id): array
     return [installning('quiz_resultatrubrik_' . $id), installning('quiz_resultattext_' . $id)];
 }
 
-/** Rutan med texten och en knapp till tipspromenaden. Tom när texten är tom. */
-function quiz_resultattext_html(array $q): string
+/** Ska texten även visas på storbilden? Ja, om det inte har kryssats ur. */
+function quiz_resultattext_storbild(int $id): bool
+{
+    return installning('quiz_resultattext_storbild_' . $id, '1') !== '0';
+}
+
+/** Rutan med texten och en knapp till tipspromenaden. Tom när texten är tom. På en projektor behövs ingen knapp. */
+function quiz_resultattext_html(array $q, bool $knapp = true): string
 {
     [$rubrik, $text] = quiz_resultattext((int)$q['id']);
     if ($text === '') {
@@ -1123,7 +1132,7 @@ function quiz_resultattext_html(array $q): string
     }
     $s = slinga();
     return '<div class="quizreklam">' . ($rubrik !== '' ? '<h2>' . h($rubrik) . '</h2>' : '') . '<p>' . nl2br(h($text)) . '</p>'
-        . ($s['aktiv'] ? '<p><a class="knapp stor" href="' . h(url('/')) . '">Till tipspromenaden</a></p>' : '') . '</div>';
+        . ($knapp && $s['aktiv'] ? '<p><a class="knapp stor" href="' . h(url('/')) . '">Till tipspromenaden</a></p>' : '') . '</div>';
 }
 
 /** Deltagarens resultat och topplistan (live eller när quizet stängt). */
@@ -1278,7 +1287,7 @@ function sida_quiz_storbild(string $kod): void
         . '<h1>' . h($q['namn']) . '</h1><div class="qr" data-qr="' . h(quiz_adress($q)) . '"></div><p>Skanna och var med!</p>'
         . '<p class="storbild-tid">Öppet till ' . h(quiz_tid_text($q['slut'])) . '</p>'
         . (($priser = quiz_priser((int)$q['id'])) ? '<div class="storbild-priser"><h2>Priser</h2>' . quiz_priser_html($q, $priser) . '</div>' : '') . '</div>'
-        . '<div class="storbild-lista">' . quizbild_bildspel($q) . '<h2>Topplista</h2><div data-quiz-lista="' . h($q['kod']) . '" data-live data-storbild>'
+        . '<div class="storbild-lista">' . (quiz_resultattext_storbild((int)$q['id']) ? quiz_resultattext_html($q, $fran_deltagare) : '') . quizbild_bildspel($q) . '<h2>Topplista</h2><div data-quiz-lista="' . h($q['kod']) . '" data-live data-storbild>'
         . (quiz_lista_synlig($q) ? quiz_lista_html(quiz_lista_data($q)) : '<p>Topplistan visas när quizet har stängt.</p>') . '</div></div></div>'
         . '<script>document.querySelectorAll("[data-qr]").forEach(function(e){new QRCode(e,{text:e.dataset.qr,width:360,height:360,correctLevel:QRCode.CorrectLevel.M})});</script></body></html>';
 }

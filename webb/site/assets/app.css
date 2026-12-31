@@ -354,6 +354,10 @@ body.storbild { background: var(--bla); color: #fff; margin: 0; min-height: 100v
 .quizreklam { background: #fff6d6; border: 2px solid #f2c200; border-radius: 14px; padding: 1rem 1.1rem; margin: 1.2rem 0; }
 .quizreklam h2 { margin: 0 0 .4rem; }
 .quizreklam p { margin: .4rem 0; }
+.storbild .quizreklam { color: var(--text); margin: 0 0 1.5rem; padding: 1.2rem 1.6rem; }
+.storbild .quizreklam h2 { font-size: 2.2rem; }
+.storbild .quizreklam p { font-size: 1.6rem; line-height: 1.4; }
+@media (max-width: 800px) { .storbild .quizreklam h2 { font-size: 1.5rem; } .storbild .quizreklam p { font-size: 1.15rem; } }
 .minaquiz { list-style: none; padding: 0; }
 .minaquiz li { padding: .6rem 0; border-bottom: 1px solid var(--linje, #ddd); }
 .minaquiz a { display: inline-block; padding: .35rem 0; }
