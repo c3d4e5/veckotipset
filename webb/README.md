@@ -393,14 +393,22 @@ API:t med agentnyckeln (samma som för granskningen):
 - Därför är vuxnas veckans geografifråga alltid en punktfråga; frågeagentens `bygg` stoppar annars, och regeln finns i
   `frageagent/granskningsregler.md`. Land- och områdesfrågor (`GeoOmråde`) får finnas på andra lappar.
 
+## Karta efter varje svar och överhoppade lappar (2026-12-31)
+
+- Kvittot efter ett svar visar en karta med nästa lapp stor och gul (`nasta_lapp()`), besvarade lappar gröna och den egna
+  positionen. Åt vilket håll man går avgörs av de tidigare svaren (`gangriktning()`), annars gäller stigande nummer. Kartan
+  visas även på "Redan besvarad". Utan utsatta platser eller täckning visas bara texten.
+- Hoppar man över en lapp finns tre val: *Jag missade nog lappen* (flaggan `missad_lapp`), *Ja, frågelappen var borta*
+  (`saknad_lapp`) och *Nej, jag går tillbaka*. Bara `saknad_lapp` räknas i *Anmälda saknade lappar*. Poängen är densamma.
+
 ## Missade frågor efter rundan (2026-12-21)
 
 - När varvets sista lapp är besvarad (lappen före den man började på, åt det håll man går, `varvets_sista_lapp()`) och
   1–5 frågor saknas frågar sajten om de ska besvaras nu. Knappen *Jag är klar med rundan* på startsidan, Mina sidor och
   "Redan besvarad" leder till samma fråga (`/ikapp`), även om just sista lappen missades.
 - Gränsen är `MISSADE_MAX` (5) i `app/sidor.php` och kontrolleras av servern. Är fler kvar måste lapparna skannas.
-- Frågorna kommer en i taget med vanlig tidsgräns och ger full poäng. Ingen position begärs. Svaren flaggas `saknad_lapp`
-  och syns därför även i listan *Anmälda saknade lappar*, fast lappen kan sitta kvar.
+- Frågorna kommer en i taget med vanlig tidsgräns och ger full poäng. Ingen position begärs. Svaren flaggas `missad_lapp`
+  (före 2026-12-31 `saknad_lapp`) och räknas inte i listan *Anmälda saknade lappar*.
 - Medföljande barns missade frågor kommer efter den vuxnes, från avslutningen.
 
 ## Ta bort ett resultat (2026-12-21, schemaversion 25)

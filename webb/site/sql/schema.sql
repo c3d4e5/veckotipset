@@ -185,7 +185,7 @@ CREATE TABLE IF NOT EXISTS svar (
   lon DECIMAL(9,6) NULL,
   noggrannhet_m INT NULL,
   avstand_lapp_m INT NULL,
-  flaggor VARCHAR(100) NOT NULL DEFAULT '', -- kommaseparerat: fel_plats,osaker,ingen_gps,for_snabbt,saknad_lapp,tid_slut,sen_tackning
+  flaggor VARCHAR(100) NOT NULL DEFAULT '', -- kommaseparerat: fel_plats,osaker,ingen_gps,for_snabbt,saknad_lapp,missad_lapp,tid_slut,sen_tackning
   granskad TINYINT(1) NOT NULL DEFAULT 0,
   UNIQUE KEY (registrering_id, fraga_id),
   KEY (registrering_id, lapp_nr),

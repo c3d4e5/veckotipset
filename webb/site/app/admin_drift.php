@@ -137,7 +137,7 @@ function admin_svar(): void
             echo '<tr' . ($r['flaggor'] ? ' class="flaggad"' : '') . '><td>' . h(substr($r['tid'], 5, 11)) . '</td><td>' . h($r['namn']) . ' <small>' . h($r['grupp']) . '</small></td>'
                 . '<td>' . (int)$r['lapp_nr'] . '</td><td>' . h($r['svar']) . '</td><td>' . ($r['ratt'] === null ? '?' : ($r['ratt'] ? '✓' : '–')) . '</td>'
                 . '<td>' . ($r['avstand_lapp_m'] !== null ? (int)$r['avstand_lapp_m'] . ' m' : '') . '</td><td>' . ($r['noggrannhet_m'] !== null ? (int)$r['noggrannhet_m'] . ' m' : '') . '</td>'
-                . '<td>' . h(str_replace(['fel_plats', 'osaker', 'ingen_gps', 'for_snabbt', 'saknad_lapp', 'tid_slut', 'sen_tackning', ','], ['fel plats', 'osäker position', 'ingen GPS', 'för snabbt', 'saknad lapp', 'tiden ute', 'skickat i efterhand', ', '], $r['flaggor'])) . '</td>'
+                . '<td>' . h(str_replace(['fel_plats', 'osaker', 'ingen_gps', 'for_snabbt', 'saknad_lapp', 'missad_lapp', 'tid_slut', 'sen_tackning', ','], ['fel plats', 'osäker position', 'ingen GPS', 'för snabbt', 'saknad lapp', 'missad lapp', 'tiden ute', 'skickat i efterhand', ', '], $r['flaggor'])) . '</td>'
                 . '<td>' . ($r['granskad'] ? '✓' : ($r['flaggor'] ? '<input type="checkbox" name="granskad[' . (int)$r['id'] . ']" value="1">' : '')) . '</td></tr>';
         }
         echo '</table><button class="knapp">Markera valda som granskade</button></form>'
@@ -187,7 +187,7 @@ function admin_karta(): void
                 . '<td>' . ($r['ratt'] === null ? '?' : ($r['ratt'] ? '✓' : '–')) . '</td>'
                 . '<td>' . ($r['avstand_lapp_m'] !== null ? (int)$r['avstand_lapp_m'] . ' m' : '') . '</td>'
                 . '<td>' . ($r['noggrannhet_m'] !== null ? (int)$r['noggrannhet_m'] . ' m' : ($r['lat'] === null ? 'ingen position' : '')) . '</td>'
-                . '<td>' . h(str_replace(['fel_plats', 'osaker', 'ingen_gps', 'for_snabbt', 'saknad_lapp', 'tid_slut', 'sen_tackning', ','], ['fel plats', 'osäker position', 'ingen GPS', 'för snabbt', 'saknad lapp', 'tiden ute', 'skickat i efterhand', ', '], $r['flaggor'])) . '</td></tr>';
+                . '<td>' . h(str_replace(['fel_plats', 'osaker', 'ingen_gps', 'for_snabbt', 'saknad_lapp', 'missad_lapp', 'tid_slut', 'sen_tackning', ','], ['fel plats', 'osäker position', 'ingen GPS', 'för snabbt', 'saknad lapp', 'missad lapp', 'tiden ute', 'skickat i efterhand', ', '], $r['flaggor'])) . '</td></tr>';
         }
         echo '</table></section>';
         sida_slut();
@@ -391,7 +391,7 @@ function admin_deltagare(): void
             unset($v);
         }
     }
-    $namn = ['fel_plats' => 'fel plats', 'osaker' => 'osäker position', 'ingen_gps' => 'ingen GPS', 'for_snabbt' => 'för snabbt', 'saknad_lapp' => 'saknad lapp', 'tid_slut' => 'tiden ute', 'sen_tackning' => 'skickat i efterhand'];
+    $namn = ['fel_plats' => 'fel plats', 'osaker' => 'osäker position', 'ingen_gps' => 'ingen GPS', 'for_snabbt' => 'för snabbt', 'saknad_lapp' => 'saknad lapp', 'missad_lapp' => 'missad lapp', 'tid_slut' => 'tiden ute', 'sen_tackning' => 'skickat i efterhand'];
 
     admin_start('Deltagare');
     echo '<section class="kort"><h1>Deltagare</h1>' . veckoval($vecka, '/admin/deltagare')

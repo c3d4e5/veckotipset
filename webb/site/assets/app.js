@@ -102,10 +102,25 @@
       return '<p><strong>Du missade lapp ' + lista + '.</strong> Vill du svara på ' + (k.length > 1 ? 'dem' : 'den') + ' nu?</p>'
         + '<p><a class="knapp stor" href="' + VT.bas + '/ikapp?svara=1">Ja, svara nu</a></p>'
         + '<p><a class="knapp sekundar" href="' + VT.bas + '/">Nej, jag går tillbaka</a></p>'
-        + '<p class="hjalp">Rundan är öppen till fredag kl. 20.00, så du kan skanna ' + (k.length > 1 ? 'lapparna' : 'lappen') + ' senare.</p>';
+        + '<p class="hjalp">Rundan är öppen till fredag kl. 20.00, så du kan skanna ' + (k.length > 1 ? 'lapparna' : 'lappen') + ' senare.</p>'
+        + nasta_karta(j, k);
     }
-    return (j.kvar && j.kvar.length ? '<p>Gå vidare till nästa lapp. Kvar: lapp ' + j.kvar.join(', ') + '.</p>' : '<p>Gå vidare till nästa lapp.</p>')
+    return (j.kvar && j.kvar.length ? '<p>' + (j.nasta ? '<strong>Nästa: lapp ' + j.nasta + '.</strong>' : 'Gå vidare till nästa lapp.') + ' Kvar: lapp ' + j.kvar.join(', ') + '.</p>'
+      : '<p>Gå vidare till nästa lapp.</p>')
+      + nasta_karta(j, j.nasta ? [j.nasta] : [])
       + '<button class="knapp stor" data-skanna>Skanna nästa QR-kod</button>';
+  }
+  /** Kartan till nästa lapp i kvittot. Ritas av VT_rita_nastakartor när texten har lagts in på sidan. Bara siffror i attributet. */
+  function nasta_karta(j, gula) {
+    if (!document.getElementById('lappkartdata') || !j.kvar || !j.kvar.length) return '';
+    return "<div class=\"karta nastakarta\" data-nastakarta='" + JSON.stringify({kvar: j.kvar, gula: gula}) + "'></div>"
+      + '<p class="hjalp" data-kartstatus aria-live="polite"></p>';
+  }
+  /** Ritar kartan i kvittot och rullar så att kvittot syns från början. */
+  function visa_nastakarta(kvitto) {
+    if (!$('[data-nastakarta]', kvitto)) return;
+    window.VT_rita_nastakartor();
+    kvitto.scrollIntoView({behavior: 'smooth', block: 'start'});
   }
   function esc(t) { var d = document.createElement('div'); d.textContent = t == null ? '' : String(t); return d.innerHTML; }
 
@@ -141,6 +156,7 @@
     else if (!barnfraga && !ikapp) starta_gps(function (t) { if (gpsRad) gpsRad.textContent = t; });
     function grunddata() {
       var d = {kod: fraga.dataset.kod, fraga: +fraga.dataset.fraga, saknad: +fraga.dataset.saknad || 0};
+      if (fraga.hasAttribute('data-missad')) d.missad = 1; // gick förbi lappen, den var inte borta
       if (medfoljande) d.barn = 1;
       if (ikapp) d.ikapp = 1;
       return d;
@@ -281,7 +297,7 @@
           if (ikapp) { $('[data-nasta]', kvitto).innerHTML = '<p><a class="knapp stor" href="' + ikappUrl + '">Fortsätt</a></p>'; return; }
           post('/api/visa', grunddata()).then(function (j) {
             var n = $('[data-nasta]', kvitto);
-            if (n && j.kod === 'besvarad') n.innerHTML = nasta_html(j);
+            if (n && j.kod === 'besvarad') { n.innerHTML = nasta_html(j); visa_nastakarta(kvitto); }
           }).catch(function () {});
         }, 6500);
       }
@@ -358,6 +374,7 @@
             html += nasta_html(j);
           }
           kvitto.innerHTML = html;
+          visa_nastakarta(kvitto);
           if (bevakning !== null) navigator.geolocation.clearWatch(bevakning);
         } else {
           kvitto.innerHTML = '<p class="felmeddelande">' + esc(j.fel || 'Något gick fel.') + '</p>'
@@ -1138,12 +1155,42 @@
 })();
 
 /* Kartan över lapparna för deltagare (2026-12-19): stigkarta eller flygfoto, numrerade lappar
-   (gröna = besvarade den här veckan) och telefonens egen position via 📍. */
+   (gröna = besvarade den här veckan) och telefonens egen position via 📍. Samma karta visas efter varje svar
+   (2026-12-31), med nästa lapp stor och gul: då anges gula = lappnummer och har = lappen man står vid. */
 (function () {
   'use strict';
-  var el = document.getElementById('deltagarkarta');
-  if (!el || !window.L) return;
-  var status = document.getElementById('deltagarkarta-status');
+  var stora = document.getElementById('deltagarkarta');
+  if (stora && window.L) rita(stora, JSON.parse(stora.dataset.lappar || '[]'), [], 0, document.getElementById('deltagarkarta-status'));
+  window.VT_rita_nastakartor = function () {
+    var data = document.getElementById('lappkartdata');
+    if (!data) return;
+    var nya = document.querySelectorAll('[data-nastakarta]:not([data-ritad])');
+    if (!window.L) { // hämtas fortfarande, eller gick inte att hämta (ingen täckning): då döljs den tomma rutan
+      nya.forEach(function (el) { el.hidden = hamtning === 'fel'; });
+      return;
+    }
+    nya.forEach(function (el) {
+      el.setAttribute('data-ritad', '');
+      var v = JSON.parse(el.dataset.nastakarta);
+      var lappar = JSON.parse(data.dataset.lappar).map(function (l) { l.svarad = v.kvar.indexOf(l.nr) === -1; return l; });
+      rita(el, lappar, v.gula, +data.dataset.har, el.nextElementSibling);
+    });
+  };
+  var hamtning = '';
+  if (document.getElementById('lappkartdata') && !window.L) {
+    // Först när sidan är laddad, så att frågan, bilden och musiken går före
+    var hamta = function () {
+      var css = document.createElement('link'), js = document.createElement('script'), bas = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet';
+      css.rel = 'stylesheet'; css.href = bas + '.css'; css.crossOrigin = '';
+      js.src = bas + '.js'; js.crossOrigin = '';
+      js.onload = function () { window.VT_rita_nastakartor(); };
+      js.onerror = function () { hamtning = 'fel'; window.VT_rita_nastakartor(); };
+      document.head.appendChild(css); document.head.appendChild(js);
+    };
+    if (document.readyState === 'complete') hamta(); else window.addEventListener('load', hamta);
+  } else window.VT_rita_nastakartor();
+
+  function rita(el, lappar, gula, har, status) {
   var karta = L.map(el, {scrollWheelZoom: false, tap: true});
   var osm = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',
     {maxZoom: 19, attribution: '© OpenStreetMap', referrerPolicy: 'strict-origin-when-cross-origin'});
@@ -1151,13 +1198,18 @@
     {maxZoom: 19, maxNativeZoom: 18, attribution: 'Flygfoto: Esri, Maxar, Earthstar Geographics'});
   osm.addTo(karta);
   L.control.layers({'Karta': osm, 'Flygfoto': flygfoto}, null, {position: 'topright'}).addTo(karta);
-  var granser = [];
-  JSON.parse(el.dataset.lappar || '[]').forEach(function (l) {
-    var ll = [l.lat, l.lon]; granser.push(ll);
-    L.marker(ll, {keyboard: false, title: 'Lapp ' + l.nr + (l.svarad ? ' (besvarad)' : ''),
-      icon: L.divIcon({className: 'lappnummer' + (l.svarad ? ' svarad' : ''), html: '<span>' + l.nr + '</span>', iconSize: [30, 30], iconAnchor: [15, 15]})}).addTo(karta);
+  var granser = [], nara = [];
+  lappar.forEach(function (l) {
+    var ll = [l.lat, l.lon], gul = gula.indexOf(l.nr) !== -1, st = gul ? 42 : 30;
+    granser.push(ll);
+    if (gul || (gula.length && l.nr === har)) nara.push(ll);
+    L.marker(ll, {keyboard: false, title: 'Lapp ' + l.nr + (l.svarad ? ' (besvarad)' : ''), zIndexOffset: gul ? 1000 : 0,
+      icon: L.divIcon({className: 'lappnummer' + (l.svarad ? ' svarad' : '') + (gul ? ' nasta' : ''), html: '<span>' + l.nr + '</span>', iconSize: [st, st], iconAnchor: [st / 2, st / 2]})}).addTo(karta);
   });
-  karta.fitBounds(granser, {padding: [30, 30], maxZoom: 17});
+  // Lappen man står vid och nästa lapp i bild; annars hela slingan
+  // (marginalerna håller lapparna fria från knapparna i kartans hörn)
+  if (nara.length) karta.fitBounds(nara, {paddingTopLeft: [65, 45], paddingBottomRight: [70, 45], maxZoom: 17});
+  else karta.fitBounds(granser, {padding: [30, 30], maxZoom: 17});
 
   var jag = null, jagCirkel = null, bevakning = null, folj = false;
   function startaPosition(centrera) {
@@ -1186,5 +1238,6 @@
   new Knapp().addTo(karta);
   if (navigator.permissions && navigator.permissions.query) {
     navigator.permissions.query({name: 'geolocation'}).then(function (r) { if (r.state === 'granted') startaPosition(false); }).catch(function () {});
+  }
   }
 })();

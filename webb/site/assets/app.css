@@ -412,7 +412,11 @@ body.storbild { background: var(--bla); color: #fff; margin: 0; min-height: 100v
   background: var(--bla, #12416B); color: #fff; font-weight: 700; font-size: 15px; border: 2px solid #fff; box-shadow: 0 1px 4px rgba(0,0,0,.5); cursor: grab; }
 .leaflet-dragging .lappnummer span { cursor: grabbing; }
 .lappnummer.svarad span { background: var(--gron); }
-#deltagarkarta .lappnummer span { cursor: default; }
+#deltagarkarta .lappnummer span, .nastakarta .lappnummer span { cursor: default; }
+.lappnummer.nasta span { width: 42px; height: 42px; font-size: 1.2rem; background: #f2c200; color: #1d2430; }
+.nastakarta { height: 300px; }
+[data-kartstatus]:empty { display: none; }
+.kvitto { scroll-margin-top: 1rem; }
 .lappkarta-jag { width: 34px; height: 34px; font-size: 18px; line-height: 1; background: #fff; border: 2px solid rgba(0,0,0,.2);
   border-radius: 4px; cursor: pointer; padding: 0; }
 #lappkarta-status.fel { color: var(--rod); font-weight: 600; }

@@ -55,6 +55,13 @@ function lappar_med_position(int $slinga_id): array
     return rader('SELECT nr, lat, lon FROM lappar WHERE slinga_id = ? AND aktiv = 1 AND lat IS NOT NULL ORDER BY nr', [$slinga_id]);
 }
 
+/** Lapparnas platser för kartan efter ett svar (app.js ritar den). $har = lappen man står vid. Tom om platserna inte är utsatta. */
+function lappkartdata(int $har): string
+{
+    $lappar = array_map(fn($l) => ['nr' => (int)$l['nr'], 'lat' => (float)$l['lat'], 'lon' => (float)$l['lon']], lappar_med_position((int)slinga()['id']));
+    return $lappar ? '<div hidden id="lappkartdata" data-har="' . $har . '" data-lappar="' . h(json_encode($lappar)) . '"></div>' : '';
+}
+
 /** Kartan över tipsets lappar (2026-12-19): var lapparna sitter, rundans längd, egen position och – för inloggade – vilka lappar man svarat på. */
 function sida_karta(): void
 {
@@ -170,8 +177,9 @@ function sida_lapp(string $kod): void
     $nr_lista = array_map('intval', array_column($besvarade, 'lapp_nr'));
     $antal = count(valda_fragor((int)$runda['id'], $reg['grupp']));
 
-    // Svarar på en saknad lapp (efter "Ja, visa frågan")
+    // Svarar på en överhoppad lapp: lappen var borta, eller (missad=1) deltagaren gick förbi den
     $saknad = isset($_GET['saknad']) ? (int)$_GET['saknad'] : 0;
+    $missad = $saknad && !empty($_GET['missad']);
     $visa_nr = $saknad ?: (int)$lapp['nr'];
 
     // Barn som svarar på samma telefon: barnfrågan visas efter den vuxnes svar
@@ -187,8 +195,12 @@ function sida_lapp(string $kod): void
             . ($tid_slut ? 'Tiden tog slut på den här frågan, så den räknas som besvarad.' : ($barn ? 'Ni har redan svarat här.' : 'Du har redan svarat här.')) . '</p>';
         if ($kvar > 0) {
             $ej = array_values(array_diff(range(1, $antal), $nr_lista));
-            echo '<p>Du har <strong>' . $kvar . '</strong> ' . ($kvar === 1 ? 'fråga' : 'frågor') . ' kvar: lapp '
+            $nasta = nasta_lapp($nr_lista, $antal, (int)$lapp['nr']);
+            $kartdata = lappkartdata((int)$lapp['nr']);
+            echo '<p>' . ($nasta ? '<strong>Nästa: lapp ' . $nasta . '.</strong> ' : '') . 'Du har <strong>' . $kvar . '</strong> ' . ($kvar === 1 ? 'fråga' : 'frågor') . ' kvar: lapp '
                 . h(implode(', ', $ej)) . '.</p>'
+                . ($kartdata !== '' ? $kartdata . '<div class="karta nastakarta" data-nastakarta="' . h(json_encode(['kvar' => $ej, 'gula' => $nasta ? [$nasta] : []])) . '"></div>'
+                    . '<p class="hjalp" data-kartstatus aria-live="polite"></p>' : '')
                 . '<button class="knapp stor" data-skanna>Skanna nästa QR-kod</button>' . klar_med_rundan_knapp(count($nr_lista), $ej);
         } else {
             echo '<p><a class="knapp stor" href="' . url('/avslut') . '">Till avslutningen</a></p>';
@@ -204,8 +216,9 @@ function sida_lapp(string $kod): void
         if ($hoppad !== null) {
             sida_start('Saknades lappen?', ['nocache' => true]);
             echo '<section class="kort"><h1>Saknades lapp ' . $hoppad . '?</h1>'
-                . '<p>Det verkar som att du hoppade över lapp ' . $hoppad . '. Saknades den?</p>'
-                . '<p><a class="knapp stor" href="' . url('/p/' . rawurlencode($kod) . '?saknad=' . $hoppad) . '">Ja, visa frågan</a></p>'
+                . '<p>Det verkar som att du hoppade över lapp ' . $hoppad . '. Vad hände?</p>'
+                . '<p><a class="knapp stor" href="' . url('/p/' . rawurlencode($kod) . '?saknad=' . $hoppad . '&missad=1') . '">Jag missade nog lappen</a></p>'
+                . '<p><a class="knapp stor" href="' . url('/p/' . rawurlencode($kod) . '?saknad=' . $hoppad) . '">Ja, frågelappen var borta</a></p>'
                 . '<p><a class="knapp sekundar" href="' . url('/p/' . rawurlencode($kod) . '?nej=1') . '">Nej, jag går tillbaka</a></p>';
             if (!empty($_GET['nej'])) {
                 echo '<p class="hjalp">Gå tillbaka till lapp ' . $hoppad . ' och skanna den. Vill du ändå svara på lapp '
@@ -227,8 +240,10 @@ function sida_lapp(string $kod): void
     $f = $vuxen_svarat ? null : $hamta($reg['grupp']);
     $bf = $barn_svarat ? null : $hamta('Barn');
     $geo = ($f && str_starts_with($f['svarstyp'], 'Geo')) || ($bf && str_starts_with($bf['svarstyp'], 'Geo'));
+    // Kartan till nästa lapp hämtar kartbiblioteket i bakgrunden (app.js), så att frågan inte väntar på det
     sida_start('Lapp ' . $visa_nr, ['nocache' => true, 'karta' => $geo, 'klass' => 'fragesida']);
-    $ram = ['kod' => $kod, 'saknad' => $saknad, 'skannad' => (int)$lapp['nr'], 'antal' => $antal];
+    echo lappkartdata((int)$lapp['nr']);
+    $ram = ['kod' => $kod, 'saknad' => $saknad, 'missad' => $missad, 'skannad' => (int)$lapp['nr'], 'antal' => $antal];
     if ($f) {
         fraga_sektion($f, $reg, $ram);
     }
@@ -291,7 +306,7 @@ function fraga_sektion(array $f, array $reg, array $ram): void
     $visning = rad('SELECT * FROM visningar WHERE registrering_id = ? AND fraga_id = ?', [$reg['id'], $f['id']]);
     $vantar = !empty($ram['vantar']);
     echo '<section class="' . ($vantar ? 'fraga vantar' : 'kort fraga') . '" data-lappfraga data-fraga="' . (int)$f['id'] . '" data-kod="' . h($ram['kod'])
-        . '" data-saknad="' . (int)$ram['saknad'] . '" data-skannad="' . (int)$ram['skannad'] . '" data-antal="' . (int)$ram['antal'] . '"'
+        . '" data-saknad="' . (int)$ram['saknad'] . '"' . (!empty($ram['missad']) ? ' data-missad' : '') . ' data-skannad="' . (int)$ram['skannad'] . '" data-antal="' . (int)$ram['antal'] . '"'
         . ($reg['grupp'] === 'Barn' ? ' data-barn' : '')
         . ($barn ? ' data-medfoljande data-tur="' . h(genitiv($barn['namn'])) . '"' : '')
         . ($ikapp ? ' data-ikapp' : '') . '>';
@@ -300,7 +315,7 @@ function fraga_sektion(array $f, array $reg, array $ram): void
         echo '<p class="lappnr">' . ($ikapp ? 'Missad fråga · lapp ' . (int)$f['nr'] : 'Lapp ' . (int)$f['nr'] . ' av ' . (int)$ram['antal'])
             . ' · Barnfråga för ' . h(fornamn($barn['namn'])) . '</p>';
     } else {
-        echo '<p class="lappnr">' . ($ikapp ? 'Missad fråga · lapp ' . (int)$f['nr'] : 'Lapp ' . (int)$f['nr'] . ' av ' . (int)$ram['antal']) . ($ram['saknad'] ? ' · lappen saknades' : '') . ' · '
+        echo '<p class="lappnr">' . ($ikapp ? 'Missad fråga · lapp ' . (int)$f['nr'] : 'Lapp ' . (int)$f['nr'] . ' av ' . (int)$ram['antal']) . ($ram['saknad'] ? (!empty($ram['missad']) ? ' · missad lapp' : ' · lappen saknades') : '') . ' · '
             . h($reg['grupp'] === 'Barn' ? 'Barnfråga' : 'Vuxenfråga') . '</p>';
     }
     if ($f['veckans'] && in_array($f['kategori'], ['Sport', 'Geografi', 'Musik', 'Lokal'], true)) {
@@ -451,10 +466,10 @@ function framsteg_svar(array $reg, array $vreg, int $runda_id): array
 {
     $egen = framsteg($reg, $runda_id);
     if ((int)$reg['id'] === (int)$vreg['id']) {
-        return $egen + ['fraga_missade' => fraga_om_missade($vreg, $egen)];
+        return $egen + ['fraga_missade' => fraga_om_missade($vreg, $egen), 'nasta' => nasta_lapp(svarsordning($vreg), $egen['totalt'])];
     }
     $vuxen = framsteg($vreg, $runda_id);
-    return $vuxen + ['barn_kvar' => $egen['kvar'], 'fraga_missade' => fraga_om_missade($vreg, $vuxen)];
+    return $vuxen + ['barn_kvar' => $egen['kvar'], 'fraga_missade' => fraga_om_missade($vreg, $vuxen), 'nasta' => nasta_lapp(svarsordning($vreg), $vuxen['totalt'])];
 }
 
 const MISSADE_MAX = 5; // så många missade frågor får besvaras efter rundan utan att lappen skannas
@@ -465,23 +480,53 @@ function fraga_om_missade(array $reg, array $framsteg): bool
     if (!$framsteg['kvar'] || count($framsteg['kvar']) > MISSADE_MAX) {
         return false;
     }
-    $ordning = array_map('intval', array_column(rader('SELECT lapp_nr FROM svar WHERE registrering_id = ? ORDER BY tid, id', [$reg['id']]), 'lapp_nr'));
+    $ordning = svarsordning($reg);
     $sista = varvets_sista_lapp($ordning, $framsteg['totalt']);
     return $sista !== null && in_array($sista, $ordning, true);
 }
 
-/** Lappen före den man började på, åt det håll man går. Slingan är en cirkel. Null när riktningen inte är känd än. */
-function varvets_sista_lapp(array $ordning, int $antal): ?int
+/** Lapparna deltagaren har svarat på, i den ordning de besvarades. */
+function svarsordning(array $reg): array
+{
+    return array_map('intval', array_column(rader('SELECT lapp_nr FROM svar WHERE registrering_id = ? ORDER BY tid, id', [$reg['id']]), 'lapp_nr'));
+}
+
+/** Nästa obesvarade lapp åt det håll man går, räknat från $fran eller den senast besvarade. Okänd riktning = stigande nummer. */
+function nasta_lapp(array $ordning, int $antal, ?int $fran = null): ?int
+{
+    $fran ??= $ordning ? $ordning[count($ordning) - 1] : null;
+    if ($fran === null) {
+        return null;
+    }
+    $riktning = gangriktning($ordning, $antal) ?: 1;
+    for ($k = 1; $k < $antal; $k++) {
+        $x = ((($fran - 1 + $riktning * $k) % $antal) + $antal) % $antal + 1;
+        if (!in_array($x, $ordning, true)) {
+            return $x;
+        }
+    }
+    return null;
+}
+
+/** 1 = stigande nummer, -1 = fallande, 0 = inte känd än. De flesta stegen mellan svaren avgör. */
+function gangriktning(array $ordning, int $antal): int
 {
     $framat = 0;
     for ($i = 1; $i < count($ordning); $i++) {
         $steg = ($ordning[$i] - $ordning[$i - 1] + $antal) % $antal;
         $framat += $steg === 0 ? 0 : ($steg <= intdiv($antal, 2) ? 1 : -1);
     }
-    if ($framat === 0) {
+    return $framat <=> 0;
+}
+
+/** Lappen före den man började på, åt det håll man går. Slingan är en cirkel. Null när riktningen inte är känd än. */
+function varvets_sista_lapp(array $ordning, int $antal): ?int
+{
+    $riktning = gangriktning($ordning, $antal);
+    if ($riktning === 0) {
         return null;
     }
-    return ($ordning[0] - 1 + ($framat > 0 ? -1 : 1) + $antal) % $antal + 1;
+    return ($ordning[0] - 1 - $riktning + $antal) % $antal + 1;
 }
 
 /** "4", "4 och 9" eller "4, 9 och 11". */
@@ -614,7 +659,7 @@ function api_svar(): void
     $lon = is_numeric($in['lon'] ?? null) ? (float)$in['lon'] : null;
     $acc = is_numeric($in['acc'] ?? null) ? (int)round((float)$in['acc']) : null;
     $avst = null;
-    $efterat = !empty($in['ikapp']) && empty($in['barn']); // egen missad fråga efter rundan: ingen position, flaggas som saknad lapp
+    $efterat = !empty($in['ikapp']) && empty($in['barn']); // egen missad fråga efter rundan: ingen position, flaggas som missad lapp
     $saknad = $efterat || (int)($in['saknad'] ?? 0);
     if ($reg['grupp'] === 'Barn' || $efterat) {
         $lat = $lon = $acc = null; // barns position sparas aldrig, och barnsvar flaggas inte för position
@@ -632,7 +677,8 @@ function api_svar(): void
         }
     }
     if ($saknad) {
-        $flaggor[] = 'saknad_lapp';
+        // Bara när deltagaren säger att lappen var borta hamnar den i admins lista "Anmälda saknade lappar"
+        $flaggor[] = $efterat || !empty($in['missad']) ? 'missad_lapp' : 'saknad_lapp';
     }
     // För snabbt: tiden sedan förra svaret jämfört med avståndet mellan lapparna (inte för barn)
     $forra = ($reg['grupp'] === 'Barn' || !$lapp) ? null : rad('SELECT s.tid, l.lat, l.lon FROM svar s JOIN lappar l ON l.slinga_id = ? AND l.nr = s.lapp_nr AND l.aktiv = 1
@@ -1524,8 +1570,8 @@ function admin_svarsdetaljer(?array $sv, ?string $visad): string
             $delar[] = 'inte rättat än';
         }
     }
-    $flaggor = $sv ? str_replace(['fel_plats', 'osaker', 'ingen_gps', 'for_snabbt', 'saknad_lapp', 'tid_slut', 'sen_tackning', ','],
-        ['fel plats', 'osäker position', 'ingen GPS', 'för snabbt', 'saknad lapp', 'tiden ute', 'skickat i efterhand', ', '], $sv['flaggor']) : '';
+    $flaggor = $sv ? str_replace(['fel_plats', 'osaker', 'ingen_gps', 'for_snabbt', 'saknad_lapp', 'missad_lapp', 'tid_slut', 'sen_tackning', ','],
+        ['fel plats', 'osäker position', 'ingen GPS', 'för snabbt', 'saknad lapp', 'missad lapp', 'tiden ute', 'skickat i efterhand', ', '], $sv['flaggor']) : '';
     if (!$delar && $flaggor === '') {
         return '';
     }
