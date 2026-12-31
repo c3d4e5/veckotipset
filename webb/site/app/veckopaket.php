@@ -87,10 +87,34 @@ function kolumnindex(string $bokstaver): int
 }
 
 /**
- * Flera tips (2026-12-17): lapp 1–12 har gemensamma frågor som är likadana i alla tips, lapp 13 tipsets egen lokala fråga.
+ * Flera tips (2026-12-17): tolv lappar har gemensamma frågor som är likadana i alla tips, en lapp har tipsets egen lokala fråga.
  * Paketet läses in i varje aktivt tips runda för veckan. Rader med kolumnen Slinga satt hör bara till det tipset.
+ *
+ * Lokalfrågan byter lapp varje vecka (Martin 2026-12-31), samma lapp i alla tips. Lapp 3 är alltid "Vilket djur"-frågan.
+ * Frågeagenten hämtar lappen härifrån (/api/agent/tips), så ordningen finns bara här. Ändra den inte för en vecka som
+ * redan har fått sina frågor. Rundor före LOKAL_LAPP_FRAN har lokalfrågan på lapp 13.
  */
-const LOKAL_LAPP = 13;
+const LOKAL_LAPP_FRAN = '2027-01-16';
+const LOKAL_LAPP_ORDNING = [6, 11, 2, 9, 13, 4, 8, 1, 12, 5, 10, 7];
+
+/** Lappen med tipsets lokala fråga i veckans runda ($vecka = rundans lördag). */
+function lokal_lapp(string $vecka): int
+{
+    if ($vecka < LOKAL_LAPP_FRAN) {
+        return 13;
+    }
+    $dagar = (int)(new DateTimeImmutable(LOKAL_LAPP_FRAN . ' UTC'))->diff(new DateTimeImmutable($vecka . ' UTC'))->days;
+    return LOKAL_LAPP_ORDNING[intdiv($dagar, 7) % count(LOKAL_LAPP_ORDNING)];
+}
+
+/** Ligger frågan på den lokala lappen i sin runda? */
+function pa_lokal_lapp(array $f): bool
+{
+    static $lappar = [];
+    $rid = (int)$f['runda_id'];
+    $lappar[$rid] ??= lokal_lapp((string)varde('SELECT vecka FROM rundor WHERE id = ?', [$rid]));
+    return (int)$f['nr'] === $lappar[$rid];
+}
 
 /** Veckans rundor i alla aktiva tips. $skapa: skapa rundor som saknas. */
 function veckans_rundor(string $vecka, bool $skapa = false): array
@@ -122,7 +146,7 @@ function importera_veckopaket_alla(string $vecka, string $zipfil): string
         }
         $antal = importera_veckopaket($r, $zipfil);
         $lokala = (int)varde('SELECT COUNT(*) FROM fragor WHERE runda_id = ? AND lokal = 1 AND vald = 1', [$r['id']]);
-        $klara[] = $namn . ($lokala ? '' : ' (ingen egen lokal fråga – lapp 13 fick en gemensam reserv)');
+        $klara[] = $namn . ($lokala ? '' : ' (ingen egen lokal fråga – lapp ' . lokal_lapp($vecka) . ' fick en gemensam reserv)');
     }
     return "Importerade {$antal['fragor']} frågor och {$antal['bilder']} bilder till " . implode(', ', $klara) . '.'
         . ($hoppade ? ' Hoppade över ' . implode(', ', $hoppade) . ' – där har någon redan svarat.' : '')
@@ -175,16 +199,16 @@ function api_agent_veckopaket(): void
 }
 
 /**
- * Lapp 13 utan fråga (tipset saknar lokal fråga): lägg dit en gemensam reserv som inte används i något tips den veckan.
+ * Den lokala lappen utan fråga (tipset saknar lokal fråga): lägg dit en gemensam reserv som inte används i något tips den veckan.
  */
 function fyll_lokal_lapp(array $runda, ?array $lappar = null): void
 {
     foreach (['Vuxen', 'Barn'] as $g) {
-      foreach ($lappar ?? [LOKAL_LAPP] as $lapp) {
+      foreach ($lappar ?? [lokal_lapp((string)$runda['vecka'])] as $lapp) {
         if (varde('SELECT COUNT(*) FROM fragor WHERE runda_id = ? AND grupp = ? AND vald = 1 AND nr = ?', [$runda['id'], $g, $lapp])) {
             continue;
         }
-        $r = rad("SELECT * FROM fragor WHERE runda_id = ? AND grupp = ? AND vald = 0 AND lokal = 0 AND granskning NOT IN ('kastad', 'parkerad') AND svarstyp = 'Flerval'
+        $r = rad("SELECT * FROM fragor WHERE runda_id = ? AND grupp = ? AND vald = 0 AND lokal = 0 AND granskning NOT IN ('kastad', 'parkerad') AND svarstyp = 'Flerval' AND kategori <> 'Vilket djur'
                   AND extern_id NOT IN (SELECT f2.extern_id FROM fragor f2 JOIN rundor r2 ON r2.id = f2.runda_id WHERE r2.vecka = ? AND f2.vald = 1 AND f2.extern_id <> '')
                   ORDER BY id LIMIT 1", [$runda['id'], $g, $runda['vecka']]);
         if ($r) {
@@ -208,12 +232,12 @@ function fordela_fragor(array $fran, array $till): void
     db()->beginTransaction();
     q('DELETE FROM fragor WHERE runda_id = ?', [$till['id']]);
     q("INSERT INTO fragor (runda_id, $lista) SELECT ?, $lista FROM fragor WHERE runda_id = ? AND lokal = 0", [$till['id'], $fran['id']]);
-    q('UPDATE fragor SET vald = 0, nr = NULL, granskning = \'\' WHERE runda_id = ? AND nr = ?', [$till['id'], LOKAL_LAPP]);
+    q('UPDATE fragor SET vald = 0, nr = NULL, granskning = \'\' WHERE runda_id = ? AND nr = ?', [$till['id'], lokal_lapp((string)$till['vecka'])]);
     q("UPDATE rundor SET status = 'utkast' WHERE id = ?", [$till['id']]);
     db()->commit();
     kopiera_media($fran, $till);
-    // Äldre rundor kan ha lokala frågor även på lapp 1–12 – de lapparna får också gemensamma reserver
-    fyll_lokal_lapp($till, range(1, LOKAL_LAPP));
+    // Äldre rundor kan ha flera lokala frågor – de lapparna får också gemensamma reserver
+    fyll_lokal_lapp($till, range(1, 13));
     // Godkänd i det andra tipset och komplett här: godkänd även här
     if ($fran['status'] !== 'utkast' && !kontrollera_runda($till = hamta_runda((int)$till['slinga_id'], $till['vecka']))) {
         q("UPDATE rundor SET status = 'klar' WHERE id = ?", [$till['id']]);
@@ -238,7 +262,7 @@ function kopiera_media(array $fran, array $till, ?string $fil = null): void
 /**
  * Importerar ett veckopaket (zip) till rundan. Ersätter rundans frågor om ingen har svarat än.
  * Rader med Status "Förslag" (eller alla rader om Status saknas) blir valda; övriga är reserver.
- * Gemensamma valda frågor får lapp 1, 2, 3 …, tipsets lokala valda fråga lapp 13.
+ * Tipsets lokala valda fråga får veckans lokala lapp (lokal_lapp()), de gemensamma de andra lapparna i ordning.
  */
 function importera_veckopaket(array $runda, string $zipfil): array
 {
@@ -284,6 +308,7 @@ function importera_veckopaket(array $runda, string $zipfil): array
     $harStatus = $rader && array_key_exists('Status', $rader[0]);
     db()->beginTransaction();
     q('DELETE FROM fragor WHERE runda_id = ?', [$runda['id']]);
+    $lokal_lapp = lokal_lapp((string)$runda['vecka']);
     $nasta = ['Vuxen' => 1, 'Barn' => 1];
     $lokal_tagen = ['Vuxen' => false, 'Barn' => false];
     $antal = 0;
@@ -303,17 +328,20 @@ function importera_veckopaket(array $runda, string $zipfil): array
             continue; // utslagsfrågor används inte längre (2026-12-15) – lika poäng lottas
         }
         if ($vald && $lokal) {
-            // Tipsets lokala fråga har lapp 13; fler lokala förslag blir reserver
+            // Tipsets lokala fråga har veckans lokala lapp; fler lokala förslag blir reserver
             if ($lokal_tagen[$grupp]) {
                 $vald = 0;
             } else {
-                $nr = LOKAL_LAPP;
+                $nr = $lokal_lapp;
                 $lokal_tagen[$grupp] = true;
             }
         } elseif ($vald) {
             if (ctype_digit($r['Nr'] ?? '')) {
                 $nr = (int)$r['Nr'];
             } else {
+                if ($nasta[$grupp] === $lokal_lapp && $lokal_lapp < 13) {
+                    $nasta[$grupp]++; // lappen är reserverad för den lokala frågan
+                }
                 $nr = $nasta[$grupp]++;
             }
         }

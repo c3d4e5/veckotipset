@@ -19,7 +19,7 @@ kontrollera. Skriv gärna vem och när i slutet, t.ex. `(Martin 2026-12-19)`. Ä
 - Introt innehåller bara fakta som är belagda i källorna.
 
 ### Avslöjar inte svaret
-- Bilden visar ingen text, skylt, etikett, siffra eller logga som ger en ledtråd, och den visar inte ett av alternativen.
+- Bilden visar ingen text, skylt, etikett, siffra eller logga som ger en ledtråd, och den visar inte ett av alternativen. Undantag: "Vilket djur"-frågan, där bilden ska visa djuret man frågar om. (Martin 2026-12-31)
 - Frågar frågan om ett antal går svaret inte att räkna ut från bilden.
 - Introt avslöjar inte svaret och utesluter inget felalternativ.
 - Musikfrågan: svaret syns inte i spelarens titel, artist, album eller skivomslag (kontrollera med `verktyg.py spotify`).
@@ -62,9 +62,12 @@ Gäller varje grupp (vuxen och barn) för sig, lapp 1–13 i ett tips.
 - Högst två svar per omgång och grupp är årtal. (Martin 2026-12-19)
 - Vuxnas veckans geografifråga har en exakt punkt som svar (GeoPunkt), inte ett land eller område – avståndet avgör lika poäng. (Martin 2026-12-20)
   Regeln gäller bara veckans geografifråga. Frågor där man markerar ett land eller område är tillåtna för vuxna, både som vanliga frågor och som reserver – parkera dem inte för att de inte är GeoPunkt. (Martin 2026-12-20)
-- Exakt en veckans sportfråga, en veckans geografifråga och en veckans musikfråga bland lapp 1–12.
+- Exakt en veckans sportfråga, en veckans geografifråga och en veckans musikfråga bland de gemensamma lapparna.
+- Lapp 3 är alltid en "Vilket djur"-fråga, för både vuxna och barn: en kort intressant text, en bild på en fågel, insekt, skalbagge eller ett annat djur, och frågan vilket djur det är. (Martin 2026-12-31, från veckan 2027-01-16)
+- "Vilket djur": bilden visar rätt art (kontrollera filens beskrivning och en artsida), djuret syns tydligt, texten nämner inte artens namn, och inget felalternativ går att förväxla med djuret på bilden så att två svar kan vara rätt. (Martin 2026-12-31)
+- Veckans sport-, geografi-, musik- och lokalfråga ligger på olika lappar varje vecka (`verktyg.py lappar`; bygget stoppar krockar). (Martin 2026-12-31, från veckan 2027-01-16)
 - Rätt svar A–D är jämnt fördelade (ca 3 av varje) och aldrig tre lika i rad i lappordning.
 - Samma ämne förekommer inte två gånger.
 - Samma bild används inte två gånger.
-- Ingen fråga upprepar en fråga som använts de senaste 2 åren, och ingen fråga som har kastats (`verktyg.py liknande`).
+- Ingen fråga upprepar en fråga som använts de senaste 2 åren, och ingen fråga som har kastats (`verktyg.py liknande`, för "Vilket djur" `verktyg.py liknande --art "<art>"`).
 - Kategorierna är blandade: högst tre frågor ur samma kategori.

@@ -15,7 +15,8 @@ Kommandon (kör från valfri mapp):
                                                Hämtar fri bild (Commons eller Openverse), förminskar, skriver licens
   python verktyg.py spotify <spotify-länk> [--svar TEXT ...]
                                                Visar vad spelaren avslöjar och varnar om svaret syns
-  python verktyg.py liknande "<frågetext>"     Söker liknande frågor i logg och bank
+  python verktyg.py lappar --vecka V           Vilken fråga som ska ligga på vilken lapp (lapp 3, lokal, sport, geografi, musik)
+  python verktyg.py liknande "<frågetext>"     Söker liknande frågor i logg och bank (--art "<art>": har djuret varit med?)
   python verktyg.py bygg --vecka V             Slår ihop nya.json + omgang.json med banken, kontrollerar
                                                reglerna och bygger fragor.xlsx, granskning.xlsx och veckopaket.zip
   python verktyg.py ladda-upp --vecka V        Laddar upp veckopaket.zip till sajten som utkast i alla tips
@@ -46,6 +47,7 @@ import difflib
 import html
 import io
 import json
+import random
 import re
 import sys
 import time
@@ -66,15 +68,23 @@ SVARSTYPER = {"Flerval", "Bildval", "Musik", "GeoPunkt", "GeoOmråde"}
 GAMLA_TYPER = {"1X2", "JaNej"}          # användes före 2026-12-15 – sådana frågor måste skrivas om till fyra alternativ
 ALT4 = ("A", "B", "C", "D")             # alla vanliga frågor har exakt fyra alternativ
 VECKANS = ("Sport", "Geografi", "Musik", "Lokal")
-GEMENSAMMA = 12           # lapp 1–12 är gemensamma för alla tips; lapp 13 är tipsets lokala fråga (2026-12-17)
+GEMENSAMMA = 12           # tolv lappar är gemensamma för alla tips; en lapp är tipsets lokala fråga (2026-12-17)
+LAPPAR = 13
+# Från och med den här veckan (Martin 2026-12-31): lapp 3 är alltid en "Vilket djur"-fråga, och sport-, geografi-, musik-
+# och lokalfrågan ligger på nya lappar varje vecka. Lokalfrågans lapp bestäms av sajten (lokal_lapp() i veckopaket.php).
+NYA_LAPPAR_FRAN = "2027-01-16"
+DJURLAPP = 3
+DJURKAT = "Vilket djur"
+FLYTTAR = ("Sport", "Geografi", "Musik")
+VECKOR_ISAR = 2           # samma sorts fråga får inte ligga på samma lapp som någon av de två veckorna före
 BANK_MAL = 100            # frågor redo i banken per grupp (Martin 2026-12-17)
 MIN_PER_KATEGORI = 5      # minst så många per kategori nedan (lokala: per slinga)
 NYA_PER_KORNING = 40      # högst så många nya per grupp och körning medan banken byggs upp
 # Kategorier som alltid ska ha minst MIN_PER_KATEGORI frågor redo. Årstid och Evenemang är tidsbundna och räknas inte.
 KATEGORIER = {
-    "Vuxen": ["Sport", "Geografi", "Musik", "Lokal", "Historia", "Natur", "Djur", "Vetenskap", "Film", "Mat",
+    "Vuxen": ["Sport", "Geografi", "Musik", "Lokal", DJURKAT, "Historia", "Natur", "Djur", "Vetenskap", "Film", "Mat",
               "Teknik", "Litteratur", "Språk"],
-    "Barn": ["Sport", "Geografi", "Musik", "Lokal", "Historia", "Natur", "Djur", "Film", "Mat", "Kroppen",
+    "Barn": ["Sport", "Geografi", "Musik", "Lokal", DJURKAT, "Historia", "Natur", "Djur", "Film", "Mat", "Kroppen",
              "Rymden", "Språk"],
 }
 MAX_BILD = 500 * 1024
@@ -372,6 +382,77 @@ def cmd_granskning(_a) -> None:
                 print(json.dumps(b, ensure_ascii=False))
 
 
+# ---------------------------------------------------------------- lappordningen (Martin 2026-12-31)
+_LOKALA_LAPPAR: dict[str, int] = {}
+
+
+def lokal_lapp(vecka: str) -> int:
+    """Lappen med tipsens lokala fråga den veckan. Sajten bestämmer (samma lapp i alla tips)."""
+    if vecka < NYA_LAPPAR_FRAN:
+        return LAPPAR
+    sajt_tips()
+    if vecka not in _LOKALA_LAPPAR:
+        sys.exit(f"FEL: sajten anger ingen lokal lapp för {vecka}. Antingen går sajten inte att nå eller så är den inte "
+                 "uppdaterad (webb/site/app/veckopaket.php från 2026-12-31). Utan den hamnar frågorna på fel lappar – försök igen, "
+                 "och skriv i sammanfattningen om det inte går.")
+    return _LOKALA_LAPPAR[vecka]
+
+
+def gemensamma_lappar(vecka: str) -> list[int]:
+    """Lappnumren för de tolv gemensamma frågorna, i samma ordning som i omgang.json."""
+    lokal = lokal_lapp(vecka)
+    return [n for n in range(1, LAPPAR + 1) if n != lokal]
+
+
+def tidigare_lappar(vecka: str, grupp: str) -> dict[str, dict[int, str]]:
+    """{kategori: {lapp: vecka}} för veckans sport-, geografi- och musikfråga de VECKOR_ISAR veckorna före."""
+    ut: dict[str, dict[int, str]] = {k: {} for k in FLYTTAR}
+    alla = {q["id"]: q for q in las_bank()}
+    for fil in VECKOR.glob("*/*nya*.json"):          # använda frågor finns inte kvar i banken
+        for q in json.loads(fil.read_text(encoding="utf-8-sig")):
+            if q.get("id"):
+                alla.setdefault(q["id"], q)
+    for i in range(1, VECKOR_ISAR + 1):
+        v = (dt.date.fromisoformat(vecka) - dt.timedelta(days=7 * i)).isoformat()
+        fil = VECKOR / v / "omgang.json"
+        if not fil.exists():
+            continue
+        ids = json.loads(fil.read_text(encoding="utf-8")).get(grupp, [])[:GEMENSAMMA]
+        for lapp, qid in zip(gemensamma_lappar(v), ids):
+            q = alla.get(qid) or {}
+            if q.get("veckans") and q.get("kategori") in ut:
+                ut[q["kategori"]][lapp] = v
+    return ut
+
+
+def lappforslag(vecka: str, grupp: str) -> dict[str, int]:
+    """Förslag på lapp för veckans sport-, geografi- och musikfråga. Samma förslag varje gång för samma vecka."""
+    slump = random.Random(f"{vecka}/{grupp}")
+    tidigare, ut = tidigare_lappar(vecka, grupp), {}
+    for kat in FLYTTAR:
+        lediga = [n for n in gemensamma_lappar(vecka) if n != DJURLAPP and n not in tidigare[kat] and n not in ut.values()]
+        # helst inte alldeles intill en annan av de tre
+        glesa = [n for n in lediga if all(abs(n - m) > 1 for m in ut.values())]
+        ut[kat] = slump.choice(glesa or lediga)
+    return ut
+
+
+def cmd_lappar(a) -> None:
+    """Vilken fråga som ska ligga på vilken lapp den veckan."""
+    if a.vecka < NYA_LAPPAR_FRAN:
+        print(f"Före {NYA_LAPPAR_FRAN} gäller den gamla ordningen: lapp 1–12 gemensamma i valfri ordning, lapp 13 lokal.")
+        return
+    lokal = lokal_lapp(a.vecka)
+    print(f"Vecka {a.vecka}\nLapp {lokal}: tipsens lokala fråga (läggs under 'lokala' i omgang.json, inte i listorna)")
+    print(f"Lapp {DJURLAPP}: '{DJURKAT}' (alltid, både Vuxen och Barn)")
+    print("Listorna i omgang.json har 12 id. Plats i listan -> lapp: "
+          + ", ".join(f"{i}->{n}" for i, n in enumerate(gemensamma_lappar(a.vecka), 1)))
+    for g in GRUPPER:
+        f, t = lappforslag(a.vecka, g), tidigare_lappar(a.vecka, g)
+        print(f"\n{g}: " + ", ".join(f"{k} på lapp {n} (plats {gemensamma_lappar(a.vecka).index(n) + 1} i listan)" for k, n in f.items()))
+        print("  får inte användas igen: " + ", ".join(f"{k} lapp {'/'.join(map(str, sorted(d))) or '–'}" for k, d in t.items()))
+
+
 # ---------------------------------------------------------------- status
 _TIPS_CACHE: list[dict] | None = None
 
@@ -391,6 +472,7 @@ def sajt_tips() -> list[dict] | None:
             print(f"VARNING: sajten svarade {r.status_code} på /api/agent/tips")
             return None
         _TIPS_CACHE = r.json().get("tips") or []
+        _LOKALA_LAPPAR.update(r.json().get("lokal_lappar") or {})
         return _TIPS_CACHE
     except Exception as e:
         print(f"VARNING: kunde inte hämta tipsen från sajten: {e}")
@@ -421,7 +503,7 @@ def cmd_tips(_a) -> None:
             print(f"  [{sorter.get(k['sort'], k['sort'])}] {k['namn']}" + (f" – {k['adress']}" if k.get("adress") else "")
                   + (f" ({k['kommentar']})" if k.get("kommentar") else ""))
         if not fil and not any(k["sort"] != "undvik" for k in kallor):
-            print("  INGA KÄLLOR: inga lokala frågor den här veckan (sajten lägger en gemensam reserv på lapp 13)")
+            print("  INGA KÄLLOR: inga lokala frågor den här veckan (sajten lägger en gemensam reserv på den lokala lappen)")
 
 
 def slingor() -> list[str]:
@@ -683,15 +765,33 @@ def liknande(text: str, troskel: float = 0.75, undanta: str | None = None) -> li
     t = norm(text)
     traffar = []
     for k in las_logg() + las_bank():
-        if k.get("id") == undanta or not k.get("fraga"):
-            continue
+        if k.get("id") == undanta or not k.get("fraga") or k.get("kategori") == DJURKAT:
+            continue   # "Vilket djur"-frågor har nästan samma text varje gång – de jämförs på arten (samma_art)
         r = difflib.SequenceMatcher(None, t, norm(k["fraga"])).ratio()
         if r >= troskel:
             traffar.append((round(r, 2), k.get("status", "bank"), k["fraga"]))
     return sorted(traffar, reverse=True)
 
 
+def samma_art(art: str, grupp: str | None = None, undanta: str | None = None) -> list[str]:
+    """"Vilket djur"-frågor som redan har arten som rätt svar (använda, kastade, i banken)."""
+    return [f"{k.get('grupp')} {k.get('id')} ({k.get('status', 'bank')})" for k in las_logg() + las_bank()
+            if k.get("kategori") == DJURKAT and k.get("id") != undanta and (not grupp or k.get("grupp") == grupp)
+            and norm(ratt_text(k)) == norm(art)]
+
+
+def upprepningar(q: dict) -> tuple[list[str], list[str]]:
+    """(fel, varningar) om frågan upprepar en tidigare fråga."""
+    if q.get("kategori") == DJURKAT:
+        return [f"{q.get('id')}: arten {ratt_text(q)} har redan varit med i samma grupp: {t}"
+                for t in samma_art(ratt_text(q), q.get("grupp"), q.get("id"))], []
+    return [], [f"{q.get('id')}: liknar tidigare fråga ({s}, {r}): {f[:80]}" for r, s, f in liknande(q.get("fraga", ""), 0.8, q.get("id"))[:3]]
+
+
 def cmd_liknande(a) -> None:
+    if a.art:
+        print("\n".join("Redan använd: " + t for t in samma_art(a.text)) or "Arten har inte varit med.")
+        return
     tr = liknande(a.text, 0.6)
     print("\n".join(f"{r}  [{s}]  {f}" for r, s, f in tr) or "Inga liknande frågor.")
 
@@ -744,6 +844,17 @@ def kontrollera_fraga(q: dict, mapp: Path) -> list[str]:
             fel.append("GeoPunkt kräver lat, lon och grans_km")
     if st == "GeoOmråde" and not (re.fullmatch(r"[A-Z]{2}", str(q.get("ratt"))) or (q.get("lat") and q.get("grans_km"))):
         fel.append("GeoOmråde kräver landskod (t.ex. SE) i ratt, eller lat/lon + grans_km")
+    if q.get("kategori") == DJURKAT:
+        if st != "Flerval":
+            fel.append(f"'{DJURKAT}' ska ha svarstyp Flerval (fyra arter)")
+        if q.get("slinga"):
+            fel.append(f"'{DJURKAT}' är en gemensam fråga och får inte ha slinga")
+        if not q.get("bild"):
+            fel.append(f"'{DJURKAT}' kräver en bild på djuret")
+        if not (q.get("intro") or "").strip():
+            fel.append(f"'{DJURKAT}' kräver en kort, intressant text om djuret i intro")
+        elif norm(ratt_text(q)) and norm(ratt_text(q)) in norm(q["intro"] + " " + (q.get("fraga") or "")):
+            fel.append("svaret står i introt eller frågan")
     if q.get("bild"):
         p = mapp / "media" / q["bild"]
         if not p.exists():
@@ -787,8 +898,9 @@ def cmd_fyll(a) -> None:
         if q.get("kategori") in ("Årstid", "Evenemang") and not q.get("giltig_till"):
             varn.append(f"{qid}: {q['kategori']}-fråga utan giltig_till")
         fel += [f"{qid}: {f}" for f in kontrollera_fraga(q, mapp)]
-        for r, s, f in liknande(q.get("fraga", ""), 0.8, qid)[:3]:
-            varn.append(f"{qid}: liknar tidigare fråga ({s}, {r}): {f[:80]}")
+        f, v = upprepningar(q)
+        fel += f
+        varn += v
     # Samma ämne två gånger i banken
     amnen = Counter((q.get("grupp"), norm(q.get("amne", ""))) for q in list(bank.values()) + nya if q.get("amne"))
     for (g, amne), n in amnen.items():
@@ -815,12 +927,29 @@ def cmd_fyll(a) -> None:
     print(f"KLART: {len(nya)} frågor lagda i banken som reserver.")
 
 
+def kontrollera_lappar(qs: list[dict], grupp: str, vecka: str) -> list[str]:
+    """Lapp 3 är "Vilket djur", och sport, geografi och musik byter lapp varje vecka (Martin 2026-12-31)."""
+    if vecka < NYA_LAPPAR_FRAN or len(qs) != GEMENSAMMA:
+        return []
+    fel = []
+    lappar = gemensamma_lappar(vecka)
+    djur = [n for n, q in zip(lappar, qs) if q.get("kategori") == DJURKAT]
+    if djur != [DJURLAPP]:
+        fel.append(f"{grupp}: exakt en '{DJURKAT}'-fråga ska ingå, på lapp {DJURLAPP} (plats {lappar.index(DJURLAPP) + 1} i listan) – ligger nu på lapp {djur or '–'}")
+    tidigare = tidigare_lappar(vecka, grupp)
+    for n, q in zip(lappar, qs):
+        v = tidigare.get(q.get("kategori"), {}).get(n) if q.get("veckans") else None
+        if v:
+            fel.append(f"{grupp}: veckans {q['kategori'].lower()}fråga ligger på lapp {n}, samma som veckan {v} – flytta den (se verktyg.py lappar)")
+    return fel
+
+
 def kontrollera_omgang(qs: list[dict], grupp: str) -> list[str]:
-    """De gemensamma frågorna (lapp 1–12). Lokala frågor kontrolleras i kontrollera_lokala."""
+    """De tolv gemensamma frågorna. Lokala frågor kontrolleras i kontrollera_lokala."""
     fel = []
     vanliga = qs
     if len(vanliga) != GEMENSAMMA:
-        fel.append(f"{grupp}: omgången har {len(vanliga)} gemensamma frågor, ska vara {GEMENSAMMA} (lapp 13 är tipsens lokala fråga)")
+        fel.append(f"{grupp}: omgången har {len(vanliga)} gemensamma frågor, ska vara {GEMENSAMMA} (den trettonde är tipsens lokala fråga)")
     lokala_har = [q["id"] for q in vanliga if q.get("slinga")]
     if lokala_har:
         fel.append(f"{grupp}: gemensamma frågor får inte ha slinga satt (lägg dem under 'lokala'): {lokala_har}")
@@ -861,7 +990,7 @@ def kontrollera_lokala(omg: dict, alla: dict) -> tuple[list[str], list[str], lis
         for g in GRUPPER:
             qid = (lokala.get(t) or {}).get(g)
             if not qid:
-                varn.append(f"{t}/{g}: ingen lokal fråga – sajten lägger en gemensam reserv på lapp 13")
+                varn.append(f"{t}/{g}: ingen lokal fråga – sajten lägger en gemensam reserv på den lokala lappen")
                 continue
             q = alla.get(qid)
             if not q:
@@ -918,8 +1047,9 @@ def cmd_bygg(a) -> None:
         if q.get("id") in bank:
             fel.append(f"{q.get('id')}: id finns redan i banken")
         q.setdefault("skapad", dt.date.today().isoformat())
-        for r, s, f in liknande(q.get("fraga", ""), 0.8, q.get("id"))[:3]:
-            varn.append(f"{q['id']}: liknar tidigare fråga ({s}, {r}): {f[:80]}")
+        f, v = upprepningar(q)
+        fel += f
+        varn += v
     alla = {**bank, **{q["id"]: q for q in nya}}
 
     # Bilder till återanvända frågor ur banken ligger i en tidigare veckas media/ – kopiera hit
@@ -952,6 +1082,7 @@ def cmd_bygg(a) -> None:
         if parkerade:
             fel.append(f"{g}: parkerade frågor får inte ingå i omgången (de väntar på Martins beslut): {parkerade}")
         fel += kontrollera_omgang(qs, g)
+        fel += kontrollera_lappar(qs, g, a.vecka)
         # Varje fråga ska ha en bild (Martin 2026-12-15), och samma bild får inte användas två gånger i omgången
         utan_bild = [q["id"] for q in qs if not q.get("bild")]
         if utan_bild:
@@ -976,6 +1107,12 @@ def cmd_bygg(a) -> None:
         fel.append(f"lokala: parkerade frågor får inte ingå i omgången (de väntar på Martins beslut): {parkerade}")
     fel += lfel
     varn += lvarn
+    for t in (omg.get("lokala") or {}):       # tre lika i rad när den lokala frågan ligger mitt i omgången
+        for g in GRUPPER:
+            rad = "".join(alla[i]["ratt"] if alla[i].get("svarstyp") in ("Flerval", "Bildval", "Musik") else ""
+                          for gg, l, i in omgangens_lappar({**omg, "lokala": {t: omg["lokala"][t]}}, a.vecka) if gg == g and i in alla)
+            if a.vecka >= NYA_LAPPAR_FRAN and re.search(r"(.)\1\1", rad):
+                varn.append(f"{t}/{g}: tre lika rätt svar i rad när den lokala frågan räknas med ({rad}) – byt plats på alternativen")
     print("\n".join("VARNING: " + v for v in varn))
     if fel:
         print("\n".join("FEL: " + f for f in fel))
@@ -1089,14 +1226,15 @@ def las_omgang(vecka: str) -> dict:
     return json.loads(fil.read_text(encoding="utf-8"))
 
 
-def omgangens_lappar(omg: dict) -> list[tuple[str, str, str]]:
-    """[(grupp, lapp, id)] i lappordning: lapp 1–12 per grupp, sedan varje tips lapp 13."""
+def omgangens_lappar(omg: dict, vecka: str = "") -> list[tuple[str, str, str]]:
+    """[(grupp, lapp, id)] i lappordning. Lokala frågor har tipset inom parentes: "6 (ronneby)". Utan vecka duger ordningen
+    bara till att räkna upp id:n (lokalfrågan sist)."""
+    lappar, lokal = gemensamma_lappar(vecka), lokal_lapp(vecka)
     ut = []
     for g in GRUPPER:
-        ut += [(g, str(i + 1), qid) for i, qid in enumerate(omg.get(g, []))]
-        for t, d in (omg.get("lokala") or {}).items():
-            if (d or {}).get(g):
-                ut.append((g, f"13 ({t})", d[g]))
+        rader = [(lappar[i] if i < len(lappar) else i + 1, "", qid) for i, qid in enumerate(omg.get(g, []))]
+        rader += [(lokal, f" ({t})", d[g]) for t, d in (omg.get("lokala") or {}).items() if (d or {}).get(g)]
+        ut += [(g, f"{n}{t}", qid) for n, t, qid in sorted(rader, key=lambda r: r[0])]
     return ut
 
 
@@ -1176,7 +1314,7 @@ def cmd_visa_omgang(a) -> None:
     for g in GRUPPER:
         svar = []
         print(f"\n===== {g} =====")
-        for gg, lapp, qid in omgangens_lappar(omg):
+        for gg, lapp, qid in omgangens_lappar(omg, a.vecka):
             if gg != g:
                 continue
             q = bank.get(qid)
@@ -1189,9 +1327,9 @@ def cmd_visa_omgang(a) -> None:
                 svar.append((lapp, q))
         fyra = "".join(q["ratt"] for _, q in svar if q.get("svarstyp") in ("Flerval", "Bildval", "Musik"))
         artal = [l for l, q in svar if ser_ut_som_artal(ratt_text(q))]
-        print(f"\n{g}: rätt svar i lappordning (lapp 1–12): {fyra}  – {dict(sorted(Counter(fyra).items()))}")
-        print(f"{g}: svar som ser ut som årtal (lapp 1–12): {len(artal)}" + (f" (lapp {', '.join(artal)})" if artal else "")
-              + " – kontrollera även lapp 13 och svar som är årtal i text")
+        print(f"\n{g}: rätt svar i lappordning (gemensamma lappar): {fyra}  – {dict(sorted(Counter(fyra).items()))}")
+        print(f"{g}: svar som ser ut som årtal (gemensamma lappar): {len(artal)}" + (f" (lapp {', '.join(artal)})" if artal else "")
+              + " – kontrollera även den lokala lappen och svar som är årtal i text")
 
 
 def cmd_reserver(a) -> None:
@@ -1431,7 +1569,8 @@ def main() -> None:
     x.add_argument("--kalla", choices=["alla", "commons", "openverse"], default="alla")
     x.add_argument("--antal", type=int, default=12); x.set_defaults(f=cmd_bildsok)
     x = s.add_parser("spotify"); x.add_argument("lank"); x.add_argument("--svar", nargs="*"); x.set_defaults(f=cmd_spotify)
-    x = s.add_parser("liknande"); x.add_argument("text"); x.set_defaults(f=cmd_liknande)
+    x = s.add_parser("liknande"); x.add_argument("text"); x.add_argument("--art", action="store_true"); x.set_defaults(f=cmd_liknande)
+    x = s.add_parser("lappar"); x.add_argument("--vecka", required=True); x.set_defaults(f=cmd_lappar)
     x = s.add_parser("bygg"); x.add_argument("--vecka", required=True); x.set_defaults(f=cmd_bygg)
     x = s.add_parser("ladda-upp"); x.add_argument("--vecka", required=True); x.set_defaults(f=cmd_ladda_upp)
     x = s.add_parser("fyll"); x.add_argument("--mapp", required=True); x.add_argument("--fil"); x.add_argument("--prova", action="store_true"); x.set_defaults(f=cmd_fyll)

@@ -30,18 +30,18 @@ Stanna aldrig för att fråga.
    - Sajten säger att rundan inte finns eller inte är ett utkast.
    - Sajten säger att granskningen redan har börjat. Då granskar Martin själv; rör inget.
 3. **Läs reglerna.** Läs `granskningsregler.md` noga. Det är reglerna du granskar mot, och bara de.
-4. **Granska varje fråga** i omgången, för vuxna och barn, lapp 1–12 och varje tips lapp 13:
+4. **Granska varje fråga** i omgången, för vuxna och barn, alla 13 lappar (den lokala lappen en gång per tips – utskriften visar t.ex. `lapp 6 (ronneby)`):
    - Faktakontroll: sök själv och läs sidorna (inte bara sökresultaten). Minst en källa ska vara en du har hittat själv.
      Kontrollera också de felaktiga alternativen, introt och "visste du att".
    - Titta på bilden: öppna filen i `veckor/V/media/` (sökvägen står i utskriften).
    - Musikfrågan: `python verktyg.py spotify <länk> --svar "<rätt svar>"`.
-   - Upprepning: `python verktyg.py liknande "<frågetext>"`.
+   - Upprepning: `python verktyg.py liknande "<frågetext>"` (för "Vilket djur": `liknande --art "<art>"`).
    Anteckna för varje fråga: OK, eller vilken regel den bryter mot och varför (med källa).
 5. **Granska omgången som helhet** mot reglerna under "Per omgång" (t.ex. högst två årtal som svar, fördelningen av A–D).
    Bryts en sådan regel: byt ut den fråga som ger minst förlust (den svagaste, eller den som lättast går att ersätta).
 6. **Byt ut** varje fråga som bryter mot en regel – även om felet bara är en anmärkning. Rätta aldrig själva frågan.
    - Leta ersättare: `python verktyg.py reserver --vecka V --grupp Vuxen --kategori Historia` (eller `--slinga ronneby`
-     för lapp 13). Ta i första hand samma kategori och svarstyp, så att lappen behåller sin roll (t.ex. veckans
+     för den lokala lappen, `--kategori "Vilket djur"` för lapp 3, som alltid måste vara en sådan fråga). Ta i första hand samma kategori och svarstyp, så att lappen behåller sin roll (t.ex. veckans
      musikfråga). Granska ersättaren mot **alla** regler, på samma sätt som i steg 4, innan du använder den.
    - Klarar ingen reserv reglerna: skriv en ny fråga enligt reglerna i `AGENT.md` (svårighet, intro, bild, källor,
      format som `nya.json`). Lägg den i `veckor/V/granskare-nya.json` med id `V-GV01`, `V-GB01` osv., hämta bild med

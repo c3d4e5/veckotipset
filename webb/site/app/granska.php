@@ -12,21 +12,21 @@ const GRANSKA_UA = 'Veckotipset/1.0 (tipspromenad; granskning av frågor)';
 
 /**
  * Valda frågor i den ordning de granskas: vuxen lapp 1–13, sedan barn lapp 1–13.
- * Lokal admin granskar bara tipsets egen fråga på lapp 13.
+ * Lokal admin granskar bara tipsets egen fråga på veckans lokala lapp.
  */
 function granska_ordning(int $runda_id): array
 {
     $alla = array_merge(valda_fragor($runda_id, 'Vuxen'), valda_fragor($runda_id, 'Barn'));
-    return empty($GLOBALS['vt_lokal_admin']) ? $alla : array_values(array_filter($alla, fn($x) => (int)$x['nr'] === LOKAL_LAPP));
+    return empty($GLOBALS['vt_lokal_admin']) ? $alla : array_values(array_filter($alla, pa_lokal_lapp(...)));
 }
 
 /**
- * Gemensam fråga = likadan i alla tips (lapp 1–12 och gemensamma reserver). Det huvudadmin gör med den förs över
- * till samma fråga i de andra tipsens rundor samma vecka. Lapp 13 är tipsets egen och påverkar bara det tipset.
+ * Gemensam fråga = likadan i alla tips (alla lappar utom den lokala, och gemensamma reserver). Det huvudadmin gör med den förs över
+ * till samma fråga i de andra tipsens rundor samma vecka. Den lokala lappen är tipsets egen och påverkar bara det tipset.
  */
 function granska_gemensam(array $f): bool
 {
-    return !$f['lokal'] && (int)$f['nr'] !== LOKAL_LAPP;
+    return !$f['lokal'] && !pa_lokal_lapp($f);
 }
 
 /** Samma veckas rundor i de andra aktiva tipsen. */
@@ -48,8 +48,8 @@ function sprid_fraga(array $runda, int $id): void
             continue;
         }
         $m = rad('SELECT * FROM fragor WHERE runda_id = ? AND extern_id = ?', [$r['id'], $f['extern_id']]);
-        if (!$m || ((int)$m['nr'] === LOKAL_LAPP && (int)$f['nr'] !== LOKAL_LAPP)) {
-            continue; // finns inte där, eller används som det tipsets lapp 13
+        if (!$m || (pa_lokal_lapp($m) && !pa_lokal_lapp($f))) {
+            continue; // finns inte där, eller används som det tipsets lokala fråga
         }
         q('UPDATE fragor SET intro = ?, fraga = ?, alt = ?, visste_du_att = ?, bild = ?, bildlicens = ?, bild_kalla = ?, andrad = ?,
                             granskning = ?, kommentar = ?, vald = ?, nr = ?, veckans = ? WHERE id = ?',
@@ -102,8 +102,8 @@ function admin_granska(): void
                 throw new RuntimeException($last);
             }
             $f = $id ? rad('SELECT * FROM fragor WHERE id = ? AND runda_id = ?', [$id, $runda['id']]) : null;
-            if ($lokal_admin && (($f && (int)$f['nr'] !== LOKAL_LAPP) || post('atgard') === 'godkann_rundan')) {
-                throw new RuntimeException('De gemensamma frågorna granskas av huvudadmin. Du granskar tipsets lokala fråga på lapp 13.');
+            if ($lokal_admin && (($f && !pa_lokal_lapp($f)) || post('atgard') === 'godkann_rundan')) {
+                throw new RuntimeException('De gemensamma frågorna granskas av huvudadmin. Du granskar tipsets lokala fråga på lapp ' . lokal_lapp($vecka) . '.');
             }
             if ($f && $f['granskning'] === 'parkerad' && !str_starts_with(post('atgard'), 'parkerad_')) {
                 throw new RuntimeException('Frågan är parkerad av granskningsagenten. Lägg tillbaka den eller kasta den under Parkerade i översikten.');
@@ -157,7 +157,7 @@ function admin_granska(): void
                     $vidare = granska_url($vecka, '&oversikt=1#parkerade');
                     break;
                 case 'godkann_rundan':
-                    // Huvudadmin godkänner de gemensamma frågorna (lapp 1–12). Lapp 13 behöver inte vara granskad.
+                    // Huvudadmin godkänner de gemensamma frågorna. Den lokala behöver inte vara granskad.
                     // Granskningsagenten ska ha granskat rundan först, men huvudadmin kan godkänna utan (2026-12-19).
                     if ($runda['granskar_status'] !== 'klar' && post('utan_granskning') !== '1') {
                         throw new RuntimeException('Granskningsagenten har inte granskat rundan än. Vänta på den, eller välj Godkänn utan granskning.');
@@ -287,13 +287,13 @@ function granska_sort(array $f): string
 function granska_ersatt(array $runda, array $f): array
 {
     $gemensam = granska_gemensam($f);
-    // Reserver som inte redan används i något tips den här veckan (en gemensam reserv kan sitta på ett tips lapp 13)
+    // Reserver som inte redan används i något tips den här veckan (en gemensam reserv kan sitta på ett tips lokala lapp)
     $reserver = rader("SELECT * FROM fragor WHERE runda_id = ? AND grupp = ? AND vald = 0 AND granskning NOT IN ('kastad', 'parkerad')
                        AND svarstyp IN ('Flerval', 'Bildval', 'Musik', 'GeoPunkt', 'GeoOmråde')
                        AND (lokal = 1 OR extern_id NOT IN (SELECT f2.extern_id FROM fragor f2 JOIN rundor r2 ON r2.id = f2.runda_id
                                                           WHERE r2.vecka = ? AND f2.vald = 1 AND f2.extern_id <> ''))
                        ORDER BY lokal DESC, id", [$runda['id'], $f['grupp'], $runda['vecka']]);
-    // Gemensam lapp: bara gemensamma reserver. Lapp 13: tipsets lokala reserver först, annars en gemensam.
+    // Gemensam lapp: bara gemensamma reserver. Lokal lapp: tipsets lokala reserver först, annars en gemensam.
     $reserver = array_values(array_filter($reserver, fn($r) => $gemensam ? !$r['lokal'] : true));
     $sort = granska_sort($f);
     $val = null;
@@ -497,7 +497,7 @@ function granska_fraga(array $runda, array $f, array $ordning): void
     $alt = json_decode($f['alt'] ?? '', true) ?: [];
     admin_start('Granska frågorna', ['karta' => str_starts_with($st, 'Geo')]);
     $lokal_admin = !empty($GLOBALS['vt_lokal_admin']);
-    $egen = (int)$f['nr'] === LOKAL_LAPP;
+    $egen = pa_lokal_lapp($f);
     if ($lokal_admin && !$egen) {
         $last = 'Den här frågan granskas av huvudadmin.';
     }
@@ -588,9 +588,9 @@ function granska_oversikt(array $runda, array $ordning): void
     $kvar = count(array_filter($ordning, fn($x) => $x['granskning'] !== 'godkand' && ($lokal_admin || granska_gemensam($x))));
     admin_start('Granska frågorna');
     echo '<section class="kort"><h1>Granskning – översikt</h1>' . veckoval($vecka, '/admin/granska', '&oversikt=1')
-        . ($lokal_admin ? '<p class="hjalp">Du granskar ' . h(slinga()['namn']) . 's lokala fråga på lapp 13, för vuxna och barn. '
-            . 'De gemensamma frågorna på lapp 1–12 granskas av huvudadmin. Granska fram till att rundan öppnar – en ogranskad lokal fråga används ändå.</p>'
-            : '<p class="hjalp">Lapp 1–12 är gemensamma för alla tips. Lapp 13 är det valda tipsets lokala fråga, som tipsets admin granskar.</p>')
+        . ($lokal_admin ? '<p class="hjalp">Du granskar ' . h(slinga()['namn']) . 's lokala fråga på lapp ' . lokal_lapp($vecka) . ', för vuxna och barn. '
+            . 'De gemensamma frågorna på de andra lapparna granskas av huvudadmin. Granska fram till att rundan öppnar – en ogranskad lokal fråga används ändå.</p>'
+            : '<p class="hjalp">Lapp ' . lokal_lapp($vecka) . ' är det valda tipsets lokala fråga den här veckan, som tipsets admin granskar. Övriga lappar är gemensamma för alla tips.</p>')
         . granska_framsteg($vecka, $ordning, 0)
         . '<p>Status: <strong>' . h($runda['status']) . '</strong> · ' . count(array_filter($ordning, fn($x) => $x['granskning'] === 'godkand')) . ' av ' . count($ordning) . ' godkända'
             . ($kvar ? ' · ' . $kvar . ($lokal_admin ? ' kvar att granska' : ' gemensamma kvar') : '') . '</p>';
@@ -617,7 +617,7 @@ function granska_oversikt(array $runda, array $ordning): void
     foreach (['Vuxen', 'Barn'] as $g) {
         echo '<h2>' . $g . '</h2><table class="tabell"><tr><th>Lapp</th><th>Status</th><th>Kategori</th><th>Fråga</th><th>Rätt svar</th></tr>';
         foreach (array_filter($ordning, fn($x) => $x['grupp'] === $g) as $x) {
-            echo '<tr><td>' . (int)$x['nr'] . ((int)$x['nr'] === LOKAL_LAPP ? ' <small>lokal</small>' : '') . '</td><td>' . ($x['granskning'] === 'godkand' ? '<span class="ok">✓ godkänd</span>' : 'väntar')
+            echo '<tr><td>' . (int)$x['nr'] . (pa_lokal_lapp($x) ? ' <small>lokal</small>' : '') . '</td><td>' . ($x['granskning'] === 'godkand' ? '<span class="ok">✓ godkänd</span>' : 'väntar')
                 . ($x['andrad'] ? ' · ändrad' : '') . (!empty($x['kommentar']) ? ' · 💬' : '') . '</td><td>' . h($x['kategori']) . ($x['veckans'] ? ' ★' : '') . '</td>'
                 . '<td><a href="' . h(url(granska_url($vecka, '&id=' . $x['id']))) . '">' . h($x['fraga']) . '</a></td><td>' . h(ratt_svar_text($x)) . '</td></tr>';
         }
@@ -812,7 +812,13 @@ function api_agent_tips(): void
     if (!hash_equals(agent_nyckel(), (string)($_GET['nyckel'] ?? ''))) {
         json_svar(['fel' => 'Fel nyckel'], 403);
     }
-    json_svar(['tips' => array_map(fn($t) => ['slug' => $t['slug'], 'namn' => $t['namn'], 'ort' => $t['ort'],
+    // Lappen med den lokala frågan för de närmaste veckorna – agenten bygger omgången efter den (2026-12-31)
+    $lappar = [];
+    for ($i = -3; $i < 8; $i++) {
+        $v = (new DateTimeImmutable(rundans_lordag()))->modify(($i * 7) . ' days')->format('Y-m-d');
+        $lappar[$v] = lokal_lapp($v);
+    }
+    json_svar(['lokal_lappar' => $lappar, 'tips' => array_map(fn($t) => ['slug' => $t['slug'], 'namn' => $t['namn'], 'ort' => $t['ort'],
         'lat' => $t['lat'] === null ? null : (float)$t['lat'], 'lng' => $t['lng'] === null ? null : (float)$t['lng'],
         // Källor som tipsets admin har fyllt i – godkända för frågeagenten (sort: klubb, nyheter, evenemang, fakta, undvik)
         'kallor' => array_map(fn($k) => ['sort' => $k['sort'], 'namn' => $k['namn'], 'adress' => $k['adress'], 'kommentar' => $k['kommentar']],

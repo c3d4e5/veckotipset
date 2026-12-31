@@ -11,6 +11,8 @@ Martin får ändra fritt. Rader som Martin skrivit själv (märkta "Martin:") f�
 - Martin: Varje fråga ska ha en liten målande intro (1–2 meningar) före själva frågan.
 - Martin: Varje fråga ska ha en passande bild högst upp (2026-12-15).
 - Martin: Det ska alltid finnas 100 vuxenfrågor och 100 barnfrågor redo i banken, minst 5 per kategori (2026-12-17).
+- Martin: Lapp 3 ska alltid vara en fågel-, insekts-, skalbagge- eller djurfråga: kort intressant text, bild på djuret, och frågan vilket djur det är. Gäller även barnfrågorna (2026-12-31).
+- Martin: Sport-, geografi-, lokal- och musikfrågan ska ligga på olika lappar varje vecka (2026-12-31).
 - Tydligt säsongstema (lucia, advent, jul) i omgången – hela förslaget 2026-12-12 godkändes utan ändringar.
 - Martin lade tillbaka tre frågor som granskaren parkerat (Boléro med pukor i bakgrunden, lav-frågan, stigbygeln) – han är något mindre strikt än granskaren när det gäller bakgrundsdetaljer i bilden, men följ ändå granskningsreglerna.
 - Blandning av lokala "visste du att"-fakta (stadens namn, vapnet, stadsrättigheter) och en lokal evenemangsfråga.

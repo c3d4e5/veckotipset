@@ -919,12 +919,12 @@ const KALLSORTER = [
     'undvik' => ['Undvik', 'Källor eller ämnen frågeagenten inte ska använda. Adress behövs inte.'],
 ];
 
-/** Inställningar: källor som frågeagenten använder för tipsets lokala fråga (lapp 13). */
+/** Inställningar: källor som frågeagenten använder för tipsets lokala fråga. */
 function kallor_installning(array $s): string
 {
     $lista = rader('SELECT * FROM tips_kallor WHERE slinga_id = ? ORDER BY FIELD(sort, \'klubb\', \'nyheter\', \'evenemang\', \'fakta\', \'undvik\'), namn', [$s['id']]);
     $ut = '<h2 id="kallor">Källor för lokala frågor</h2>'
-        . '<p class="hjalp">Frågeagenten tar varje vecka fram en lokal fråga för vuxna och en för barn (lapp 13) med de här källorna. '
+        . '<p class="hjalp">Frågeagenten tar varje vecka fram en lokal fråga för vuxna och en för barn, på en ny lapp varje vecka, med de här källorna. '
         . 'Den använder bara positiva nyheter – aldrig brott, olyckor eller sjukdom – och kontrollerar fakta mot minst två källor.</p>';
     if ($lista) {
         $ut .= '<table class="tabell"><tr><th>Sort</th><th>Källa</th><th>Bra för</th><th></th></tr>';
@@ -937,7 +937,7 @@ function kallor_installning(array $s): string
         }
         $ut .= '</table>';
     } else {
-        $ut .= '<p><em>Inga källor än.</em> Utan källor får tipset ingen egen lokal fråga – lapp 13 får då en gemensam fråga.</p>';
+        $ut .= '<p><em>Inga källor än.</em> Utan källor får tipset ingen egen lokal fråga – lappen får då en gemensam fråga.</p>';
     }
     $ut .= '<form method="post" class="formular">' . csrf_falt() . '<input type="hidden" name="atgard" value="kalla">'
         . '<label class="falt"><span>Sort</span><select name="sort">';

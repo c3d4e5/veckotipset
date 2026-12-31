@@ -360,7 +360,7 @@ function admin_steglista(array $s, string $vecka, string $rubrik, bool $lokal): 
     $stangd = nu() >= runda_slut($vecka);
     $rid = $runda ? (int)$runda['id'] : 0;
     $antal = $rid ? (int)varde('SELECT COUNT(*) FROM fragor WHERE runda_id = ? AND vald = 1', [$rid]) : 0;
-    $lapp13 = $rid ? rader('SELECT granskning FROM fragor WHERE runda_id = ? AND vald = 1 AND nr = ?', [$rid, LOKAL_LAPP]) : [];
+    $lapp13 = $rid ? rader('SELECT granskning FROM fragor WHERE runda_id = ? AND vald = 1 AND nr = ?', [$rid, lokal_lapp($vecka)]) : [];
     $flaggade = $rid ? (int)varde("SELECT COUNT(*) FROM svar sv JOIN registreringar r ON r.id = sv.registrering_id WHERE r.runda_id = ? AND sv.flaggor <> '' AND sv.granskad = 0", [$rid]) : 0;
     $status = $runda['status'] ?? 'utkast';
     $v = '?vecka=' . $vecka;
@@ -466,6 +466,11 @@ function kopiera_fragor(array $fran, array $till): void
     q('DELETE FROM fragor WHERE runda_id = ?', [$till['id']]);
     q("INSERT INTO fragor (runda_id, $lista) SELECT ?, $lista FROM fragor WHERE runda_id = ?", [$till['id'], $fran['id']]);
     q("UPDATE fragor SET granskning = '', andrad = 0, kommentar = NULL WHERE runda_id = ?", [$till['id']]);
+    // Lokalfrågan har olika lapp olika veckor: byt plats med frågan som ligger på målveckans lokala lapp
+    [$la, $lb] = [lokal_lapp((string)$fran['vecka']), lokal_lapp((string)$till['vecka'])];
+    if ($la !== $lb) {
+        q('UPDATE fragor SET nr = IF(nr = ?, ?, ?) WHERE runda_id = ? AND vald = 1 AND nr IN (?, ?)', [$la, $lb, $la, $till['id'], $la, $lb]);
+    }
     q("UPDATE rundor SET status = 'utkast' WHERE id = ?", [$till['id']]);
     db()->commit();
     $kalla = __DIR__ . '/../media/' . media_mapp((int)$fran['id']);
@@ -579,7 +584,7 @@ function admin_fragor(): void
         . '<input type="hidden" name="atgard" value="ladda_upp"><input type="hidden" name="vecka" value="' . h($vecka) . '">'
         . '<label class="falt"><span>Veckopaket (zip med fragor.xlsx och media/, högst ' . h(uppladdningsgrans()) . ') – laddas upp till rundan ' . h(veckodag_text($vecka)) . ' i alla tips</span><input type="file" name="paket" accept=".zip" required></label>'
         . '<button class="knapp">Ladda upp</button></form>'
-        . '<p class="hjalp">Paketet läses in i alla aktiva tips. Lapp 1–12 får de gemensamma frågorna, lapp 13 tipsets egen lokala fråga. '
+        . '<p class="hjalp">Paketet läses in i alla aktiva tips. Lapp ' . lokal_lapp($vecka) . ' får tipsets egen lokala fråga den här veckan, övriga lappar de gemensamma frågorna. '
         . 'Ett nytt paket ersätter veckans frågor i de tips där ingen har svarat. Frågor med status "Förslag" blir valda, övriga ligger som reserver.</p>';
     echo tips_fragestatus($vecka, $s);
     // Kopiera en annan rundas frågor hit (t.ex. för att testa nästa veckas frågor i den pågående rundan)
@@ -645,19 +650,19 @@ function admin_forhandsvisa(): void
     sida_slut();
 }
 
-/** Tabell över veckans runda i varje aktivt tips: status och den lokala frågan på lapp 13. */
+/** Tabell över veckans runda i varje aktivt tips: status och den lokala frågan. */
 function tips_fragestatus(string $vecka, array $valt): string
 {
     $tips = rader('SELECT * FROM slingor WHERE aktiv = 1 ORDER BY namn');
     if (count($tips) < 2) {
         return '';
     }
-    $ut = '<h2>Alla tips den här veckan</h2><table class="tabell"><tr><th>Tips</th><th>Status</th><th>Lokal vuxenfråga (lapp 13)</th><th>Lokal barnfråga (lapp 13)</th><th></th></tr>';
+    $ut = '<h2>Alla tips den här veckan</h2><table class="tabell"><tr><th>Tips</th><th>Status</th><th>Lokal vuxenfråga (lapp ' . lokal_lapp($vecka) . ')</th><th>Lokal barnfråga (lapp ' . lokal_lapp($vecka) . ')</th><th></th></tr>';
     foreach ($tips as $t) {
         $r = hamta_runda((int)$t['id'], $vecka);
         $har = $r && varde('SELECT COUNT(*) FROM fragor WHERE runda_id = ?', [$r['id']]);
-        $cell = function (string $g) use ($r): string {
-            $f = rad('SELECT * FROM fragor WHERE runda_id = ? AND grupp = ? AND vald = 1 AND nr = ?', [$r['id'], $g, LOKAL_LAPP]);
+        $cell = function (string $g) use ($r, $vecka): string {
+            $f = rad('SELECT * FROM fragor WHERE runda_id = ? AND grupp = ? AND vald = 1 AND nr = ?', [$r['id'], $g, lokal_lapp($vecka)]);
             if (!$f) {
                 return '<span class="fel">saknas</span>';
             }
@@ -673,5 +678,5 @@ function tips_fragestatus(string $vecka, array $valt): string
                   . ($har ? 'Lägg in frågorna härifrån igen' : 'Lägg in veckans frågor') . '</button></form>' : '')
             . '</td></tr>';
     }
-    return $ut . '</table><p class="hjalp">Varje tips lokala admin granskar lapp 13 fram till att rundan öppnar. Ogranskade lokala frågor används ändå.</p>';
+    return $ut . '</table><p class="hjalp">Varje tips lokala admin granskar den lokala frågan (lapp ' . lokal_lapp($vecka) . ') fram till att rundan öppnar. Ogranskade lokala frågor används ändå.</p>';
 }

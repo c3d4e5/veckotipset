@@ -209,7 +209,7 @@ Kontrollerat på testdomänen samma dag: testrundorna var borta i alla tips och 
 ## Admin: steglista, testinfo och bocka i alla (2026-12-19)
 
 - **Steglista på Översikt** (`admin_steglista()` i `app/admin.php`): veckans och nästa rundas steg (veckopaket uppladdat,
-  lapp 13 granskad, frågorna granskade och rundan godkänd, priser ifyllda, flaggade svar granskade, resultatet
+  den lokala frågan granskad, frågorna granskade och rundan godkänd, priser ifyllda, flaggade svar granskade, resultatet
   publicerat, Facebook-inlägget) med ✓/○, länk till var steget görs och sista dag
   ("senast fredag · om 3 dagar"). Gul markering när det är högst en dag kvar, röd när steget är försenat. Förberedelser ska
   vara klara fredagen före rundan, resultatstegen fredagen efter och Facebook-steget lördagen efter. Lokal admin ser alla steg men har bara länkar till sina
@@ -234,7 +234,7 @@ Facebook-inlägget och lördagsmejlet.
 | Onsdag 18.00 | Frågeagenten (molnet) | Hämtar granskningen, gör frågorna en vecka i förväg (lördagen efter kommande), laddar upp dem som utkast i alla tips och sparar i GitHub. |
 | Onsdag 21.00 | Granskningsagenten (molnet) | Granskar omgången mot `granskningsregler.md`, byter ut frågor som bryter mot en regel, laddar upp på nytt. Sajten godkänner rundan och mejlar huvudadmin via Brevo. |
 | Fram till rundan öppnar | Huvudadmin (frivilligt) | Läser granskarens rapport, granskar och ändrar frågor, avgör de parkerade. |
-| Fram till lördag 00.00 | Lokala admins | Granskar tipsets egna frågor på lapp 13. |
+| Fram till lördag 00.00 | Lokala admins | Granskar tipsets egna frågor på veckans lokala lapp. |
 | Torsdag från 17.00 | Sajten | Skickar notis till dem som har frågor kvar. |
 | Fredag 20.00 | Sajten | Rundan stänger. |
 | Fredag 20.30 | Sajten, mejl via Brevo | Rättar om saknade svar och mejlar admins att resultatet väntar på godkännande. |
@@ -394,6 +394,14 @@ API:t med agentnyckeln (samma som för granskningen):
 - **Barn:** lotten avgör.
 - Därför är vuxnas veckans geografifråga alltid en punktfråga; frågeagentens `bygg` stoppar annars, och regeln finns i
   `frageagent/granskningsregler.md`. Land- och områdesfrågor (`GeoOmråde`) får finnas på andra lappar.
+
+## Lokalfrågan byter lapp varje vecka (2026-12-31)
+
+- Från rundan 2027-01-16 ligger tipsets lokala fråga på en ny lapp varje vecka, samma lapp i alla tips. Ordningen finns bara i
+  `lokal_lapp()` i `app/veckopaket.php` och upprepas efter tolv veckor. Äldre rundor har kvar lapp 13.
+- `GET /api/agent/tips` svarar också med `lokal_lappar` (`{"2027-01-16": 6, …}`), som frågeagenten bygger omgången efter.
+- Lapp 3 är alltid en "Vilket djur"-fråga och blir aldrig lokal lapp. Agentens verktyg kontrollerar det och att sport, geografi
+  och musik byter lapp.
 
 ## Karta efter varje svar och överhoppade lappar (2026-12-31)
 
