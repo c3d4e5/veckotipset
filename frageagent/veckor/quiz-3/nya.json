@@ -1,0 +1,262 @@
+[
+ {
+  "id": "Q3-01",
+  "kategori": "Litteratur",
+  "svarstyp": "Flerval",
+  "lokal": false,
+  "fraga": "På Skansen läses \"Nyårsklockan\" strax före tolvslaget. Vem skrev dikten från början?",
+  "alt": {
+   "A": "Charles Dickens",
+   "B": "William Wordsworth",
+   "C": "Alfred Tennyson",
+   "D": "Oscar Wilde"
+  },
+  "ratt": "C",
+  "lat": null,
+  "lon": null,
+  "grans_km": null,
+  "bild": "Q3-01.jpg",
+  "bildlicens": "Foto: Qazwsx777, CC0, Wikimedia Commons",
+  "visste_du_att": "Engelsmannen Alfred Tennyson gav ut dikten 1850. Edvard Fredin översatte den till svenska, och skådespelaren Anders de Wahl läste den på Skansen i många år.",
+  "kallor": [
+   "https://sv.wikipedia.org/wiki/Nyårsklockan",
+   "https://en.wikipedia.org/wiki/Ring_Out,_Wild_Bells"
+  ]
+ },
+ {
+  "id": "Q3-02",
+  "kategori": "Film",
+  "svarstyp": "Flerval",
+  "lokal": false,
+  "fraga": "Hur gammal fyller Miss Sophie i \"Grevinnan och betjänten\"?",
+  "alt": {
+   "A": "75 år",
+   "B": "80 år",
+   "C": "85 år",
+   "D": "90 år"
+  },
+  "ratt": "D",
+  "lat": null,
+  "lon": null,
+  "grans_km": null,
+  "bild": "Q3-02.jpg",
+  "bildlicens": "Foto: AlphaTangoBravo / Adam Baker, CC BY 2.0, Flickr",
+  "visste_du_att": "På tyska heter sketchen just \"Der 90. Geburtstag\" – 90-årsdagen. SVT har visat den på nyårsafton sedan 1976.",
+  "kallor": [
+   "https://sv.wikipedia.org/wiki/Grevinnan_och_betjänten",
+   "https://en.wikipedia.org/wiki/Dinner_for_One"
+  ]
+ },
+ {
+  "id": "Q3-03",
+  "kategori": "Geografi",
+  "svarstyp": "Flerval",
+  "lokal": false,
+  "fraga": "Vilket land är först i världen med att fira tolvslaget?",
+  "alt": {
+   "A": "Kiribati",
+   "B": "Samoa",
+   "C": "Japan",
+   "D": "Nya Zeeland"
+  },
+  "ratt": "A",
+  "lat": null,
+  "lon": null,
+  "grans_km": null,
+  "bild": "Q3-03.jpg",
+  "bildlicens": "Foto: Davmi Pics, CC BY 2.0, Flickr",
+  "visste_du_att": "Öarna Line Islands i Kiribati ligger 14 timmar före UTC. År 1995 flyttade landet datumlinjen, så att alla öarna fick samma datum.",
+  "kallor": [
+   "https://en.wikipedia.org/wiki/Kiribati",
+   "https://en.wikipedia.org/wiki/Line_Islands",
+   "https://sv.wikipedia.org/wiki/Datumlinjen"
+  ]
+ },
+ {
+  "id": "Q3-04",
+  "kategori": "Musik",
+  "svarstyp": "Flerval",
+  "lokal": false,
+  "fraga": "Vilket stycke avslutar traditionellt Nyårskonserten i Wien, medan publiken klappar takten?",
+  "alt": {
+   "A": "Champagnegaloppen",
+   "B": "Radetzkymarschen",
+   "C": "An der schönen blauen Donau",
+   "D": "Pizzicatopolka"
+  },
+  "ratt": "B",
+  "lat": null,
+  "lon": null,
+  "grans_km": null,
+  "bild": "Q3-04.jpg",
+  "bildlicens": "Foto: Andreas Praefcke, CC BY 3.0, Wikimedia Commons",
+  "visste_du_att": "Radetzkymarschen är sista extranumret. Strax före spelas An der schönen blauen Donau, och då önskar dirigenten och orkestern publiken gott nytt år.",
+  "kallor": [
+   "https://sv.wikipedia.org/wiki/Nyårskonserten_i_Wien",
+   "https://en.wikipedia.org/wiki/Vienna_New_Year%27s_Concert"
+  ]
+ },
+ {
+  "id": "Q3-05",
+  "kategori": "Sport",
+  "svarstyp": "Flerval",
+  "lokal": false,
+  "fraga": "I vilken ort hoppas det traditionellt backhoppning på nyårsdagen?",
+  "alt": {
+   "A": "Garmisch-Partenkirchen",
+   "B": "Innsbruck",
+   "C": "Oberstdorf",
+   "D": "Bischofshofen"
+  },
+  "ratt": "A",
+  "lat": null,
+  "lon": null,
+  "grans_km": null,
+  "bild": "Q3-05.jpg",
+  "bildlicens": "Foto: Christian Jansky (User:Tschaensky), CC BY-SA 3.0, Wikimedia Commons",
+  "visste_du_att": "Nyårshoppningen är en del av tysk-österrikiska backhopparveckan, som brukar gå i just de fyra orterna. SVT direktsände från Garmisch-Partenkirchen redan 1959.",
+  "kallor": [
+   "https://sv.wikipedia.org/wiki/Tysk-österrikiska_backhopparveckan",
+   "https://en.wikipedia.org/wiki/Four_Hills_Tournament"
+  ]
+ },
+ {
+  "id": "Q3-06",
+  "kategori": "Musik",
+  "svarstyp": "Flerval",
+  "lokal": false,
+  "fraga": "På vilket ABBA-album finns låten \"Happy New Year\"?",
+  "alt": {
+   "A": "Voulez-Vous",
+   "B": "Super Trouper",
+   "C": "The Visitors",
+   "D": "Arrival"
+  },
+  "ratt": "B",
+  "lat": null,
+  "lon": null,
+  "grans_km": null,
+  "bild": "Q3-06.jpg",
+  "bildlicens": "Foto: Davmi Pics, CC BY 2.0, Flickr",
+  "visste_du_att": "Super Trouper släpptes i november 1980. Låtens arbetsnamn var betydligt mindre festligt: \"Daddy Don't Get Drunk on Christmas Day\".",
+  "kallor": [
+   "https://en.wikipedia.org/wiki/Happy_New_Year_(song)",
+   "https://sv.wikipedia.org/wiki/Super_Trouper_(musikalbum)"
+  ]
+ },
+ {
+  "id": "Q3-07",
+  "kategori": "Mat",
+  "svarstyp": "Flerval",
+  "lokal": false,
+  "fraga": "Hur många vanliga flaskor champagne ryms i en Nebukadnessar?",
+  "alt": {
+   "A": "8",
+   "B": "12",
+   "C": "16",
+   "D": "20"
+  },
+  "ratt": "D",
+  "lat": null,
+  "lon": null,
+  "grans_km": null,
+  "bild": "Q3-07.jpg",
+  "bildlicens": "Foto: Al404, CC BY-SA 2.0, Flickr",
+  "visste_du_att": "En Nebukadnessar rymmer 15 liter, alltså 20 vanliga flaskor. Den har fått sitt namn efter en kung i Babylon.",
+  "kallor": [
+   "https://sv.wikipedia.org/wiki/Vinflaska",
+   "https://en.wikipedia.org/wiki/Wine_bottle"
+  ]
+ },
+ {
+  "id": "Q3-08",
+  "kategori": "Lokal",
+  "svarstyp": "Flerval",
+  "lokal": true,
+  "fraga": "Ronneby kommun bildades en nyårsdag. Vilket år?",
+  "alt": {
+   "A": "1952",
+   "B": "1963",
+   "C": "1971",
+   "D": "1983"
+  },
+  "ratt": "C",
+  "lat": null,
+  "lon": null,
+  "grans_km": null,
+  "bild": "Q3-08.jpg",
+  "bildlicens": "Foto: nakhon100, CC BY 2.0, Wikimedia Commons",
+  "visste_du_att": "Den 1 januari 1971 gjordes Ronneby stad om till Ronneby kommun. Kommunen fyller alltså år varje nyårsdag!",
+  "kallor": [
+   "https://sv.wikipedia.org/wiki/Ronneby_kommun",
+   "https://sv.wikipedia.org/wiki/Ronneby"
+  ]
+ },
+ {
+  "id": "Q3-09",
+  "kategori": "Lokal",
+  "svarstyp": "Flerval",
+  "lokal": true,
+  "fraga": "Nyårsdagen 1967 växte Ronneby stad. Vilken av de här orterna kom med då?",
+  "alt": {
+   "A": "Nättraby",
+   "B": "Listerby",
+   "C": "Jämjö",
+   "D": "Asarum"
+  },
+  "ratt": "B",
+  "lat": null,
+  "lon": null,
+  "grans_km": null,
+  "bild": "Q3-09.jpg",
+  "bildlicens": "Foto: Henrik Sendelbach, CC BY-SA 3.0, Wikimedia Commons",
+  "visste_du_att": "Listerby, Kallinge och Bräkne-Hoby gick upp i Ronneby stad den 1 januari 1967. Fyra år senare blev staden Ronneby kommun.",
+  "kallor": [
+   "https://sv.wikipedia.org/wiki/Ronneby_kommun",
+   "https://sv.wikipedia.org/wiki/Listerby_landskommun",
+   "https://sv.wikipedia.org/wiki/Kallinge_landskommun"
+  ]
+ },
+ {
+  "id": "Q3-10",
+  "kategori": "Geografi",
+  "svarstyp": "Flerval",
+  "lokal": true,
+  "fraga": "När klockan slår tolv på nyårsnatten i Ronneby, vad är den då i New York?",
+  "alt": {
+   "A": "15.00",
+   "B": "16.00",
+   "C": "18.00",
+   "D": "20.00"
+  },
+  "ratt": "C",
+  "lat": null,
+  "lon": null,
+  "grans_km": null,
+  "bild": "Q3-10.jpg",
+  "bildlicens": "Foto: Paulo Barcellos Jr., CC BY-SA 2.0, Wikimedia Commons",
+  "visste_du_att": "New York ligger sex timmar efter Sverige, så där återstår nästan hela nyårskvällen när vi skålar in det nya året.",
+  "kallor": [
+   "https://sv.wikipedia.org/wiki/Centraleuropeisk_tid",
+   "https://en.wikipedia.org/wiki/Eastern_Time_Zone"
+  ]
+ },
+ {
+  "id": "Q3-K1",
+  "kategori": "Geografi",
+  "svarstyp": "GeoPunkt",
+  "lokal": false,
+  "fraga": "Peka ut Sydney! Fyrverkeriet vid operahuset och hamnbron är ett av världens mest kända.",
+  "lat": -33.8568,
+  "lon": 151.2151,
+  "grans_km": 300,
+  "bild": "Q3-K1.jpg",
+  "bildlicens": "Foto: Adam.J.W.C., CC BY 3.0, Wikimedia Commons",
+  "visste_du_att": "Sydney är en av de första storstäderna som får fira nyår, tio timmar före Sverige. Över en miljon människor brukar samlas för att se fyrverkeriet.",
+  "kallor": [
+   "https://en.wikipedia.org/wiki/Sydney_New_Year%27s_Eve",
+   "https://en.wikipedia.org/wiki/Sydney_Opera_House",
+   "https://sv.wikipedia.org/wiki/Sydneys_operahus"
+  ]
+ }
+]
