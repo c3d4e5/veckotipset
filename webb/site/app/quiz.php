@@ -266,6 +266,7 @@ function quiz_radera(array $q): void
     }
     @rmdir(quiz_bildmapp($q));
     @rmdir(quizbild_mapp($id));
+    q('DELETE FROM installningar WHERE nyckel IN (?, ?)', ['quiz_resultatrubrik_' . $id, 'quiz_resultattext_' . $id]);
     q('DELETE FROM quiz WHERE id = ?', [$id]);
 }
 
@@ -363,6 +364,8 @@ function admin_quiz_redigera(): void
                         [mb_substr(post('namn') ?: $q['namn'], 0, 120), mb_substr(trim(str_replace("\r\n", "\n", post('beskrivning'))), 0, 2000) ?: null,
                             in_array(post('malgrupp'), ['Alla', 'Vuxna', 'Barn'], true) ? post('malgrupp') : 'Alla',
                             max(0, min(10000, (int)post('kostnad'))), $start, $slut, post('topplista') === 'efter' ? 'efter' : 'live', $id]);
+                    satt_installning('quiz_resultatrubrik_' . $id, mb_substr(trim(post('resultatrubrik')), 0, 120));
+                    satt_installning('quiz_resultattext_' . $id, mb_substr(trim(str_replace("\r\n", "\n", post('resultattext'))), 0, 1000));
                     flash('Inställningarna är sparade.');
                     break;
                 case 'alla_tider':
@@ -546,6 +549,9 @@ function admin_quiz_redigera(): void
         . '<input type="hidden" name="id" value="' . $id . '"><input type="hidden" name="atgard" value="installningar">'
         . '<label class="falt"><span>Namn</span><input name="namn" value="' . h($q['namn']) . '" required></label>'
         . '<label class="falt"><span>Beskrivning (visas på quizets startsida)</span><textarea name="beskrivning" rows="3">' . h((string)$q['beskrivning']) . '</textarea></label>'
+        . '<label class="falt"><span>Rubrik på resultatsidan (frivillig)</span><input name="resultatrubrik" maxlength="120" value="' . h(quiz_resultattext($id)[0]) . '"></label>'
+        . '<label class="falt"><span>Text på resultatsidan (frivillig, visas med en knapp till tipspromenaden – töm fältet för att ta bort rutan)</span>'
+        . '<textarea name="resultattext" rows="5" maxlength="1000">' . h(quiz_resultattext($id)[1]) . '</textarea></label>'
         . '<div class="formular rad"><label class="falt"><span>Öppnar</span><input type="datetime-local" name="start" value="' . h($dt($q['start'])) . '" required></label>'
         . '<label class="falt"><span>Stänger</span><input type="datetime-local" name="slut" value="' . h($dt($q['slut'])) . '" required></label>'
         . '<label class="falt"><span>För</span><select name="malgrupp">';
@@ -1102,6 +1108,24 @@ function sida_quiz_spela(string $kod): void
     sida_slut();
 }
 
+/** Quizets egen text på resultatsidan, t.ex. reklam för tipspromenaden: [rubrik, text]. Ligger i installningar, inte i tabellen quiz. */
+function quiz_resultattext(int $id): array
+{
+    return [installning('quiz_resultatrubrik_' . $id), installning('quiz_resultattext_' . $id)];
+}
+
+/** Rutan med texten och en knapp till tipspromenaden. Tom när texten är tom. */
+function quiz_resultattext_html(array $q): string
+{
+    [$rubrik, $text] = quiz_resultattext((int)$q['id']);
+    if ($text === '') {
+        return '';
+    }
+    $s = slinga();
+    return '<div class="quizreklam">' . ($rubrik !== '' ? '<h2>' . h($rubrik) . '</h2>' : '') . '<p>' . nl2br(h($text)) . '</p>'
+        . ($s['aktiv'] ? '<p><a class="knapp stor" href="' . h(url('/')) . '">Till tipspromenaden</a></p>' : '') . '</div>';
+}
+
 /** Deltagarens resultat och topplistan (live eller när quizet stängt). */
 function sida_quiz_resultat(string $kod): void
 {
@@ -1130,6 +1154,7 @@ function sida_quiz_resultat(string $kod): void
     } elseif ($qd && quiz_upplast($qd)) {
         echo '<p><a class="knapp stor" href="' . h(url('/q/' . $q['kod'] . '/spela')) . '">Fortsätt quizet</a></p>';
     }
+    echo quiz_resultattext_html($q);
     if (quiz_lista_synlig($q)) {
         echo '<h2>Topplista' . ($stangt ? '' : ' <small>(uppdateras direkt)</small>') . '</h2>'
             . '<div data-quiz-lista="' . h($q['kod']) . '"' . ($stangt ? '' : ' data-live') . '>' . quiz_lista_html(quiz_lista_data($q, $d ? (int)$d['id'] : null)) . '</div>';

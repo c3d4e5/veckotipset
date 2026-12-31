@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-const TILLGANGSVERSION = '61'; // versionsnummer för css/js, höj vid ändring
+const TILLGANGSVERSION = '62'; // versionsnummer för css/js, höj vid ändring
 
 function sida_start(string $titel, array $val = []): void
 {

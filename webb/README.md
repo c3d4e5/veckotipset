@@ -316,6 +316,9 @@ och kartfrågor. Quizen fungerar även när tipset är vilande. Koden ligger i `
 - **Ta bort quiz (2026-12-21):** knappen *Ta bort* i quizlistan på Admin → Quiz eller *Ta bort quizet* längst ner på
   quizets sida (`quiz_radera()`). Frågor, svar, priser och bilder raderas; betalningarna finns kvar. Ett quiz som är
   öppet just nu kan inte tas bort.
+- **Text på resultatsidan (2026-12-31):** quizets inställningar har en frivillig rubrik och text, t.ex. reklam för
+  promenaden. Den visas i en gul ruta ovanför topplistan med en knapp till tipsets startsida. Sparas i `installningar`
+  (`quiz_resultatrubrik_<id>`, `quiz_resultattext_<id>`), så ingen schemaändring. Tom text = ingen ruta.
 - **Radera ett quizresultat (2026-12-31):** Admin → Quiz → Resultat har en Radera-knapp per deltagare, även för dem som inte
   är klara. Svar, poäng och vinnarbild raderas direkt, utan ångra. Är quizet öppet kan man göra om det. Betalda rader behålls
   utan svar så att betalningen fortsätter gälla, och den som håller på att betala kan inte raderas.

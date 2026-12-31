@@ -350,6 +350,10 @@ body.storbild { background: var(--bla); color: #fff; margin: 0; min-height: 100v
 .storbild-tillbaka { margin: 0; padding: 1rem 3vw 0; }
 .storbild-tillbaka a { color: #fff; display: inline-block; padding: .5rem 0; }
 @media (max-width: 800px) { .fran-deltagare .storbild-lista { order: -1; } }
+/* Egen text på quizets resultatsida, t.ex. reklam för tipspromenaden */
+.quizreklam { background: #fff6d6; border: 2px solid #f2c200; border-radius: 14px; padding: 1rem 1.1rem; margin: 1.2rem 0; }
+.quizreklam h2 { margin: 0 0 .4rem; }
+.quizreklam p { margin: .4rem 0; }
 .minaquiz { list-style: none; padding: 0; }
 .minaquiz li { padding: .6rem 0; border-bottom: 1px solid var(--linje, #ddd); }
 .minaquiz a { display: inline-block; padding: .35rem 0; }
