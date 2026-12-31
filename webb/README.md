@@ -316,6 +316,9 @@ och kartfrågor. Quizen fungerar även när tipset är vilande. Koden ligger i `
 - **Ta bort quiz (2026-12-21):** knappen *Ta bort* i quizlistan på Admin → Quiz eller *Ta bort quizet* längst ner på
   quizets sida (`quiz_radera()`). Frågor, svar, priser och bilder raderas; betalningarna finns kvar. Ett quiz som är
   öppet just nu kan inte tas bort.
+- **Radera ett quizresultat (2026-12-31):** Admin → Quiz → Resultat har en Radera-knapp per deltagare, även för dem som inte
+  är klara. Svar, poäng och vinnarbild raderas direkt, utan ångra. Är quizet öppet kan man göra om det. Betalda rader behålls
+  utan svar så att betalningen fortsätter gälla, och den som håller på att betala kan inte raderas.
 - **Länk till storbilden (2026-12-31):** den som svarat på alla frågor får en knapp på resultatsidan, och Mina sidor har
   rubriken "Quiz" med Resultat och Storbild. Storbildslänken visas bara när topplistan är "Synlig och live".
   Länken har `?deltagare=1`, som ger en tillbakalänk och topplistan först i telefonen. Projektorvyn är oförändrad.

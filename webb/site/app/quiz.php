@@ -788,11 +788,49 @@ function admin_quiz_affisch(): void
         . '<script>document.querySelectorAll("[data-qr]").forEach(function(e){new QRCode(e,{text:e.dataset.qr,width:460,height:460,correctLevel:QRCode.CorrectLevel.M})});</script></body></html>';
 }
 
+/**
+ * Raderar en deltagares svar, poäng, tid och vinnarbild i quizet, för gott. Är quizet öppet kan deltagaren göra om det.
+ * Har deltagaren betalat behålls raden utan svar, så att hen inte behöver betala igen. Pågår betalningen (vantar) görs inget.
+ * Returnerar deltagarens namn, eller null om inget raderades.
+ */
+function quizdeltagare_radera(array $q, int $qd_id): ?string
+{
+    $qd = rad('SELECT qd.*, d.namn FROM quizdeltagare qd JOIN deltagare d ON d.id = qd.deltagare_id WHERE qd.id = ? AND qd.quiz_id = ?', [$qd_id, $q['id']]);
+    if (!$qd || $qd['betalstatus'] === 'vantar') {
+        return null;
+    }
+    foreach (rader('SELECT * FROM quizbilder WHERE quizdeltagare_id = ?', [$qd['id']]) as $b) {
+        quizbild_ta_bort($b);
+    }
+    q('DELETE FROM quizsvar WHERE quizdeltagare_id = ?', [$qd['id']]);
+    if ($qd['betalstatus'] === 'betald') {
+        q('UPDATE quizdeltagare SET klar = NULL, poang = 0, geo_km = NULL, geo_saknas = 0, total_tid = 0 WHERE id = ?', [$qd['id']]);
+    } else {
+        q('DELETE FROM quizdeltagare WHERE id = ?', [$qd['id']]);
+    }
+    return $qd['namn'];
+}
+
+/** Raderaknappen på en rad i quizets resultatlista. */
+function quizdeltagare_radera_knapp(array $q, array $r): string
+{
+    $fraga = 'Radera resultatet för ' . $r['namn'] . ' i ' . $q['namn'] . '? Svaren, poängen och en eventuell vinnarbild försvinner. Det går inte att ångra.';
+    return '<form method="post" class="inline" onsubmit="return confirm(\'' . h(addslashes($fraga)) . '\')">' . csrf_falt()
+        . '<input type="hidden" name="radera_deltagare" value="' . (int)$r['id'] . '"><button class="knapp liten fara">Radera</button></form>';
+}
+
 function admin_quiz_resultat(): void
 {
     krav_admin();
     $q = admin_quiz_hamta();
     admin_quizbilder_atgard($q);
+    if ($_SERVER['REQUEST_METHOD'] === 'POST' && post('radera_deltagare') !== '') {
+        kontrollera_csrf();
+        $namn = quizdeltagare_radera($q, (int)post('radera_deltagare'));
+        flash($namn === null ? 'Resultatet hittades inte, eller så pågår betalningen.'
+            : 'Resultatet för ' . $namn . ' är raderat.' . (quiz_lage($q) === 'oppet' ? ' Quizet är öppet, så det går att göra om från början.' : ''));
+        till('/admin/quiz/resultat?id=' . $q['id']);
+    }
     quiz_ratta_om_land((int)$q['id']);
     $antal = count(quiz_fragor((int)$q['id']));
     admin_start('Resultat – ' . $q['namn']);
@@ -809,17 +847,38 @@ function admin_quiz_resultat(): void
     $lista = rader('SELECT qd.*, d.namn, d.telefon, d.epost FROM quizdeltagare qd JOIN deltagare d ON d.id = qd.deltagare_id
                     WHERE qd.quiz_id = ? AND qd.klar IS NOT NULL ORDER BY ' . QUIZ_ORDNING, [$q['id']]);
     if ($lista) {
-        echo '<table class="tabell"><tr><th>#</th><th>Namn</th><th>Poäng</th><th>Avstånd på kartan</th><th>Tid</th><th>Kontakt</th></tr>';
+        echo '<table class="tabell"><tr><th>#</th><th>Namn</th><th>Poäng</th><th>Avstånd på kartan</th><th>Tid</th><th>Kontakt</th><th></th></tr>';
         foreach ($lista as $i => $r) {
             echo '<tr><td>' . ($i + 1) . '</td><td>' . h($r['namn']) . '</td><td>' . (int)$r['poang'] . ' av ' . $antal . '</td>'
                 . '<td>' . ($r['geo_km'] === null ? '–' : h(number_format((float)$r['geo_km'], 1, ',', ' ')) . ' km')
                 . ((int)$r['geo_saknas'] ? ' <small>(' . (int)$r['geo_saknas'] . ' utan svar)</small>' : '') . '</td>'
                 . '<td>' . h(quiz_tid_format((int)$r['total_tid'])) . '</td>'
-                . '<td>' . h(visa_telefon($r['telefon'])) . ($r['epost'] !== '' ? '<br><small>' . h($r['epost']) . '</small>' : '') . '</td></tr>';
+                . '<td>' . h(visa_telefon($r['telefon'])) . ($r['epost'] !== '' ? '<br><small>' . h($r['epost']) . '</small>' : '') . '</td>'
+                . '<td>' . quizdeltagare_radera_knapp($q, $r) . '</td></tr>';
         }
         echo '</table>';
     } else {
         echo '<p>Ingen är klar än.</p>';
+    }
+    $ej_klara = rader('SELECT qd.*, d.namn, d.telefon, d.epost,
+                           (SELECT COUNT(*) FROM quizsvar s WHERE s.quizdeltagare_id = qd.id AND s.svarad IS NOT NULL) AS besvarade
+                       FROM quizdeltagare qd JOIN deltagare d ON d.id = qd.deltagare_id
+                       WHERE qd.quiz_id = ? AND qd.klar IS NULL ORDER BY qd.startad DESC', [$q['id']]);
+    if ($ej_klara) {
+        echo '<h2>Har börjat men är inte klara</h2><table class="tabell"><tr><th>Namn</th><th>Började</th><th>Besvarade</th><th>Kontakt</th><th></th></tr>';
+        foreach ($ej_klara as $r) {
+            $betald = $r['betalstatus'] === 'betald';
+            echo '<tr><td>' . h($r['namn']) . '</td><td>' . h(substr($r['startad'], 0, 16)) . '</td>'
+                . '<td>' . ($r['betalstatus'] === 'vantar' ? 'Väntar på betalning' : (int)$r['besvarade'] . ' av ' . $antal . ($betald ? ' <small>(betald)</small>' : '')) . '</td>'
+                . '<td>' . h(visa_telefon($r['telefon'])) . ($r['epost'] !== '' ? '<br><small>' . h($r['epost']) . '</small>' : '') . '</td>'
+                // En betald rad utan svar finns bara kvar för att betalningen ska gälla: inget mer att radera
+                . '<td>' . ($r['betalstatus'] === 'vantar' || ($betald && !(int)$r['besvarade']) ? '' : quizdeltagare_radera_knapp($q, $r)) . '</td></tr>';
+        }
+        echo '</table>';
+    }
+    if ($lista || $ej_klara) {
+        echo '<p class="hjalp">Radera tar bort svaren i det här quizet för gott. Är quizet öppet kan personen göra om det från början. '
+            . 'Den som har betalat behöver inte betala igen. Kontot och andra resultat påverkas inte.</p>';
     }
     echo '</section>' . admin_quizbilder($q);
     sida_slut();
