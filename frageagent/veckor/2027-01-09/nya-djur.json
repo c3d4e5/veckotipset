@@ -1,0 +1,66 @@
+[
+ {
+  "id": "2027-01-09-VD1",
+  "grupp": "Vuxen",
+  "kategori": "Vilket djur",
+  "veckans": false,
+  "amne": "Noshornsbagge",
+  "slinga": "",
+  "svarstyp": "Flerval",
+  "intro": "Larven kan bli tio centimeter lång och lever i flera år i komposter och sågspånshögar. Som fullvuxen äter skalbaggen ingenting alls.",
+  "fraga": "Vilken skalbagge är det på bilden?",
+  "alt": {
+   "A": "Ekoxe",
+   "B": "Tordyvel",
+   "C": "Noshornsbagge",
+   "D": "Guldbagge"
+  },
+  "ratt": "C",
+  "lat": null,
+  "lon": null,
+  "grans_km": null,
+  "kartstart": "",
+  "bild": "2027-01-09-VD1.jpg",
+  "bildlicens": "Foto: Bullifreund, CC BY-SA 4.0, Wikimedia Commons",
+  "spotify": "",
+  "visste_du_att": "Bara hanen har det stora hornet. Förr levde larverna mest i ihåliga ekar, men i dag hittar man dem oftast i komposter och sågspån nära människor.",
+  "lank_fredag": "",
+  "giltig_till": "",
+  "kallor": [
+   "https://sv.wikipedia.org/wiki/Noshornsbagge",
+   "https://en.wikipedia.org/wiki/European_rhinoceros_beetle"
+  ]
+ },
+ {
+  "id": "2027-01-09-BD1",
+  "grupp": "Barn",
+  "kategori": "Vilket djur",
+  "veckans": false,
+  "amne": "Lodjur",
+  "slinga": "",
+  "svarstyp": "Flerval",
+  "intro": "Tassarna är stora och lurviga och fungerar som snöskor. Djuret smyger så tyst att nästan ingen får se det.",
+  "fraga": "Vilket djur är det på bilden?",
+  "alt": {
+   "A": "Varg",
+   "B": "Lodjur",
+   "C": "Järv",
+   "D": "Fjällräv"
+  },
+  "ratt": "B",
+  "lat": null,
+  "lon": null,
+  "grans_km": null,
+  "kartstart": "",
+  "bild": "2027-01-09-BD1.jpg",
+  "bildlicens": "Foto: Erik F. Brandsborg, CC BY-SA 2.0, Wikimedia Commons",
+  "spotify": "",
+  "visste_du_att": "Lodjuret är ett kattdjur. Man känner igen det på de svarta tofsarna på öronen och den korta svansen.",
+  "lank_fredag": "",
+  "giltig_till": "",
+  "kallor": [
+   "https://sv.wikipedia.org/wiki/Lodjur",
+   "https://en.wikipedia.org/wiki/Eurasian_lynx"
+  ]
+ }
+]

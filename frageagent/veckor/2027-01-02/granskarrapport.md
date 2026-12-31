@@ -51,3 +51,7 @@ Den senaste veckan med `beslut.json` är 2026-12-19. Den har ingen `granskarrapp
 ## Förslag på regler
 - Natur-reserven Julstjärna (2026-12-19-V13) saknar bild och kunde därför inte användas. Granskaren får inte ändra bilder, så reserver utan bild är oanvändbara för mig.
 - Ska "världens snabbaste/största/högsta"-frågor bara godkännas när alla felalternativ är tydligt fel även i vardagligt språk? Ett exempel är gepard, som är snabbast på land.
+
+## Ändring 2026-12-31 (på Martins begäran)
+
+Lapp 3 är nu en "Vilket djur"-fråga: Strömstare (vuxna) och Domherre (barn). Musikfrågorna flyttades: vuxna till lapp 5 (i stället för rådjurshonan) och barn till lapp 12 (i stället för mammuten). De två borttagna frågorna är reserver. Övriga frågor är oförändrade.

@@ -247,6 +247,20 @@ def hamta_sajtgranskning(vecka: str) -> dict | None:
     return j if j.get("finns") and j.get("fragor") else None
 
 
+def nya_alternativ(alt: dict, sajt: dict) -> dict | None:
+    """Alternativen med ändringarna som gjorts på sajten, i bankens ordning. Granskaren kan ha bytt ordning på alternativen
+    efter att reserven laddades upp, så att samma text ligger på olika bokstäver – ordningen får då inte skrivas över,
+    för rätt svar (bokstaven) följer inte med från sajten. None = går inte att avgöra vad som hör ihop."""
+    b, s = {k: str(v) for k, v in alt.items()}, {k: str(v) for k, v in sajt.items() if k in alt}
+    borta = [k for k, v in b.items() if v not in s.values()]
+    nya = [k for k, v in s.items() if v not in b.values()]
+    if not nya:
+        return b
+    if all(b[k] == s.get(k) for k in b if k not in borta):       # samma ordning: byt bokstav för bokstav
+        return {**b, **s}
+    return {**b, borta[0]: s[nya[0]]} if len(nya) == len(borta) == 1 else None
+
+
 def sajt_beslut(mapp: Path, j: dict, bank: dict) -> list[dict]:
     """Granskningen från sajten: kastade frågor kastas, valda frågor är använda, övriga blir reserver.
     Ändrade texter och bytta bilder sparas i banken (bilden hämtas till veckans media/)."""
@@ -257,14 +271,21 @@ def sajt_beslut(mapp: Path, j: dict, bank: dict) -> list[dict]:
         if not q:
             continue
         andrat = []
-        for falt, namn in (("intro", "Intro"), ("fraga", "Fråga"), ("visste_du_att", "Visste du att")):
+        # Orörda frågor på sajten kan vara äldre än banken – läs bara in texter och bilder som admin har ändrat (2026-12-31)
+        andrad = bool(s.get("andrad"))
+        for falt, namn in () if not andrad else (("intro", "Intro"), ("fraga", "Fråga"), ("visste_du_att", "Visste du att")):
             if (s.get(falt) or "") != (q.get(falt) or ""):
                 q[falt] = s.get(falt) or ""; andrat.append(namn)
-        if isinstance(q.get("alt"), dict) and isinstance(s.get("alt"), dict) and q.get("svarstyp") in ("Flerval", "Musik"):
-            for k, v in s["alt"].items():
-                if k in q["alt"] and str(v) != str(q["alt"][k]):
-                    q["alt"][k] = str(v); andrat.append(f"Alt {k}")
-        if (s.get("bild") or "") != (q.get("bild") or ""):
+        if andrad and isinstance(q.get("alt"), dict) and isinstance(s.get("alt"), dict) and q.get("svarstyp") in ("Flerval", "Musik"):
+            nya = nya_alternativ(q["alt"], s["alt"])
+            if nya is None:
+                print(f"VARNING: {q['id']}: alternativen är ändrade på sajten men har också bytt ordning – kontrollera och rätta "
+                      f"i data/bank.json. Sajten: {s['alt']}. Banken: {q['alt']}, rätt {q.get('ratt')}")
+            else:
+                for k, v in nya.items():
+                    if v != str(q["alt"][k]):
+                        q["alt"][k] = v; andrat.append(f"Alt {k}")
+        if andrad and (s.get("bild") or "") != (q.get("bild") or ""):
             if not s.get("bild"):
                 q["bild"], q["bildlicens"] = "", ""
                 andrat.append("Bild borttagen")

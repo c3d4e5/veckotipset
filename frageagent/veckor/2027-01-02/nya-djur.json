@@ -1,0 +1,66 @@
+[
+ {
+  "id": "2027-01-02-VD1",
+  "grupp": "Vuxen",
+  "kategori": "Vilket djur",
+  "veckans": false,
+  "amne": "Strömstare",
+  "slinga": "",
+  "svarstyp": "Flerval",
+  "intro": "Mitt i vintern kan man höra den sjunga vid forsande vatten. När den blir hungrig går den rakt ner i det iskalla vattnet och simmar med vingarna.",
+  "fraga": "Vilken fågel är det på bilden?",
+  "alt": {
+   "A": "Ringtrast",
+   "B": "Strömstare",
+   "C": "Forsärla",
+   "D": "Koltrast"
+  },
+  "ratt": "B",
+  "lat": null,
+  "lon": null,
+  "grans_km": null,
+  "kartstart": "",
+  "bild": "2027-01-02-VD1.jpg",
+  "bildlicens": "Foto: Ott Rebane, CC BY 2.0, Wikimedia Commons",
+  "spotify": "",
+  "visste_du_att": "Strömstaren är den enda tättingen i Europa som både simmar och dyker. Den är Norges nationalfågel, och på vintern kan man se den vid strömmande vatten i hela Sverige.",
+  "lank_fredag": "",
+  "giltig_till": "",
+  "kallor": [
+   "https://sv.wikipedia.org/wiki/Strömstare",
+   "https://en.wikipedia.org/wiki/White-throated_dipper"
+  ]
+ },
+ {
+  "id": "2027-01-02-BD1",
+  "grupp": "Barn",
+  "kategori": "Vilket djur",
+  "veckans": false,
+  "amne": "Domherre",
+  "slinga": "",
+  "svarstyp": "Flerval",
+  "intro": "På vintern kommer den gärna till fågelbordet. Den äter frön och knoppar och har en mjuk, lite sorgsen vissling.",
+  "fraga": "Vilken fågel är det på bilden?",
+  "alt": {
+   "A": "Domherre",
+   "B": "Talgoxe",
+   "C": "Blåmes",
+   "D": "Koltrast"
+  },
+  "ratt": "A",
+  "lat": null,
+  "lon": null,
+  "grans_km": null,
+  "kartstart": "",
+  "bild": "2027-01-02-BD1.jpg",
+  "bildlicens": "Foto: Francis Franklin, CC BY-SA 3.0, Wikimedia Commons",
+  "spotify": "",
+  "visste_du_att": "Det är hanen som har det röda bröstet. Honan är mer gråbrun.",
+  "lank_fredag": "",
+  "giltig_till": "",
+  "kallor": [
+   "https://sv.wikipedia.org/wiki/Domherre",
+   "https://en.wikipedia.org/wiki/Eurasian_bullfinch"
+  ]
+ }
+]

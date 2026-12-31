@@ -657,8 +657,8 @@
       "https://sv.wikipedia.org/wiki/Björn_Borg",
       "https://en.wikipedia.org/wiki/Björn_Borg"
     ],
-    "bild": "2026-12-17-V01.jpg",
-    "bildlicens": "Foto: Bonoahx, CC BY-SA 4.0, Wikimedia Commons",
+    "bild": "2026-12-17-V01-c855d5.jpg",
+    "bildlicens": "Foto: Rob Bogaerts for Anefo, CC0, Wikimedia Commons",
     "skapad": "2026-12-17",
     "status": "Förslag"
   },
@@ -986,9 +986,9 @@
     "intro": "I skogsbrynet står ett rådjur och betar i gryningen, med öronen på helspänn.",
     "fraga": "Vad kallas en rådjurshona?",
     "alt": {
-      "A": "Hind",
-      "B": "Kviga",
-      "C": "Get",
+      "A": "Get",
+      "B": "Hind",
+      "C": "Kviga",
       "D": "Sugga"
     },
     "ratt": "A",
@@ -1001,7 +1001,7 @@
     "bild": "2026-12-17-V18.jpg",
     "bildlicens": "Foto: Alexandar Vujadinovic, CC BY-SA 4.0, Wikimedia Commons",
     "skapad": "2026-12-17",
-    "status": "Förslag"
+    "status": "Reserv"
   },
   {
     "veckans": false,
@@ -1396,8 +1396,8 @@
     "intro": "En man lever i 28 år på en nästan öde ö, tillsammans med en följeslagare han kallar Fredag.",
     "fraga": "Vem skrev Robinson Crusoe?",
     "alt": {
-      "A": "Jonathan Swift",
-      "B": "Daniel Defoe",
+      "A": "Daniel Defoe",
+      "B": "Jonathan Swift",
       "C": "Walter Scott",
       "D": "R. L. Stevenson"
     },
@@ -1813,7 +1813,7 @@
     "bild": "2026-12-17-B15.jpg",
     "bildlicens": "Foto: Thomas Quine, CC BY 2.0, Wikimedia Commons",
     "skapad": "2026-12-17",
-    "status": "Förslag"
+    "status": "Reserv"
   },
   {
     "veckans": false,
@@ -2209,7 +2209,7 @@
     "amne": "Sinnen",
     "svarstyp": "Flerval",
     "intro": "Du kan se en blomma, lukta på den och känna hur mjuk den är.",
-    "fraga": "Hur många sinnen brukar man säga att vi har?",
+    "fraga": "Hur många sinnen brukar man säga att vi människor har?",
     "alt": {
       "A": "3",
       "B": "8",
@@ -2217,7 +2217,7 @@
       "D": "5"
     },
     "ratt": "D",
-    "visste_du_att": "Syn, hörsel, känsel, lukt och smak. Ibland räknar man också med balanssinnet.",
+    "visste_du_att": "Syn, hörsel, känsel, lukt och smak. Ibland räknar man skämtsamt också med balanssinnet.",
     "kallor": [
       "https://sv.wikipedia.org/wiki/Sinne",
       "https://en.wikipedia.org/wiki/Sense"
@@ -4715,7 +4715,7 @@
       "https://en.wikipedia.org/wiki/Narwhal"
     ],
     "skapad": "2026-12-23",
-    "status": "Förslag"
+    "status": "Reserv"
   },
   {
     "id": "2026-12-23-V20",
@@ -5493,7 +5493,7 @@
       "https://en.wikipedia.org/wiki/Tadpole"
     ],
     "skapad": "2026-12-30",
-    "status": "Förslag"
+    "status": "Reserv"
   },
   {
     "id": "2027-01-09-B07",
@@ -5562,6 +5562,142 @@
       "https://en.wikipedia.org/wiki/Egg_as_food"
     ],
     "skapad": "2026-12-30",
+    "status": "Förslag"
+  },
+  {
+    "id": "2027-01-02-VD1",
+    "grupp": "Vuxen",
+    "kategori": "Vilket djur",
+    "veckans": false,
+    "amne": "Strömstare",
+    "slinga": "",
+    "svarstyp": "Flerval",
+    "intro": "Mitt i vintern kan man höra den sjunga vid forsande vatten. När den blir hungrig går den rakt ner i det iskalla vattnet och simmar med vingarna.",
+    "fraga": "Vilken fågel är det på bilden?",
+    "alt": {
+      "A": "Ringtrast",
+      "B": "Strömstare",
+      "C": "Forsärla",
+      "D": "Koltrast"
+    },
+    "ratt": "B",
+    "lat": null,
+    "lon": null,
+    "grans_km": null,
+    "kartstart": "",
+    "bild": "2027-01-02-VD1.jpg",
+    "bildlicens": "Foto: Ott Rebane, CC BY 2.0, Wikimedia Commons",
+    "spotify": "",
+    "visste_du_att": "Strömstaren är den enda tättingen i Europa som både simmar och dyker. Den är Norges nationalfågel, och på vintern kan man se den vid strömmande vatten i hela Sverige.",
+    "lank_fredag": "",
+    "giltig_till": "",
+    "kallor": [
+      "https://sv.wikipedia.org/wiki/Strömstare",
+      "https://en.wikipedia.org/wiki/White-throated_dipper"
+    ],
+    "skapad": "2026-12-31",
+    "status": "Förslag"
+  },
+  {
+    "id": "2027-01-02-BD1",
+    "grupp": "Barn",
+    "kategori": "Vilket djur",
+    "veckans": false,
+    "amne": "Domherre",
+    "slinga": "",
+    "svarstyp": "Flerval",
+    "intro": "På vintern kommer den gärna till fågelbordet. Den äter frön och knoppar och har en mjuk, lite sorgsen vissling.",
+    "fraga": "Vilken fågel är det på bilden?",
+    "alt": {
+      "A": "Domherre",
+      "B": "Talgoxe",
+      "C": "Blåmes",
+      "D": "Koltrast"
+    },
+    "ratt": "A",
+    "lat": null,
+    "lon": null,
+    "grans_km": null,
+    "kartstart": "",
+    "bild": "2027-01-02-BD1.jpg",
+    "bildlicens": "Foto: Francis Franklin, CC BY-SA 3.0, Wikimedia Commons",
+    "spotify": "",
+    "visste_du_att": "Det är hanen som har det röda bröstet. Honan är mer gråbrun.",
+    "lank_fredag": "",
+    "giltig_till": "",
+    "kallor": [
+      "https://sv.wikipedia.org/wiki/Domherre",
+      "https://en.wikipedia.org/wiki/Eurasian_bullfinch"
+    ],
+    "skapad": "2026-12-31",
+    "status": "Förslag"
+  },
+  {
+    "id": "2027-01-09-VD1",
+    "grupp": "Vuxen",
+    "kategori": "Vilket djur",
+    "veckans": false,
+    "amne": "Noshornsbagge",
+    "slinga": "",
+    "svarstyp": "Flerval",
+    "intro": "Larven kan bli tio centimeter lång och lever i flera år i komposter och sågspånshögar. Som fullvuxen äter skalbaggen ingenting alls.",
+    "fraga": "Vilken skalbagge är det på bilden?",
+    "alt": {
+      "A": "Ekoxe",
+      "B": "Tordyvel",
+      "C": "Noshornsbagge",
+      "D": "Guldbagge"
+    },
+    "ratt": "C",
+    "lat": null,
+    "lon": null,
+    "grans_km": null,
+    "kartstart": "",
+    "bild": "2027-01-09-VD1.jpg",
+    "bildlicens": "Foto: Bullifreund, CC BY-SA 4.0, Wikimedia Commons",
+    "spotify": "",
+    "visste_du_att": "Bara hanen har det stora hornet. Förr levde larverna mest i ihåliga ekar, men i dag hittar man dem oftast i komposter och sågspån nära människor.",
+    "lank_fredag": "",
+    "giltig_till": "",
+    "kallor": [
+      "https://sv.wikipedia.org/wiki/Noshornsbagge",
+      "https://en.wikipedia.org/wiki/European_rhinoceros_beetle"
+    ],
+    "skapad": "2026-12-31",
+    "status": "Förslag"
+  },
+  {
+    "id": "2027-01-09-BD1",
+    "grupp": "Barn",
+    "kategori": "Vilket djur",
+    "veckans": false,
+    "amne": "Lodjur",
+    "slinga": "",
+    "svarstyp": "Flerval",
+    "intro": "Tassarna är stora och lurviga och fungerar som snöskor. Djuret smyger så tyst att nästan ingen får se det.",
+    "fraga": "Vilket djur är det på bilden?",
+    "alt": {
+      "A": "Varg",
+      "B": "Lodjur",
+      "C": "Järv",
+      "D": "Fjällräv"
+    },
+    "ratt": "B",
+    "lat": null,
+    "lon": null,
+    "grans_km": null,
+    "kartstart": "",
+    "bild": "2027-01-09-BD1.jpg",
+    "bildlicens": "Foto: Erik F. Brandsborg, CC BY-SA 2.0, Wikimedia Commons",
+    "spotify": "",
+    "visste_du_att": "Lodjuret är ett kattdjur. Man känner igen det på de svarta tofsarna på öronen och den korta svansen.",
+    "lank_fredag": "",
+    "giltig_till": "",
+    "kallor": [
+      "https://sv.wikipedia.org/wiki/Lodjur",
+      "https://en.wikipedia.org/wiki/Eurasian_lynx"
+    ],
+    "skapad": "2026-12-31",
     "status": "Förslag"
   }
 ]

@@ -66,3 +66,7 @@ Anmärkningar som inte ledde till byte:
 - Lägg in i reglerna det du skrev om stigbygeln: "När källorna är oense ska visste du att undvika exakta värden. Det är en anmärkning, inte ett skäl att byta." Då vet jag om fall som helium ska bytas eller bara noteras.
 - Bilder som visar en annan plats än den frågan handlar om (Nyhavn till en Roskildefråga): ska det räknas som "passar inte frågan"?
 - Molnmiljön når inte Spotifys bild-CDN eller aps.org.
+
+## Ändring 2026-12-31 (på Martins begäran)
+
+Lapp 3 är nu en "Vilket djur"-fråga: Noshornsbagge (vuxna) och Lodjur (barn). Musikfrågorna flyttades till de gamla djurfrågornas lappar: vuxna lapp 9 (i stället för narvalen) och barn lapp 6 (i stället för grodynglet). De två borttagna frågorna är reserver. Övriga frågor är oförändrade.
