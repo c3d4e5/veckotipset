@@ -1322,6 +1322,7 @@ function sida_mina_sidor(): void
                 . '<button class="knapp">Lägg till barnet</button></form>';
         }
     }
+    echo mina_quiz_html((int)$d['id']);
     // Tidigare veckor: poäng, placering och – utfällbart – frågorna med egna svar. Bara publicerade rundor,
     // så att veckans frågor och rätta svar aldrig syns innan resultatet är publicerat. Barn på den vuxnes telefon visas också.
     $personer = array_merge([$d], rader('SELECT * FROM deltagare WHERE foralder_id = ? ORDER BY id', [$d['id']]));

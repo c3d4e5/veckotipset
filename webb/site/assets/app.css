@@ -347,6 +347,12 @@ body.storbild { background: var(--bla); color: #fff; margin: 0; min-height: 100v
 .storbild .quizlista li { font-size: 1.6rem; padding: .6rem 1rem; color: var(--text); }
 .storbild .quizlista li:nth-child(-n+3) { font-size: 1.9rem; }
 @media (max-width: 800px) { .storbild-ram { grid-template-columns: 1fr; } .storbild-qr .qr img, .storbild-qr .qr canvas { width: 60vw !important; } }
+.storbild-tillbaka { margin: 0; padding: 1rem 3vw 0; }
+.storbild-tillbaka a { color: #fff; display: inline-block; padding: .5rem 0; }
+@media (max-width: 800px) { .fran-deltagare .storbild-lista { order: -1; } }
+.minaquiz { list-style: none; padding: 0; }
+.minaquiz li { padding: .6rem 0; border-bottom: 1px solid var(--linje, #ddd); }
+.minaquiz a { display: inline-block; padding: .35rem 0; }
 .storbild .quizlista .km, .storbild .quizlista .tid { font-size: 1.1rem; }
 /* Quizets priser (steg 2) */
 .quizpriser { list-style: none; padding: 0; margin: .5rem 0 0; display: grid; gap: .6rem; }

@@ -1074,6 +1074,9 @@ function sida_quiz_resultat(string $kod): void
     if (quiz_lista_synlig($q)) {
         echo '<h2>Topplista' . ($stangt ? '' : ' <small>(uppdateras direkt)</small>') . '</h2>'
             . '<div data-quiz-lista="' . h($q['kod']) . '"' . ($stangt ? '' : ' data-live') . '>' . quiz_lista_html(quiz_lista_data($q, $d ? (int)$d['id'] : null)) . '</div>';
+        if ($qd && $qd['klar'] && $q['topplista'] === 'live') {
+            echo '<p><a class="knapp stor sekundar" href="' . h(quiz_storbild_url($q)) . '">Visa topplistan på storbild</a></p>';
+        }
     } else {
         echo '<p>Topplistan visas när quizet har stängt, ' . h(quiz_tid_text($q['slut'])) . '.</p>';
     }
@@ -1148,6 +1151,27 @@ function quiz_lista_html(array $lista): string
     return $ut . '</ol>';
 }
 
+/** Storbilden för en deltagare: ?deltagare=1 ger en tillbakalänk och topplistan först i telefonen. Projektorvyn har inget av det. */
+function quiz_storbild_url(array $q): string
+{
+    return url('/q/' . $q['kod'] . '/storbild?deltagare=1');
+}
+
+/** Rubriken "Quiz" på Mina sidor: quiz som deltagaren har gjort klart i det här tipset, senaste först. Tom om det inte finns några. */
+function mina_quiz_html(int $deltagare_id): string
+{
+    $ut = '';
+    foreach (rader('SELECT q.*, qd.poang, (SELECT COUNT(*) FROM quizfragor f WHERE f.quiz_id = q.id) AS antal
+                    FROM quizdeltagare qd JOIN quiz q ON q.id = qd.quiz_id
+                    WHERE qd.deltagare_id = ? AND q.slinga_id = ? AND q.status = \'klar\' AND qd.klar IS NOT NULL
+                    ORDER BY qd.klar DESC LIMIT 10', [$deltagare_id, slinga()['id']]) as $q) {
+        $ut .= '<li><strong>' . h($q['namn']) . '</strong> – ' . (int)$q['poang'] . ' av ' . (int)$q['antal'] . ' rätt<br>'
+            . '<a href="' . h(url('/q/' . $q['kod'] . '/resultat')) . '">Resultat</a>'
+            . ($q['topplista'] === 'live' && quiz_lista_synlig($q) ? ' · <a href="' . h(quiz_storbild_url($q)) . '">Storbild</a>' : '') . '</li>';
+    }
+    return $ut === '' ? '' : '<h2>Quiz</h2><ul class="minaquiz">' . $ut . '</ul>';
+}
+
 /** Storbild för projektor eller TV: QR-koden och topplistan, som uppdateras av sig själv. */
 function sida_quiz_storbild(string $kod): void
 {
@@ -1159,11 +1183,14 @@ function sida_quiz_storbild(string $kod): void
     header('Content-Type: text/html; charset=utf-8');
     header('Cache-Control: no-store');
     $lu = logga_url($s);
+    $fran_deltagare = !empty($_GET['deltagare']);
     echo '<!DOCTYPE html><html lang="sv"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">'
         . '<title>' . h($q['namn']) . '</title><link rel="stylesheet" href="' . h(url('/assets/app.css?v=' . TILLGANGSVERSION)) . '">' . tema_css($s)
         . '<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>'
         . '<script>window.VT = {bas: ' . json_encode(url('')) . '};</script><script src="' . h(url('/assets/app.js?v=' . TILLGANGSVERSION)) . '" defer></script></head>'
-        . '<body class="storbild"><div class="storbild-ram"><div class="storbild-qr">' . ($lu !== '' ? '<img class="storbild-logga" src="' . h($lu) . '" alt="">' : '')
+        . '<body class="storbild' . ($fran_deltagare ? ' fran-deltagare' : '') . '">'
+        . ($fran_deltagare ? '<p class="storbild-tillbaka"><a href="' . h(url('/q/' . $q['kod'] . '/resultat')) . '">← Tillbaka till resultatet</a></p>' : '')
+        . '<div class="storbild-ram"><div class="storbild-qr">' . ($lu !== '' ? '<img class="storbild-logga" src="' . h($lu) . '" alt="">' : '')
         . '<h1>' . h($q['namn']) . '</h1><div class="qr" data-qr="' . h(quiz_adress($q)) . '"></div><p>Skanna och var med!</p>'
         . '<p class="storbild-tid">Öppet till ' . h(quiz_tid_text($q['slut'])) . '</p>'
         . (($priser = quiz_priser((int)$q['id'])) ? '<div class="storbild-priser"><h2>Priser</h2>' . quiz_priser_html($q, $priser) . '</div>' : '') . '</div>'
