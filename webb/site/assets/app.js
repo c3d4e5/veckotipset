@@ -1055,12 +1055,13 @@
         if (karta) {
           // Varje kartfråga börjar från samma vy, och Svara-knappen öppnas först när kartan har flyttats
           if (karta.oppna) karta.off('dragstart zoomstart', karta.oppna);
+          las_karta(false);
           karta.setView(j.kartsort === 'land' ? [50, 15] : [62.5, 16.5], j.kartsort === 'land' ? 3 : 4, {animate: false});
           karta.oppna = function () { geo.disabled = false; karta.off('dragstart zoomstart', karta.oppna); };
           karta.on('dragstart zoomstart', karta.oppna);
           setTimeout(function () { karta.invalidateSize(); }, 50);
         }
-        geo.onclick = function () { var c = karta.getCenter().wrap(); svara(c.lat.toFixed(5) + ',' + c.lng.toFixed(5)); };
+        geo.onclick = function () { svara(nalens_plats()); };
       } else {
         j.alt.forEach(function (a) {
           var b = document.createElement('button');
@@ -1082,14 +1083,34 @@
       if (stapel) stapel.style.width = (100 * s / tid) + '%';
       var ram = rot.querySelector('.nedrakning');
       ram.classList.toggle('snart', s <= 10 && s > 5); ram.classList.toggle('kritisk', s <= 5);
-      if (s <= 0) { clearInterval(klocka); if (!skickat) svara(''); }
+      if (s <= 0) {
+        clearInterval(klocka);
+        // Kartfråga: platsen där nålen står när tiden går ut är svaret, om kartan har flyttats (Svara-knappen är då öppen)
+        var geo = $('[data-quiz-geo]'), flyttad = aktuell.karta && karta && !geo.disabled;
+        if (!skickat) svara(flyttad ? nalens_plats() : '', null, true);
+      }
     }
     tick(); klocka = setInterval(tick, 250);
   }
 
-  function svara(svar, knapp) {
+  function nalens_plats() {
+    var c = karta.getCenter().wrap();
+    return c.lat.toFixed(5) + ',' + c.lng.toFixed(5);
+  }
+
+  // Kartan låses när svaret är givet, så att nålen står kvar på den plats som skickades
+  function las_karta(last) {
+    if (last) karta.stop();
+    ['dragging', 'touchZoom', 'doubleClickZoom', 'scrollWheelZoom', 'boxZoom', 'keyboard'].forEach(function (h) {
+      if (karta[h]) karta[h][last ? 'disable' : 'enable']();
+    });
+    if (karta.zoomControl) karta.zoomControl[last ? 'disable' : 'enable']();
+  }
+
+  function svara(svar, knapp, tiden_ute) {
     if (skickat) return;
     skickat = true; clearInterval(klocka);
+    if (aktuell.karta && karta) las_karta(true);
     rot.querySelectorAll('.alt, [data-quiz-geo]').forEach(function (b) { b.disabled = true; });
     if (knapp) knapp.classList.add('valt');
     var kv = $('[data-quiz-kvitto]');
@@ -1097,7 +1118,7 @@
     var skicka = function (forsok) {
       post('/api/quiz/svar', {quiz: kod, fraga: aktuell.fraga, svar: svar}).then(function (j) {
         if (!j.ok) { kv.innerHTML = '<p class="felmeddelande">' + esc(j.fel || 'Något gick fel.') + '</p>'; return; }
-        kv.innerHTML = '<p>' + (j.tid_slut || svar === '' ? '⏱️ Tiden tog slut.' : '✓ Svaret är sparat.') + '</p>'
+        kv.innerHTML = '<p>' + (j.tid_slut || svar === '' ? '⏱️ Tiden tog slut.' : tiden_ute ? '⏱️ Tiden tog slut. Platsen där nålen stod är ditt svar.' : '✓ Svaret är sparat.') + '</p>'
           + (j.klar ? '<a class="knapp stor" href="' + VT.bas + '/q/' + kod + '/resultat">Se ditt resultat</a>'
                     : '<button class="knapp stor" data-quiz-vidare>Nästa fråga</button>');
         var v = kv.querySelector('[data-quiz-vidare]');

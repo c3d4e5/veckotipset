@@ -316,6 +316,8 @@ och kartfrågor. Quizen fungerar även när tipset är vilande. Koden ligger i `
 - **Ta bort quiz (2026-12-21):** knappen *Ta bort* i quizlistan på Admin → Quiz eller *Ta bort quizet* längst ner på
   quizets sida (`quiz_radera()`). Frågor, svar, priser och bilder raderas; betalningarna finns kvar. Ett quiz som är
   öppet just nu kan inte tas bort.
+- **Tiden går ut på en kartfråga (2026-12-31):** platsen där nålen står skickas som svar och rättas som vanligt, om
+  kartan har flyttats. Har den inte rörts räknas det som inget svar. Kartan låses när svaret är givet.
 - **Kartfrågor (2026-12-21, schemaversion 24):** hur många som helst, var som helst i ordningen. *Punktfråga*
   (`GeoPunkt`): poäng inom gränsen. *Landfråga* (`GeoOmråde`, landskod i `ratt`): poäng om nålen hamnar i rätt land,
   uppslaget via Nominatim som i tipset (`land_for_punkt`); svarade uppslaget inte rättas svaret om när resultatet visas.
