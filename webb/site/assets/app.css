@@ -423,4 +423,9 @@ body.storbild { background: var(--bla); color: #fff; margin: 0; min-height: 100v
 .kvitto { scroll-margin-top: 1rem; }
 .lappkarta-jag { width: 34px; height: 34px; font-size: 18px; line-height: 1; background: #fff; border: 2px solid rgba(0,0,0,.2);
   border-radius: 4px; cursor: pointer; padding: 0; }
+.lappnummer.gammal span { background: #8a929c; opacity: .55; cursor: default; }
+#uppsattning .karta { height: 52vh; }
+#uppsattning .lappnummer span { cursor: default; }
+#uppsattning .rad { display: flex; flex-wrap: wrap; gap: .5rem; margin: .6rem 0; }
+#uppsattning [hidden], #uppsattning p:empty { display: none; }
 #lappkarta-status.fel { color: var(--rod); font-weight: 600; }

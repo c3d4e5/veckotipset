@@ -57,6 +57,7 @@ try {
             $vag === '/admin/fragor' => admin_fragor(),
             $vag === '/admin/forhandsvisa' => admin_forhandsvisa(),
             $vag === '/admin/lappar' => admin_lappar(),
+            $vag === '/admin/lappar/uppsattning' => admin_uppsattning(),
             $vag === '/admin/lappar/skriv-ut' => admin_skriv_ut_lappar(),
             $vag === '/admin/svar' => admin_svar(),
             $vag === '/admin/karta' => admin_karta(),

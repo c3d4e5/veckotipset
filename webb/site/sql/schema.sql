@@ -41,6 +41,15 @@ CREATE TABLE IF NOT EXISTS lappar (
   FOREIGN KEY (slinga_id) REFERENCES slingor(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_swedish_ci;
 
+-- Vägen mellan lapparna, spårad av telefonen när de sattes upp (Admin → Lappar). Ingen uppgift om vem som gick eller klockslag.
+CREATE TABLE IF NOT EXISTS slinga_spar (
+  slinga_id INT UNSIGNED NOT NULL PRIMARY KEY,
+  punkter MEDIUMTEXT NOT NULL,          -- JSON: [[lat, lon], …] i gångordning
+  langd_m INT UNSIGNED NOT NULL,
+  sparad DATE NOT NULL,
+  FOREIGN KEY (slinga_id) REFERENCES slingor(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_swedish_ci;
+
 CREATE TABLE IF NOT EXISTS deltagare (
   id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   namn VARCHAR(100) NOT NULL,

@@ -1162,7 +1162,7 @@
 (function () {
   'use strict';
   var stora = document.getElementById('deltagarkarta');
-  if (stora && window.L) rita(stora, JSON.parse(stora.dataset.lappar || '[]'), [], 0, document.getElementById('deltagarkarta-status'));
+  if (stora && window.L) rita(stora, JSON.parse(stora.dataset.lappar || '[]'), [], 0, document.getElementById('deltagarkarta-status'), JSON.parse(stora.dataset.spar || '[]'));
   window.VT_rita_nastakartor = function () {
     var data = document.getElementById('lappkartdata');
     if (!data) return;
@@ -1175,7 +1175,7 @@
       el.setAttribute('data-ritad', '');
       var v = JSON.parse(el.dataset.nastakarta);
       var lappar = JSON.parse(data.dataset.lappar).map(function (l) { l.svarad = v.kvar.indexOf(l.nr) === -1; return l; });
-      rita(el, lappar, v.gula, +data.dataset.har, el.nextElementSibling);
+      rita(el, lappar, v.gula, +data.dataset.har, el.nextElementSibling, JSON.parse(data.dataset.spar || '[]'));
     });
   };
   var hamtning = '';
@@ -1192,7 +1192,7 @@
     if (document.readyState === 'complete') hamta(); else window.addEventListener('load', hamta);
   } else window.VT_rita_nastakartor();
 
-  function rita(el, lappar, gula, har, status) {
+  function rita(el, lappar, gula, har, status, spar) { // spar = vägen mellan lapparna, tom om den inte är inspelad
   var karta = L.map(el, {scrollWheelZoom: false, tap: true});
   var osm = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',
     {maxZoom: 19, attribution: '© OpenStreetMap', referrerPolicy: 'strict-origin-when-cross-origin'});
@@ -1200,7 +1200,8 @@
     {maxZoom: 19, maxNativeZoom: 18, attribution: 'Flygfoto: Esri, Maxar, Earthstar Geographics'});
   osm.addTo(karta);
   L.control.layers({'Karta': osm, 'Flygfoto': flygfoto}, null, {position: 'topright'}).addTo(karta);
-  var granser = [], nara = [];
+  var granser = spar.slice(), nara = [];
+  if (spar.length > 1) L.polyline(spar, {color: '#d81b60', weight: 4, opacity: .7, interactive: false}).addTo(karta);
   lappar.forEach(function (l) {
     var ll = [l.lat, l.lon], gul = gula.indexOf(l.nr) !== -1, st = gul ? 42 : 30;
     granser.push(ll);

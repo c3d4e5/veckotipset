@@ -43,7 +43,7 @@ släpps in utan betalning med status `test`. Båda delarna byts med inställning
    PHP-versionen och tilläggen, skapar tabellerna och slingan och låter dig skapa huvudadministratören.
 6. **Ta bort `install.php`** från servern.
 7. **Admin:** logga in på `/admin` (lösenord + engångskod via e-post). Gå till **Lappar** → *Skapa 13 lappar*.
-   Positionerna sätts på plats med *Placera här* eller genom att dra prickarna på kartan.
+   Positionerna sätts på plats med *Börja uppsättningen av lappar*, *Placera här* eller genom att dra prickarna på kartan.
 8. **Frågor:** **Frågor** → ladda upp `veckopaket.zip` från frågeagenten (`frageagent/veckor/<lördag>/`).
    Frågorna med status "Förslag" blir valda. Justera vid behov urvalet och lappnumren och tryck *Godkänn rundan*.
 9. **Schemalagda jobb:** jobben körs automatiskt efter vanliga sidvisningar (högst var 10:e minut). För att lördagsmejlet
@@ -193,6 +193,12 @@ Bra att veta:
   som har position, numrerade prickar, radiecirklar och en streckad linje 1 → 13. Dra en prick så sparas positionen
   när man släpper (samma anrop som "Placera här", `atgard=position`). Går sparandet fel hoppar pricken tillbaka.
   📍 visar telefonens egen position (följer med när man går). "Placera här" finns kvar.
+- **Uppsättningen av lappar** (`/admin/lappar/uppsattning`, `admin_uppsattning()` + `assets/uppsattning.js`, schemaversion 26, 2027-01-02):
+  knappen *Börja uppsättningen av lappar* under Lappar. Gå rundan med telefonen och tryck *Sätt ut lapp 1, 2, 3 …* vid varje lapp;
+  vägen däremellan spåras med GPS. Allt ligger i telefonens localStorage tills man trycker *Spara rundan*, då ersätts platserna
+  och vägen (`slinga_spar`, förenklad till 3 meter, utan klockslag och namn). Positioner sämre än ±25 m tas inte med i spåret.
+  Webbläsaren ger ingen position med släckt skärm: sidan håller skärmen tänd (Wake Lock), annars blir luckan ett rakt streck.
+  Linjen ritas på deltagarnas karta, kartan till nästa lapp och lappkartan i admin. Den flyttas inte när en lapp dras.
 - **Kartsidan för deltagare** (`/<tips>/karta`, `sida_karta()` i `app/sidor.php`): stigkarta med flygfoto som val,
   numrerade lappar, 📍 för egen position och – för inloggad deltagare – gröna lappar som är besvarade den här veckan.
   Knappen *Karta över lapparna* på tipsets startsida visas bara när minst en lapp har position. Sidan kräver ingen inloggning.

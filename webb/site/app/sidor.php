@@ -55,11 +55,18 @@ function lappar_med_position(int $slinga_id): array
     return rader('SELECT nr, lat, lon FROM lappar WHERE slinga_id = ? AND aktiv = 1 AND lat IS NOT NULL ORDER BY nr', [$slinga_id]);
 }
 
+/** Vägen mellan lapparna som [[lat, lon], …], spårad när lapparna sattes upp. Tom om den inte finns. */
+function slingans_spar(int $slinga_id): array
+{
+    return json_decode((string)varde('SELECT punkter FROM slinga_spar WHERE slinga_id = ?', [$slinga_id]), true) ?: [];
+}
+
 /** Lapparnas platser för kartan efter ett svar (app.js ritar den). $har = lappen man står vid. Tom om platserna inte är utsatta. */
 function lappkartdata(int $har): string
 {
     $lappar = array_map(fn($l) => ['nr' => (int)$l['nr'], 'lat' => (float)$l['lat'], 'lon' => (float)$l['lon']], lappar_med_position((int)slinga()['id']));
-    return $lappar ? '<div hidden id="lappkartdata" data-har="' . $har . '" data-lappar="' . h(json_encode($lappar)) . '"></div>' : '';
+    return $lappar ? '<div hidden id="lappkartdata" data-har="' . $har . '" data-lappar="' . h(json_encode($lappar))
+        . '" data-spar="' . h(json_encode(slingans_spar((int)slinga()['id']))) . '"></div>' : '';
 }
 
 /** Kartan över tipsets lappar (2026-12-19): var lapparna sitter, rundans längd, egen position och – för inloggade – vilka lappar man svarat på. */
@@ -78,7 +85,8 @@ function sida_karta(): void
         . '<p>' . h($s['namn']) . ' · ' . (int)varde('SELECT COUNT(*) FROM lappar WHERE slinga_id = ? AND aktiv = 1', [$s['id']]) . ' lappar'
         . ($langd !== '' ? ' · ca ' . h($langd) : '') . '</p>';
     if ($data) {
-        echo '<div id="deltagarkarta" class="karta stor" data-lappar="' . h(json_encode($data)) . '"></div>'
+        echo '<div id="deltagarkarta" class="karta stor" data-lappar="' . h(json_encode($data))
+            . '" data-spar="' . h(json_encode(slingans_spar((int)$s['id']))) . '"></div>'
             . '<p class="hjalp">Tryck på 📍 för att se var du är.' . ($svarade ? ' Gröna lappar har du redan svarat på den här veckan.' : '') . '</p>'
             . '<p class="hjalp" id="deltagarkarta-status" aria-live="polite"></p>';
     } else {

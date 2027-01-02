@@ -420,6 +420,17 @@ function migrera(): void
         }
         satt_installning('schemaversion', '25');
     }
+    if ($v < 26) {
+        // Rundans väg, spårad när lapparna sattes upp (2027-01-02)
+        q('CREATE TABLE IF NOT EXISTS slinga_spar (
+             slinga_id INT UNSIGNED NOT NULL PRIMARY KEY,
+             punkter MEDIUMTEXT NOT NULL,
+             langd_m INT UNSIGNED NOT NULL,
+             sparad DATE NOT NULL,
+             FOREIGN KEY (slinga_id) REFERENCES slingor(id) ON DELETE CASCADE
+           ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_swedish_ci');
+        satt_installning('schemaversion', '26');
+    }
 }
 
 /** Nyckel som frågeagenten använder för att hämta granskningen (härledd, behöver inte sparas). */

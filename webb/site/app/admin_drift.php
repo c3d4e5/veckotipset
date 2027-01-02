@@ -40,6 +40,10 @@ function admin_lappar(): void
                     flash("Positionen för lapp {$lapp['nr']} är sparad.");
                 }
                 break;
+            case 'ta_bort_spar':
+                q('DELETE FROM slinga_spar WHERE slinga_id = ?', [$s['id']]);
+                flash('Rundans linje är borttagen från kartorna. Lapparna sitter kvar.');
+                break;
             case 'radie':
                 if ($lapp) {
                     q('UPDATE lappar SET radie_m = ? WHERE id = ?', [max(10, min(1000, (int)post('radie'))), $lapp['id']]);
@@ -63,6 +67,10 @@ function admin_lappar(): void
     if (count($lappar) < 13) {
         echo '<form method="post">' . csrf_falt() . '<input type="hidden" name="atgard" value="skapa"><button class="knapp">Skapa ' . (13 - count($lappar)) . ' lappar som saknas</button></form>';
     }
+    if ($lappar) {
+        echo '<p><a class="knapp stor" href="' . url('/admin/lappar/uppsattning') . '" data-uppsattning-lank="' . (int)$s['id'] . '">Börja uppsättningen av lappar</a></p>'
+            . '<p class="hjalp">Gör det med telefonen när du går ut och sätter upp lapparna. Platserna sparas och vägen du går ritas på kartan.</p>';
+    }
     echo '<p><a class="knapp sekundar" href="' . url('/admin/lappar/skriv-ut') . '" target="_blank">Skriv ut QR-lappar</a></p>'
         . '<div class="varning">Lapparnas adress är <strong>' . h(url('/p/')) . '…</strong>. '
         . 'Tryck inte lapparna på riktigt förrän den slutliga domänen är bestämd – adressen på lappen kan inte ändras i efterhand.</div>'
@@ -71,7 +79,13 @@ function admin_lappar(): void
     $pa_kartan = array_values(array_map(fn($l) => ['id' => (int)$l['id'], 'nr' => (int)$l['nr'], 'lat' => (float)$l['lat'], 'lon' => (float)$l['lon'], 'radie' => (int)$l['radie_m']],
         array_filter($lappar, fn($l) => $l['lat'] !== null)));
     if ($pa_kartan) {
-        echo '<div id="lappkarta" class="karta stor" data-lappar="' . h(json_encode($pa_kartan)) . '"></div><p class="hjalp" id="lappkarta-status" aria-live="polite"></p>';
+        echo '<div id="lappkarta" class="karta stor" data-lappar="' . h(json_encode($pa_kartan)) . '" data-spar="' . h(json_encode(slingans_spar((int)$s['id']))) . '"></div>'
+            . '<p class="hjalp" id="lappkarta-status" aria-live="polite"></p>';
+        if ($spar = rad('SELECT langd_m, sparad FROM slinga_spar WHERE slinga_id = ?', [$s['id']])) {
+            echo '<form method="post" onsubmit="return confirm(\'Ta bort rundans linje från kartorna? Lapparna sitter kvar.\')">' . csrf_falt()
+                . '<input type="hidden" name="atgard" value="ta_bort_spar"><p class="hjalp">Rundans väg är ' . h(langd_text((int)$spar['langd_m'])) . ', sparad ' . h($spar['sparad'])
+                . '. Linjen syns också på deltagarnas kartor. <button class="knapp liten sekundar">Ta bort linjen</button></p></form>';
+        }
     }
     echo '<table class="tabell"><tr><th>Lapp</th><th>Adress</th><th>Position</th><th>Radie</th><th></th></tr>';
     foreach ($lappar as $l) {
@@ -85,6 +99,135 @@ function admin_lappar(): void
     }
     echo '</table></section>';
     sida_slut();
+}
+
+/** "850 m" eller "2,5 km". */
+function langd_text(int $meter): string
+{
+    return $meter < 1000 ? round($meter / 10) * 10 . ' m' : number_format($meter / 1000, 1, ',', '') . ' km';
+}
+
+/** Tar bort punkter som ligger närmare än $tolerans meter från den raka linjen mellan grannarna (Douglas–Peucker). */
+function forenkla_spar(array $p, float $tolerans = 3.0): array
+{
+    $n = count($p);
+    if ($n < 3) {
+        return $p;
+    }
+    $kx = 111320 * cos(deg2rad($p[0][0]));
+    $xy = array_map(fn($q) => [$q[1] * $kx, $q[0] * 111320], $p); // meter, räcker för en promenad
+    $behall = [0 => true, $n - 1 => true];
+    $stack = [[0, $n - 1]];
+    while ($stack) {
+        [$a, $b] = array_pop($stack);
+        [$dx, $dy] = [$xy[$b][0] - $xy[$a][0], $xy[$b][1] - $xy[$a][1]];
+        $l2 = $dx * $dx + $dy * $dy;
+        [$max, $langst] = [$tolerans, null];
+        for ($i = $a + 1; $i < $b; $i++) {
+            [$px, $py] = [$xy[$i][0] - $xy[$a][0], $xy[$i][1] - $xy[$a][1]];
+            $t = $l2 > 0 ? max(0, min(1, ($px * $dx + $py * $dy) / $l2)) : 0;
+            $d = hypot($px - $t * $dx, $py - $t * $dy);
+            if ($d > $max) {
+                [$max, $langst] = [$d, $i];
+            }
+        }
+        if ($langst !== null) {
+            $behall[$langst] = true;
+            array_push($stack, [$a, $langst], [$langst, $b]);
+        }
+    }
+    ksort($behall);
+    return array_map(fn($i) => $p[$i], array_keys($behall));
+}
+
+/** Gå rundan med telefonen och sätt ut lapparna en i taget (assets/uppsattning.js). Inget sparas här förrän admin trycker på Spara. */
+function admin_uppsattning(): void
+{
+    krav_admin();
+    $s = slinga();
+    if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+        kontrollera_csrf();
+        spara_uppsattning($s, json_decode((string)($_POST['data'] ?? ''), true) ?: []);
+    }
+    if (isset($_GET['puls'])) {
+        json_svar(['ok' => true, 'csrf' => csrf()]);
+    }
+    $lappar = rader('SELECT nr, lat, lon FROM lappar WHERE slinga_id = ? AND aktiv = 1 ORDER BY nr', [$s['id']]);
+    if (!$lappar) {
+        flash('Skapa lapparna först.');
+        till('/admin/lappar');
+    }
+    $data = ['slinga' => (int)$s['id'], 'nr' => array_map(fn($l) => (int)$l['nr'], $lappar),
+        'gamla' => array_values(array_map(fn($l) => ['nr' => (int)$l['nr'], 'lat' => (float)$l['lat'], 'lon' => (float)$l['lon']],
+            array_filter($lappar, fn($l) => $l['lat'] !== null)))];
+    $langd = trim((string)($s['langd'] ?? ''));
+    admin_start('Sätt upp lappar', ['karta' => true]);
+    echo '<section class="kort" id="uppsattning" data-uppsattning="' . h(json_encode($data)) . '"><h1>Sätt upp lappar</h1>'
+        . '<p class="hjalp" data-intro>Sätt upp lappen, stå kvar vid den och tryck på knappen. Vägen du går till nästa lapp spåras. '
+        . 'Inget ändras för deltagarna förrän du sparar.' . ($data['gamla'] ? ' Grå siffror är platserna som gäller i dag.' : '') . '</p>'
+        . '<p class="status" data-status aria-live="polite"></p>'
+        . '<button type="button" class="knapp stor" data-satt></button>'
+        . '<p><strong data-antal></strong></p><p class="hjalp" data-gps>Söker GPS …</p><p class="hjalp" data-skarm></p>'
+        . '<div class="karta" data-karta></div>'
+        . '<div data-klart hidden><h2>Rundan är <span data-langd></span></h2>'
+        . '<label class="kryss"><input type="checkbox" data-anvand-langd' . ($langd === '' ? ' checked' : '') . '><span>Visa längden för deltagarna'
+        . ($langd !== '' ? ' (ersätter "' . h($langd) . '")' : '') . '</span></label>'
+        . '<button type="button" class="knapp stor" data-spara>Spara rundan</button>'
+        . '<p><button type="button" class="knapp liten sekundar" data-fortsatt>Fortsätt gå</button></p></div>'
+        . '<div class="rad"><button type="button" class="knapp liten sekundar" data-avsluta></button>'
+        . '<button type="button" class="knapp liten sekundar" data-angra></button>'
+        . '<button type="button" class="knapp liten fara" data-kasta>Kasta uppsättningen</button></div>'
+        . '<p><a href="' . url('/admin/lappar') . '">← Lappar</a></p></section>'
+        . '<script src="' . h(url('/assets/uppsattning.js?v=' . TILLGANGSVERSION)) . '" defer></script>';
+    sida_slut();
+}
+
+/** Tar emot {slinga, lappar: [{nr, lat, lon}], spar: [[lat, lon]], langd} och ersätter lapparnas platser och rundans väg. */
+function spara_uppsattning(array $s, array $d): never
+{
+    if ((int)($d['slinga'] ?? 0) !== (int)$s['id']) {
+        json_svar(['fel' => 'Du har bytt tips i admin sedan du började. Byt tillbaka och försök igen.'], 409);
+    }
+    $giltig = fn($lat, $lon) => is_numeric($lat) && is_numeric($lon) && abs((float)$lat) <= 90 && abs((float)$lon) <= 180;
+    $platser = [];
+    foreach (is_array($d['lappar'] ?? null) ? $d['lappar'] : [] as $l) {
+        if (!is_array($l) || !$giltig($l['lat'] ?? null, $l['lon'] ?? null)
+            || !($id = (int)varde('SELECT id FROM lappar WHERE slinga_id = ? AND nr = ? AND aktiv = 1', [$s['id'], (int)($l['nr'] ?? 0)]))) {
+            json_svar(['fel' => 'Någon av lapparna har ingen giltig plats. Inget är sparat.'], 400);
+        }
+        $platser[$id] = [(float)$l['lat'], (float)$l['lon']];
+    }
+    if (!$platser) {
+        json_svar(['fel' => 'Ingen lapp är utsatt.'], 400);
+    }
+    $spar = [];
+    foreach (array_slice(is_array($d['spar'] ?? null) ? $d['spar'] : [], 0, 20000) as $p) {
+        if (is_array($p) && $giltig($p[0] ?? null, $p[1] ?? null)) {
+            $spar[] = [round((float)$p[0], 6), round((float)$p[1], 6)];
+        }
+    }
+    $sist = count($spar) - 1;
+    if ($sist > 2 && $spar[0] !== $spar[$sist] && avstand_m(...$spar[0], ...$spar[$sist]) <= 40) {
+        $spar[] = $spar[0]; // tillbaka vid starten: slut varvet
+    }
+    $spar = forenkla_spar($spar);
+    $langd = 0.0;
+    for ($i = 1; $i < count($spar); $i++) {
+        $langd += avstand_m(...$spar[$i - 1], ...$spar[$i]);
+    }
+    foreach ($platser as $id => [$lat, $lon]) {
+        q('UPDATE lappar SET lat = ?, lon = ? WHERE id = ?', [$lat, $lon, $id]);
+    }
+    q('DELETE FROM slinga_spar WHERE slinga_id = ?', [$s['id']]); // den gamla vägen passar inte de nya platserna
+    if (count($spar) > 1) {
+        q('INSERT INTO slinga_spar (slinga_id, punkter, langd_m, sparad) VALUES (?, ?, ?, ?)',
+            [$s['id'], json_encode($spar), (int)round($langd), nu()->format('Y-m-d')]);
+        if (!empty($d['langd'])) {
+            q('UPDATE slingor SET langd = ? WHERE id = ?', [langd_text((int)round($langd)), $s['id']]);
+        }
+    }
+    flash('Rundan är sparad: ' . count($platser) . ' lappar' . (count($spar) > 1 ? ' och vägen mellan dem, ' . langd_text((int)round($langd)) : '') . '.');
+    json_svar(['ok' => true]);
 }
 
 function admin_skriv_ut_lappar(): void

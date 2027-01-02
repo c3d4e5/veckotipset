@@ -59,6 +59,10 @@
     }
   }
 
+  // En påbörjad uppsättning ligger kvar i telefonen
+  var upp = document.querySelector('[data-uppsattning-lank]');
+  try { if (upp && localStorage.getItem('vt_uppsattning_' + upp.dataset.uppsattningLank)) upp.textContent = 'Fortsätt uppsättningen av lappar'; } catch (e) { /* ingen lagring */ }
+
   // Lappkartan: dra lapparna till rätt plats (sparas när man släpper) och se telefonens egen position
   var lk = document.getElementById('lappkarta');
   if (lk && window.L) (function () {
@@ -73,6 +77,12 @@
     L.control.layers({'Flygfoto': flygfoto, 'Karta med stigar': osm}, null, {position: 'topright'}).addTo(karta);
     var lappar = JSON.parse(lk.dataset.lappar || '[]');
     var linje = L.polyline([], {color: '#fff', weight: 2, opacity: .9, dashArray: '6 6', interactive: false}).addTo(karta);
+    // Är rundans väg inspelad ritas den i stället för den raka linjen mellan lapparna
+    var spar = JSON.parse(lk.dataset.spar || '[]');
+    if (spar.length > 1) {
+      linje.setStyle({opacity: 0});
+      L.polyline(spar, {color: '#ff4f93', weight: 4, opacity: .9, interactive: false}).addTo(karta);
+    }
     var ritaLinje = function () { linje.setLatLngs(lappar.map(function (l) { return [l.lat, l.lon]; })); };
     lappar.forEach(function (l) {
       var ll = [l.lat, l.lon];
