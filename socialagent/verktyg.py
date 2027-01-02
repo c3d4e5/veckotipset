@@ -217,12 +217,13 @@ def testbilder(mapp: Path, antal: int) -> list[str]:
 
 # ------------------------------------------------------------------ kollage
 def las_profil(tips: str | None = None) -> dict:
-    """Lokalt: profil/ (som tidigare). Med tips (molnet): profiler/<slug>/, annars profiler/veckotipset/."""
+    """Med tips (molnet): profiler/<slug>/, annars profiler/veckotipset/. Utan tips (lokalt): profiler/ronneby/,
+    om det inte ligger en egen profil.json i profil/."""
     p = dict(STANDARDPROFIL)
     if tips:
         mapp = PROFILER / tips if (PROFILER / tips / "profil.json").is_file() else PROFILER / "veckotipset"
     else:
-        mapp = PROFIL
+        mapp = PROFIL if (PROFIL / "profil.json").is_file() else PROFILER / "ronneby"
     f = mapp / "profil.json"
     if f.is_file():
         p.update(json.loads(f.read_text(encoding="utf-8")))

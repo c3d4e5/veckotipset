@@ -125,6 +125,5 @@ Om färre än 10 deltagit: visa de som finns. Om listan är tom: skriv inlägget
 ---
 
 ## Grafisk profil
-Kollaget använder sajtens blå färg tills Martin levererar en profil. När den finns: lägg loggan som `profil/logga.png`
-och färger/typsnitt i `profil/profil.json` (nycklar: `bakgrund`, `text`, `accent`, `typsnitt`, `typsnitt_fet`).
-Skriptet läser dem automatiskt.
+Kollaget får automatiskt Ronneby-tipsets profil från `profiler/ronneby/` (mörkgrön botten, Brunnshuset som logga, gul
+underrubrik). Är kollaget blått eller saknar logga har något gått fel: skriv det i sammanfattningen.

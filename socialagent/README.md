@@ -57,7 +57,7 @@ Det skapar `veckor/test-<datum>/` med påhittade resultat och testbilder. Kör s
 | `AGENT.md` | Agentens instruktioner: steg, ton, upplägg och regler för personuppgifter |
 | `preferenser.md` | Dina önskemål ("Martin:"-rader) och vilka inledningar som redan använts |
 | `verktyg.py` | Hämtar data och bilder från sajten, bygger kollagen och kontrollerar texterna |
-| `profil/` | Lägg `logga.png` och `profil.json` här när den grafiska profilen är klar |
+| `profil/` | Tom. Lägg `logga.png` och `profil.json` här bara om den lokala agenten ska ha en annan profil än Ronnebys |
 | `veckor/<datum>/` | Veckans paket |
 
 Agenten hämtar data från `/api/sammanstallning` på sajten med `api_nyckel` från `webb/site/config/config.php`.
@@ -65,7 +65,8 @@ API:t skickar bara vuxna, med förnamn + initial. Barnens resultat lämnar aldri
 
 ## Grafisk profil
 
-Tills vidare används sajtens blå färg och typsnittet Segoe UI. När loggan och profilen finns:
+Den lokala agenten använder Ronneby-tipsets profil i `profiler/ronneby/`. Vill du ha en annan profil bara lokalt, lägg
+den här, så går den före:
 
 - `profil/logga.png`: helst PNG med genomskinlig bakgrund. Den placeras till vänster om rubriken.
 - `profil/profil.json`, till exempel:
