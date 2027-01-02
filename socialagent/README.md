@@ -6,8 +6,8 @@ Appen måste vara igång. Är den stängd körs uppgiften nästa gång appen sta
 
 ## Varje vecka
 
-1. **Publicera resultatet i admin på fredagskvällen, före kl. 23** (rundan stänger kl. 20) (Resultat → Publicera). Är det inte publicerat avslutar agenten och
-   säger till. Starta den då med "Kör nu" när du har publicerat.
+1. **Granska resultatet i admin på fredagskvällen om du vill** (rundan stänger kl. 20). Gör du inget publicerar sajten det själv
+   lördag kl. 04. Har du tryckt *Vänta med publiceringen* avslutar agenten och säger till. Starta den med "Kör nu" när du har publicerat.
 2. Öppna `veckor/<rundans lördag>/`. Där finns:
    - `facebook.txt`: inläggstexten med veckans topp 10 och topp 10 för de senaste 10 veckorna (bara vuxna, förnamn + initial)
    - `instagram.txt`: kortare text med hashtaggar

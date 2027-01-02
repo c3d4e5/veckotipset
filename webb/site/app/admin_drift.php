@@ -222,13 +222,20 @@ function admin_resultat(): void
             if (runda_oppen($runda['vecka'])) {
                 flash('Rundan är fortfarande öppen – resultatet kan publiceras från ' . RUNDA_STANGER_TEXT . '.');
             } else {
-                ratta_om_saknade((int)$runda['id']);
-                q("UPDATE rundor SET status = 'publicerad', publicerad_tid = ? WHERE id = ?", [nu_sql(), $runda['id']]);
+                publicera_resultat((int)$runda['id']);
+                avmarkera('vanta-publicering:' . $runda['id']);
                 flash('Resultatet är publicerat.');
             }
         } elseif (post('atgard') === 'avpublicera') {
             q("UPDATE rundor SET status = 'klar', publicerad_tid = NULL WHERE id = ?", [$runda['id']]);
-            flash('Resultatet är inte längre publicerat.');
+            markera('vanta-publicering:' . $runda['id']); // annars publicerar sajten det igen
+            flash('Resultatet är inte längre publicerat. Det publiceras inte igen förrän du gör det själv.');
+        } elseif (post('atgard') === 'vanta_publicering' && $runda['status'] === 'klar') {
+            markera('vanta-publicering:' . $runda['id']);
+            flash('Publiceringen väntar. Resultatet publiceras först när du gör det själv.');
+        } elseif (post('atgard') === 'slapp_publicering' && $runda['status'] === 'klar') {
+            avmarkera('vanta-publicering:' . $runda['id']);
+            flash('Den automatiska publiceringen är på igen.');
         } elseif (post('atgard') === 'ta_bort_resultat' && ($reg = (int)post('reg_id'))) {
             // Döljer resultatet i listorna; svaren och betalningen finns kvar och det går att återställa
             $anl = mb_substr(trim((string)post('anledning')), 0, 200);
@@ -308,6 +315,17 @@ function admin_resultat(): void
     if ($runda['status'] === 'klar') {
         echo '<form method="post" class="knapprad" onsubmit="return confirm(\'Publicera resultat, rätt svar och topplistor?\')">' . csrf_falt()
             . '<input type="hidden" name="vecka" value="' . h($vecka) . '"><input type="hidden" name="atgard" value="publicera"><button class="knapp stor">Godkänn och publicera</button></form>';
+        // Bara rundan som pågår eller stängde senast publiceras automatiskt, äldre rundor rör jobbet aldrig
+        if ($vecka >= (new DateTimeImmutable(rundans_lordag()))->modify('-7 days')->format('Y-m-d')) {
+            $vantar = publicering_vantar((int)$runda['id']);
+            echo '<form method="post" class="formular">' . csrf_falt() . '<input type="hidden" name="vecka" value="' . h($vecka) . '">'
+                . '<input type="hidden" name="atgard" value="' . ($vantar ? 'slapp_publicering' : 'vanta_publicering') . '">'
+                . ($vantar
+                    ? '<p class="varning">Publiceringen väntar på dig. Facebook-inlägget och resultatmejlet kommer inte förrän resultatet är publicerat.</p>'
+                        . '<button class="knapp sekundar liten">Slå på automatisk publicering igen</button>'
+                    : '<p class="hjalp">Gör du inget publiceras resultatet automatiskt ' . AUTOPUBLICERING_TEXT . ' efter att rundan har stängt.</p>'
+                        . '<button class="knapp sekundar liten">Vänta med publiceringen</button>') . '</form>';
+        }
     } else {
         echo '<p><a href="' . url('/resultat/' . $vecka) . '" target="_blank">Visa publicerat resultat</a></p><form method="post">' . csrf_falt()
             . '<input type="hidden" name="vecka" value="' . h($vecka) . '"><input type="hidden" name="atgard" value="avpublicera"><button class="knapp sekundar liten">Avpublicera</button></form>';
@@ -822,6 +840,9 @@ function api_sammanstallning(): void
         json_svar(['fel' => 'Fel nyckel'], 403);
     }
     $s = slinga();
+    foreach (jobb_autopublicera($s) as $rad) { // ifall jobbet inte har gått sedan kl. 04
+        logg('sammanställning: ' . $rad);
+    }
     // ?vecka=ÅÅÅÅ-MM-DD (rundans lördag) väljer en viss vecka; annars den senast publicerade.
     $vecka = (string)($_GET['vecka'] ?? '');
     $runda = preg_match('/^\d{4}-\d{2}-\d{2}$/', $vecka)

@@ -224,8 +224,10 @@ Kontrollerat på testdomänen samma dag: testrundorna var borta i alla tips och 
 
 ## Veckoflödet: vem gör vad (nya tider 2026-12-24)
 
-Agenterna i molnet behöver inte datorn; bara Facebook-agenten gör det. Din publicering på fredagskvällen styr både
-Facebook-inlägget och lördagsmejlet.
+Agenterna i molnet behöver inte datorn; bara Facebook-agenten gör det. Resultatet måste vara
+publicerat innan Facebook-inlägget och lördagsmejlet görs. Gör ingen admin det publicerar sajten själv lördag kl. 04
+(`jobb_autopublicera()` i `app/jobb.php`, 2027-01-02). *Vänta med publiceringen* på Resultat-sidan stoppar det för rundan,
+och ett avpublicerat resultat publiceras inte igen av sig självt. Rundor utan deltagare publiceras inte automatiskt.
 
 | När | Vem | Vad |
 | --- | --- | --- |
@@ -237,9 +239,10 @@ Facebook-inlägget och lördagsmejlet.
 | Fram till lördag 00.00 | Lokala admins | Granskar tipsets egna frågor på veckans lokala lapp. |
 | Torsdag från 17.00 | Sajten | Skickar notis till dem som har frågor kvar. |
 | Fredag 20.00 | Sajten | Rundan stänger. |
-| Fredag 20.30 | Sajten, mejl via Brevo | Rättar om saknade svar och mejlar admins att resultatet väntar på godkännande. |
-| Fredag före 23.00 | Huvudadmin | Granskar flaggade svar och publicerar rätt svar och vinnare. |
+| Fredag 20.30 | Sajten, mejl via Brevo | Rättar om saknade svar och mejlar admins att resultatet är klart att granska och publiceras automatiskt lördag kl. 04. |
+| Fredag 20.30–lördag 04.00 | Admins (frivilligt) | Granskar flaggade svar och publicerar själva, eller trycker *Vänta med publiceringen*. |
 | Lördag 00.00 | Sajten | Den nya rundan öppnar. |
+| Lördag 04.00 | Sajten | Publicerar resultatet om ingen admin har gjort det. |
 | Lördag 05.00 | Facebook-agenten (datorn, Chrome) | Gör ett utkast om resultatet i Business Suite. |
 | Lördag 05.00 | Sociala medier-agenten (molnet) | Mejlar resultatinlägget till tipsens admins. |
 | Lördag före 10.00 | Huvudadmin | Granskar och publicerar Facebook-utkastet. |

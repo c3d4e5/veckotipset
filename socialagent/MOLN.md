@@ -9,7 +9,8 @@ Det finns två körningar. Prompten säger vilken:
 - **Resultat** – lördag kl. 05: topplistorna från rundan som stängde i går och ett kollage av deltagarnas bilder.
 - **Påminnelse** – tisdag kl. 10: ett kort inlägg som lockar folk att gå veckans tipspromenad.
 
-En runda är öppen lördag 00:00 – fredag 20:00. Resultatet publiceras på sajten på fredagskvällen, före kl. 23.
+En runda är öppen lördag 00:00 – fredag 20:00. Resultatet publiceras på sajten av en admin på
+fredagskvällen, annars av sajten själv lördag kl. 04. Har en admin pausat publiceringen får du `INGET RESULTAT`.
 
 Alla sökvägar är relativa till mappen där den här filen ligger (`socialagent/` i repot). Kör hjälpskriptet med
 `python verktyg.py <kommando>` från den mappen. Sajtens adress och nyckel finns i miljövariablerna

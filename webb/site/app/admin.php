@@ -375,7 +375,8 @@ function admin_steglista(array $s, string $vecka, string $rubrik, bool $lokal): 
         ['Veckans priser ifyllda', trim((string)($runda['priser'] ?? '')) !== '', '/admin/resultat' . $v, $fore, '', false],
         ['Flaggade svar granskade', $stangd && $flaggade === 0, '/admin/svar' . $v . '&flaggade=1', $efter,
             $stangd ? ($flaggade ? "$flaggade kvar" : '') : 'efter ' . RUNDA_STANGER_TEXT . ($flaggade ? " · $flaggade flaggade hittills" : ''), false],
-        ['Resultatet godkänt och publicerat', $status === 'publicerad', '/admin/resultat' . $v, $efter, '', false],
+        ['Resultatet publicerat', $status === 'publicerad', '/admin/resultat' . $v, $efter,
+            $status === 'publicerad' ? '' : ($rid && publicering_vantar($rid) ? 'väntar på dig' : 'automatiskt ' . AUTOPUBLICERING_TEXT), false],
     ];
     $ut = '<div class="steglista"><h2>' . h($rubrik) . ' <small>' . h(veckodag_text($vecka)) . '</small></h2><ol>';
     foreach ($steg as [$text, $klar, $lank, $frist, $extra, $huvud]) {

@@ -17,7 +17,7 @@ function kor_jobb(bool $tvinga = false): array
     $logg = [];
     foreach (rader('SELECT * FROM slingor WHERE aktiv = 1') as $s) {
         satt_slinga($s); // länkar i mejlen ska gå till rätt tips
-        $logg = array_merge($logg, jobb_fredag($s), jobb_lordagsmejl($s), jobb_push($s));
+        $logg = array_merge($logg, jobb_fredag($s), jobb_autopublicera($s), jobb_lordagsmejl($s), jobb_push($s));
     }
     $logg = array_merge($logg, jobb_rensning());
     foreach ($logg as $rad) {
@@ -34,6 +34,51 @@ function gjort(string $namn): bool
 function markera(string $namn): void
 {
     q('REPLACE INTO jobb (namn, senast) VALUES (?, ?)', [$namn, nu_sql()]);
+}
+
+function avmarkera(string $namn): void
+{
+    q('DELETE FROM jobb WHERE namn = ?', [$namn]);
+}
+
+// ------------------------------------------------------------------ automatisk publicering av resultatet
+const AUTOPUBLICERING_TEXT = 'lördag kl. 04.00';
+
+/** Från när sajten själv publicerar resultatet för rundan som öppnade $lordag: lördagen efter kl. 04, före Facebook-agenten kl. 05. */
+function autopublicering_tid(string $lordag): DateTimeImmutable
+{
+    return (new DateTimeImmutable($lordag . ' 00:00:00', nu()->getTimezone()))->modify('+7 days')->setTime(4, 0);
+}
+
+/** Admin har tryckt på "Vänta med publiceringen" eller avpublicerat: då publicerar sajten inte själv. */
+function publicering_vantar(int $runda_id): bool
+{
+    return gjort('vanta-publicering:' . $runda_id);
+}
+
+/** Rättar det som återstår och publicerar resultatet. Falskt om rundan inte var godkänd eller redan var publicerad. */
+function publicera_resultat(int $runda_id): bool
+{
+    ratta_om_saknade($runda_id);
+    return q("UPDATE rundor SET status = 'publicerad', publicerad_tid = ? WHERE id = ? AND status = 'klar'", [nu_sql(), $runda_id])->rowCount() > 0;
+}
+
+/**
+ * Lördag från kl. 04: publicerar förra rundans resultat om admin inte har gjort det (Martin 2027-01-02). Admin får mejlet
+ * i jobb_fredag() och kan granska innan. Körs också när Facebook-agenten hämtar resultatet, ifall jobbet inte har hunnit gå.
+ */
+function jobb_autopublicera(array $s): array
+{
+    $forra = (new DateTimeImmutable(rundans_lordag()))->modify('-7 days')->format('Y-m-d');
+    if (!(int)$s['aktiv'] || nu() < autopublicering_tid($forra)) {
+        return [];
+    }
+    $runda = hamta_runda((int)$s['id'], $forra);
+    if (!$runda || $runda['status'] !== 'klar' || publicering_vantar((int)$runda['id'])
+        || !(int)varde('SELECT COUNT(*) FROM registreringar WHERE runda_id = ? AND borttagen_tid IS NULL', [$runda['id']])) {
+        return []; // en runda utan deltagare har inget resultat att visa
+    }
+    return publicera_resultat((int)$runda['id']) ? ["{$s['slug']}: resultatet för runda $forra publicerades automatiskt"] : [];
 }
 
 /**
@@ -59,9 +104,16 @@ function jobb_fredag(array $s): array
     markera('fredag:' . $runda['id']);
     $deltagare = (int)varde('SELECT COUNT(*) FROM registreringar WHERE runda_id = ?', [$runda['id']]);
     $flaggade = (int)varde("SELECT COUNT(*) FROM svar s JOIN registreringar r ON r.id = s.registrering_id WHERE r.runda_id = ? AND s.flaggor <> '' AND s.granskad = 0", [$runda['id']]);
+    $auto = match (true) {
+        publicering_vantar((int)$runda['id']) => 'Publiceringen är pausad: resultatet publiceras först när du gör det själv.',
+        $deltagare === 0 => 'Ingen har gått rundan, så resultatet publiceras inte automatiskt.',
+        nu() >= autopublicering_tid($lordag) => 'Resultatet publiceras automatiskt nu. Du kan granska och rätta efteråt.',
+        default => 'Du behöver inte göra något: resultatet publiceras automatiskt ' . AUTOPUBLICERING_TEXT . ".\n"
+            . 'Vill du hinna granska mer? Tryck på "Vänta med publiceringen" på sidan nedan.',
+    };
     foreach (rader('SELECT epost FROM admins WHERE slinga_id IS NULL OR slinga_id = ?', [$s['id']]) as $a) {
-        skicka_mejl($a['epost'], "{$s['namn']}: resultatet väntar på godkännande",
-            "Rundan som öppnade {$runda['vecka']} är stängd.\n\nDeltagare: $deltagare\nFlaggade svar att granska: $flaggade\n\n"
+        skicka_mejl($a['epost'], "{$s['namn']}: resultatet är klart att granska",
+            "Rundan som öppnade {$runda['vecka']} är stängd.\n\nDeltagare: $deltagare\nFlaggade svar att granska: $flaggade\n\n$auto\n\n"
             . "Granska och publicera: " . url('/admin/resultat?tips=' . rawurlencode($s['slug']) . '&vecka=' . $runda['vecka']) . "\n");
     }
     return ["{$s['slug']}: fredag klar för runda {$runda['vecka']} ($n svar omrättade)"];
