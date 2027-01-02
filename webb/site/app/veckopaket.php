@@ -133,8 +133,8 @@ function runda_har_svar(array $runda): bool
     return (int)varde('SELECT COUNT(*) FROM svar s JOIN fragor f ON f.id = s.fraga_id WHERE f.runda_id = ?', [$runda['id']]) > 0;
 }
 
-/** Läser in paketet i alla aktiva tips. Rundor där någon redan har svarat hoppas över. */
-function importera_veckopaket_alla(string $vecka, string $zipfil): string
+/** Läser in paketet i alla aktiva tips. Rundor där någon redan har svarat hoppas över. $behall: se importera_veckopaket(). */
+function importera_veckopaket_alla(string $vecka, string $zipfil, bool $behall = false): string
 {
     $klara = $hoppade = [];
     $antal = ['fragor' => 0, 'bilder' => 0];
@@ -144,7 +144,7 @@ function importera_veckopaket_alla(string $vecka, string $zipfil): string
             $hoppade[] = $namn;
             continue;
         }
-        $antal = importera_veckopaket($r, $zipfil);
+        $antal = importera_veckopaket($r, $zipfil, $behall);
         $lokala = (int)varde('SELECT COUNT(*) FROM fragor WHERE runda_id = ? AND lokal = 1 AND vald = 1', [$r['id']]);
         $klara[] = $namn . ($lokala ? '' : ' (ingen egen lokal fråga – lapp ' . lokal_lapp($vecka) . ' fick en gemensam reserv)');
     }
@@ -156,12 +156,26 @@ function importera_veckopaket_alla(string $vecka, string $zipfil): string
 /**
  * Frågeagenten laddar upp veckans paket (2026-12-19): POST /api/agent/veckopaket?nyckel=…&vecka=YYYY-MM-DD med zip-filen
  * i fältet "paket". Läses in som utkast i alla aktiva tips, precis som uppladdningen under Admin → Frågor. En vecka där
- * någon runda redan är godkänd eller publicerad rörs inte – då måste admin göra om den till utkast först.
+ * någon runda redan är godkänd eller publicerad rörs inte – då måste admin göra om den till utkast först. Har admin börjat
+ * granska behålls det admin har gjort. Med reserv=1&namn=… är det i stället den granskade reservomgången (skyddsnat.php).
  */
 function api_agent_veckopaket(): void
 {
     if (!hash_equals(agent_nyckel(), (string)($_GET['nyckel'] ?? ''))) {
         json_svar(['fel' => 'Fel nyckel'], 403);
+    }
+    if (($_GET['reserv'] ?? '') === '1') {
+        $fil = $_FILES['paket'] ?? null;
+        if (!$fil || $fil['error'] !== UPLOAD_ERR_OK) {
+            json_svar(['fel' => 'Ingen fil kom fram i fältet "paket" (max ' . ini_get('upload_max_filesize') . ').'], 400);
+        }
+        try {
+            $text = spara_reservomgang($fil['tmp_name'], mb_substr((string)($_GET['namn'] ?? ''), 0, 60));
+        } catch (RuntimeException $e) {
+            json_svar(['fel' => $e->getMessage()], 422);
+        }
+        logg('reservomgång uppladdad');
+        json_svar(['ok' => true, 'meddelande' => $text]);
     }
     $vecka = (string)($_GET['vecka'] ?? '');
     if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $vecka) || (new DateTimeImmutable($vecka))->format('N') !== '6') {
@@ -184,14 +198,8 @@ function api_agent_veckopaket(): void
         json_svar(['fel' => 'Rundan är redan godkänd i ' . implode(', ', $lasta) . ' – paketet laddas inte upp. '
             . 'Admin kan göra om rundan till utkast och ladda upp paketet själv.'], 409);
     }
-    // Har admin börjat granska ska ett nytt paket inte skriva över det (t.ex. granskningsagenten som körs sent)
-    $borjat = (int)varde("SELECT COUNT(*) FROM fragor f JOIN rundor r ON r.id = f.runda_id WHERE r.vecka = ?
-                          AND (f.granskning IN ('godkand', 'kastad') OR f.andrad = 1 OR COALESCE(f.kommentar, '') <> '')", [$vecka]);
-    if ($borjat) {
-        json_svar(['fel' => "Granskningen har redan börjat på sajten ($borjat frågor granskade eller ändrade) – paketet laddas inte upp."], 409);
-    }
     try {
-        $text = importera_veckopaket_alla($vecka, $fil['tmp_name']);
+        $text = importera_veckopaket_alla($vecka, $fil['tmp_name'], true);
     } catch (Throwable $e) {
         json_svar(['fel' => $e->getMessage()], 422);
     }
@@ -259,12 +267,16 @@ function kopiera_media(array $fran, array $till, ?string $fil = null): void
     }
 }
 
+/** Frågor som admin själv har granskat eller ändrat (SQL-villkor). Agenterna rör dem aldrig (Martin 2027-01-02). */
+const FRAGA_RORD = "granskning <> 'parkerad' AND (granskning IN ('godkand', 'kastad') OR andrad = 1 OR COALESCE(kommentar, '') <> '')";
+
 /**
  * Importerar ett veckopaket (zip) till rundan. Ersätter rundans frågor om ingen har svarat än.
  * Rader med Status "Förslag" (eller alla rader om Status saknas) blir valda; övriga är reserver.
  * Tipsets lokala valda fråga får veckans lokala lapp (lokal_lapp()), de gemensamma de andra lapparna i ordning.
+ * $behall: frågor som admin redan har godkänt, ändrat, kommenterat eller kastat behålls precis som de är (agenternas uppladdning).
  */
-function importera_veckopaket(array $runda, string $zipfil): array
+function importera_veckopaket(array $runda, string $zipfil, bool $behall = false): array
 {
     if ((int)varde('SELECT COUNT(*) FROM svar s JOIN fragor f ON f.id = s.fraga_id WHERE f.runda_id = ?', [$runda['id']]) > 0) {
         throw new RuntimeException('Någon har redan svarat på rundans frågor – paketet kan inte bytas ut.');
@@ -306,6 +318,7 @@ function importera_veckopaket(array $runda, string $zipfil): array
 
     $slug = slinga_for_runda($runda)['slug'];
     $harStatus = $rader && array_key_exists('Status', $rader[0]);
+    $rorda = $behall ? rader("SELECT * FROM fragor WHERE runda_id = ? AND " . FRAGA_RORD, [$runda['id']]) : [];
     db()->beginTransaction();
     q('DELETE FROM fragor WHERE runda_id = ?', [$runda['id']]);
     $lokal_lapp = lokal_lapp((string)$runda['vecka']);
@@ -371,6 +384,14 @@ function importera_veckopaket(array $runda, string $zipfil): array
         ]);
         $antal++;
     }
+    foreach ($rorda as $f) {
+        q("DELETE FROM fragor WHERE runda_id = ? AND extern_id = ? AND extern_id <> ''", [$runda['id'], $f['extern_id']]);
+        if ($f['vald']) {
+            q('UPDATE fragor SET vald = 0, nr = NULL WHERE runda_id = ? AND grupp = ? AND vald = 1 AND nr = ?', [$runda['id'], $f['grupp'], $f['nr']]);
+        }
+        unset($f['id']);
+        q('INSERT INTO fragor (`' . implode('`, `', array_keys($f)) . '`) VALUES (' . implode(', ', array_fill(0, count($f), '?')) . ')', array_values($f));
+    }
     // Gemensamma frågor som hamnat på lapp 13 (äldre paket med 13 gemensamma) får ligga kvar där.
     // Ett nytt paket ska granskas på nytt av granskningsagenten innan rundan kan godkännas.
     q("UPDATE rundor SET status = 'utkast', granskar_status = '', granskar_tid = NULL, granskar_rapport = NULL WHERE id = ?", [$runda['id']]);
@@ -384,11 +405,65 @@ function slinga_for_runda(array $runda): array
     return rad('SELECT * FROM slingor WHERE id = ?', [$runda['slinga_id']]);
 }
 
+/** Felen i en enskild fråga (tom lista = går att använda i rundan som öppnar $vecka). */
+function fraga_fel(array $q, string $vecka): array
+{
+    $fel = [];
+    $mapp = __DIR__ . '/../media/' . media_mapp((int)$q['runda_id']);
+    $alt = json_decode($q['alt'], true) ?: [];
+    switch ($q['svarstyp']) {
+        case 'Flerval':
+        case 'Bildval':
+        case 'Musik':
+            if (array_keys($alt) != ['A', 'B', 'C', 'D'] || !isset($alt[$q['ratt']])) {
+                $fel[] = 'kräver exakt fyra alternativ A–D och rätt svar bland dem.';
+            }
+            if ($q['svarstyp'] === 'Musik' && !preg_match('~open\.spotify\.com/(intl-\w+/)?track/[A-Za-z0-9]+~', $q['spotify'])) {
+                $fel[] = 'musikfrågan saknar Spotify-länk till ett spår.';
+            }
+            if ($q['svarstyp'] === 'Bildval') {
+                foreach ($alt as $b) {
+                    if (!is_file("$mapp/$b")) {
+                        $fel[] = "bilden $b saknas.";
+                    }
+                }
+            }
+            break;
+        case '1X2':
+        case 'JaNej':
+            $fel[] = 'svarstypen ' . $q['svarstyp'] . ' används inte längre – frågan ska ha fyra alternativ A–D.';
+            break;
+        case 'GeoPunkt':
+            if ($q['lat'] === null || $q['lon'] === null || !$q['grans_km']) {
+                $fel[] = 'GeoPunkt kräver Lat, Lon och Gräns (km).';
+            }
+            break;
+        case 'GeoOmråde':
+            if (!preg_match('/^[A-Z]{2}$/', $q['ratt']) && ($q['lat'] === null || !$q['grans_km'])) {
+                $fel[] = 'GeoOmråde kräver landskod (t.ex. SE) eller Lat/Lon + Gräns (km).';
+            }
+            break;
+        case 'Tal':
+            if (!is_numeric(str_replace(',', '.', $q['ratt']))) {
+                $fel[] = 'utslagsfrågans svar ska vara ett tal.';
+            }
+            break;
+        default:
+            $fel[] = 'okänd svarstyp ' . $q['svarstyp'] . '.';
+    }
+    if ($q['bild'] && !is_file("$mapp/{$q['bild']}")) {
+        $fel[] = "bilden {$q['bild']} saknas i paketet.";
+    }
+    if ($q['giltig_till'] && $q['giltig_till'] < (new DateTimeImmutable($vecka))->modify('+6 days')->format('Y-m-d')) {
+        $fel[] = "frågan gäller bara till {$q['giltig_till']}, men rundan pågår till fredag.";
+    }
+    return $fel;
+}
+
 /** Kontrollerar rundans valda frågor. Returnerar en lista med fel (tom = klar att godkänna). */
 function kontrollera_runda(array $runda): array
 {
     $fel = [];
-    $mapp = __DIR__ . '/../media/' . media_mapp((int)$runda['id']);
     $lappar = (int)varde('SELECT COUNT(DISTINCT nr) FROM lappar WHERE slinga_id = ? AND aktiv = 1', [$runda['slinga_id']]);
     foreach (['Vuxen', 'Barn'] as $g) {
         $f = valda_fragor((int)$runda['id'], $g);
@@ -404,53 +479,8 @@ function kontrollera_runda(array $runda): array
             $fel[] = "$g: utslagsfrågor används inte längre – avmarkera den (lika poäng lottas).";
         }
         foreach ($f as $q) {
-            $namn = "$g lapp " . ((int)$q['nr'] ?: 'U') . ': ';
-            $alt = json_decode($q['alt'], true) ?: [];
-            switch ($q['svarstyp']) {
-                case 'Flerval':
-                case 'Bildval':
-                case 'Musik':
-                    if (array_keys($alt) != ['A', 'B', 'C', 'D'] || !isset($alt[$q['ratt']])) {
-                        $fel[] = $namn . 'kräver exakt fyra alternativ A–D och rätt svar bland dem.';
-                    }
-                    if ($q['svarstyp'] === 'Musik' && !preg_match('~open\.spotify\.com/(intl-\w+/)?track/[A-Za-z0-9]+~', $q['spotify'])) {
-                        $fel[] = $namn . 'musikfrågan saknar Spotify-länk till ett spår.';
-                    }
-                    if ($q['svarstyp'] === 'Bildval') {
-                        foreach ($alt as $b) {
-                            if (!is_file("$mapp/$b")) {
-                                $fel[] = $namn . "bilden $b saknas.";
-                            }
-                        }
-                    }
-                    break;
-                case '1X2':
-                case 'JaNej':
-                    $fel[] = $namn . 'svarstypen ' . $q['svarstyp'] . ' används inte längre – frågan ska ha fyra alternativ A–D.';
-                    break;
-                case 'GeoPunkt':
-                    if ($q['lat'] === null || $q['lon'] === null || !$q['grans_km']) {
-                        $fel[] = $namn . 'GeoPunkt kräver Lat, Lon och Gräns (km).';
-                    }
-                    break;
-                case 'GeoOmråde':
-                    if (!preg_match('/^[A-Z]{2}$/', $q['ratt']) && ($q['lat'] === null || !$q['grans_km'])) {
-                        $fel[] = $namn . 'GeoOmråde kräver landskod (t.ex. SE) eller Lat/Lon + Gräns (km).';
-                    }
-                    break;
-                case 'Tal':
-                    if (!is_numeric(str_replace(',', '.', $q['ratt']))) {
-                        $fel[] = $namn . 'utslagsfrågans svar ska vara ett tal.';
-                    }
-                    break;
-                default:
-                    $fel[] = $namn . 'okänd svarstyp ' . $q['svarstyp'] . '.';
-            }
-            if ($q['bild'] && !is_file("$mapp/{$q['bild']}")) {
-                $fel[] = $namn . "bilden {$q['bild']} saknas i paketet.";
-            }
-            if ($q['giltig_till'] && $q['giltig_till'] < (new DateTimeImmutable($runda['vecka']))->modify('+6 days')->format('Y-m-d')) {
-                $fel[] = $namn . "frågan gäller bara till {$q['giltig_till']}, men rundan pågår till fredag.";
+            foreach (fraga_fel($q, (string)$runda['vecka']) as $x) {
+                $fel[] = "$g lapp " . ((int)$q['nr'] ?: 'U') . ': ' . $x;
             }
         }
     }

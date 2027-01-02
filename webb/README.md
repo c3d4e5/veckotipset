@@ -238,15 +238,25 @@ publicerat innan Facebook-inlägget och lördagsmejlet görs. Gör ingen admin d
 (`jobb_autopublicera()` i `app/jobb.php`, 2027-01-02). *Vänta med publiceringen* på Resultat-sidan stoppar det för rundan,
 och ett avpublicerat resultat publiceras inte igen av sig självt. Rundor utan deltagare publiceras inte automatiskt.
 
+**Inget i veckoflödet kräver att en människa godkänner** (Martin 2027-01-02), utom inläggen på Facebook och Instagram.
+Skyddsnätet (`app/skyddsnat.php`, `jobb_skyddsnat()`) tar fredag från kl. 18 alla aktiva tips vars nästa runda är ett utkast:
+trasiga frågor byts mot reserver, tomma lappar fylls, och saknas frågorna används ett annat tips gemensamma frågor eller
+reservomgången (`data/reservomgang.zip`, uppladdad av granskningsagenten, används en enda vecka). Sedan godkänns rundan och
+huvudadmin får ett mejl. Gör admin om rundan till utkast *efter* det rör skyddsnätet den inte igen. Det som inte går att laga
+(t.ex. färre än 13 lappar) mejlas en gång, och sajten försöker igen var 10:e minut till och med lördagen.
+Agenternas uppladdning behåller frågor som admin har godkänt, ändrat, kommenterat eller kastat (`FRAGA_RORD`).
+
 | När | Vem | Vad |
 | --- | --- | --- |
 | Varje dag 07.00 | Quizagenten (molnet) | Gör beställda quizfrågor, skickar dem till sajten och sparar i GitHub. Avslutar direkt om inget är beställt. |
 | Tisdag 10.00 | Sociala medier-agenten (molnet) | Mejlar ett påminnelseinlägg till tipsens admins. |
 | Onsdag 18.00 | Frågeagenten (molnet) | Hämtar granskningen, gör frågorna en vecka i förväg (lördagen efter kommande), laddar upp dem som utkast i alla tips och sparar i GitHub. |
 | Onsdag 21.00 | Granskningsagenten (molnet) | Granskar omgången mot `granskningsregler.md`, byter ut frågor som bryter mot en regel, laddar upp på nytt. Sajten godkänner rundan och mejlar huvudadmin via Brevo. |
+| Torsdag 21.00 | Granskningsagenten (molnet) | Nytt försök om onsdagens granskning inte blev klar. Avslutar annars direkt. |
 | Fram till rundan öppnar | Huvudadmin (frivilligt) | Läser granskarens rapport, granskar och ändrar frågor, avgör de parkerade. |
 | Fram till lördag 00.00 | Lokala admins | Granskar tipsets egna frågor på veckans lokala lapp. |
 | Torsdag från 17.00 | Sajten | Skickar notis till dem som har frågor kvar. |
+| Fredag 18.00 | Sajten, mejl via Brevo | Skyddsnätet: är morgondagens runda fortfarande ett utkast lagas och godkänns den. Annars händer inget. |
 | Fredag 20.00 | Sajten | Rundan stänger. |
 | Fredag 20.30 | Sajten, mejl via Brevo | Rättar om saknade svar och mejlar admins att resultatet är klart att granska och publiceras automatiskt lördag kl. 04. |
 | Fredag 20.30–lördag 04.00 | Admins (frivilligt) | Granskar flaggade svar och publicerar själva, eller trycker *Vänta med publiceringen*. |

@@ -19,6 +19,11 @@ function kor_jobb(bool $tvinga = false): array
         satt_slinga($s); // länkar i mejlen ska gå till rätt tips
         $logg = array_merge($logg, jobb_fredag($s), jobb_autopublicera($s), jobb_lordagsmejl($s), jobb_push($s));
     }
+    try {
+        $logg = array_merge($logg, jobb_skyddsnat());
+    } catch (Throwable $e) {
+        logg('jobbfel, skyddsnätet: ' . $e->getMessage()); // de andra jobben ska gå ändå
+    }
     $logg = array_merge($logg, jobb_rensning());
     foreach ($logg as $rad) {
         logg('jobb: ' . $rad);

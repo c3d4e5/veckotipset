@@ -8,6 +8,7 @@ require __DIR__ . '/app/betalning.php';
 require __DIR__ . '/app/poang.php';
 require __DIR__ . '/app/sidor.php';
 require __DIR__ . '/app/jobb.php';
+require __DIR__ . '/app/skyddsnat.php';
 require __DIR__ . '/app/push.php';
 require __DIR__ . '/app/quiz.php';
 require __DIR__ . '/app/quizbank.php';

@@ -11,6 +11,8 @@ Läs därför **inte** frågeagentens `sammanfattning.md` eller `preferenser.md`
 
 Alla sökvägar är relativa till mappen där den här filen ligger (`frageagent/` i repot). Kör hjälpskriptet med
 `python verktyg.py <kommando>` från den mappen. Arbeta självständigt hela vägen – ingen människa finns tillgänglig.
+Du körs onsdag kl. 21 och torsdag kl. 21. Torsdagens körning tar om det som inte blev klart i onsdags; är allt klart står
+det `KLAR` direkt.
 Stanna aldrig för att fråga.
 
 ---
@@ -23,12 +25,17 @@ Stanna aldrig för att fråga.
    nästa vecka på samma sätt (steg 2–9). Fortsätt tills det står `KLAR`.
    **Påfyllning:** slutar resultatet på `pafyllning` (t.ex. `2027-01-02-pafyllning`) är det en påfyllning av banken,
    inte en omgång. Granska den enligt avsnittet "Påfyllning" nedan, kör sedan `vecka --granskare` igen.
+   **Reservomgång:** börjar resultatet på `reserv-` är det reservomgången. Se avsnittet "Reservomgången" nedan.
 2. **Läge.** Kör `python verktyg.py visa-omgang --vecka V`. Det visar sajtens läge och varje fråga i omgången med alla fält.
-   Avbryt i något av de här fallen. Skriv kort varför i `veckor/V/granskarrapport.md`, kör
-   `python verktyg.py granskad --vecka V --rapport veckor/V/granskarrapport.md --misslyckad` och gå till steg 9.
-   - `omgang.json` saknas (frågeagenten blev inte klar).
-   - Sajten säger att rundan inte finns eller inte är ett utkast.
-   - Sajten säger att granskningen redan har börjat. Då granskar Martin själv; rör inget.
+   Gör som raden `SLUTSATS` säger:
+   - `OK att granska`: fortsätt. Står det att rundan saknas på sajten gör du steg 7 även om du inte byter något.
+   - `ADMIN HAR BÖRJAT GRANSKA`: fortsätt ändå. Verktyget har gjort `omgang.json` likadan som sajten. Frågor märkta
+     `RÖR INTE` har admin själv avgjort: granska dem inte och byt dem inte, men räkna med dem i steg 5. Granska resten som
+     vanligt. Det admin har gjort behålls när du laddar upp. Skriv i rapporten hur många du hoppade över.
+   - `REDAN GODKÄND`: admin har godkänt rundan själv. Granska inte och kör inte `granskad`; gå till steg 9.
+   - `AVBRYT`: skriv kort varför i `veckor/V/granskarrapport.md`, kör
+     `python verktyg.py granskad --vecka V --rapport veckor/V/granskarrapport.md --misslyckad` och gå till steg 9.
+     Nästa körning försöker igen.
 3. **Läs reglerna.** Läs `granskningsregler.md` noga. Det är reglerna du granskar mot, och bara de.
 4. **Granska varje fråga** i omgången, för vuxna och barn, alla 13 lappar (den lokala lappen en gång per tips – utskriften visar t.ex. `lapp 6 (ronneby)`):
    - Faktakontroll: sök själv och läs sidorna (inte bara sökresultaten). Minst en källa ska vara en du har hittat själv.
@@ -59,7 +66,7 @@ Stanna aldrig för att fråga.
 8. **Rapport.** Skriv `veckor/V/granskarrapport.md` (kort, på svenska) och skicka den till sajten:
    `python verktyg.py granskad --vecka V --rapport veckor/V/granskarrapport.md`
    Det markerar rundan som granskad, **godkänner den** om den klarar sajtens kontroll (13 lappar, fyra alternativ,
-   bilder) och mejlar Martin. Står det i svaret att rundan inte kunde godkännas: skriv felet i rapporten och i ditt
+   bilder) och mejlar Martin. En fråga som inte klarar kontrollen byter sajten själv mot en reserv. Står det i svaret att rundan inte kunde godkännas: skriv felet i rapporten och i ditt
    sista svar. Rapporten innehåller:
    - En första rad: `Granskad: N frågor bytta (vuxen X, barn Y).`
    - **Nya frågor du skrev själv** (om några): grupp, lapp och frågan – ingen annan har sett dem, så Martin vill titta.
@@ -75,6 +82,18 @@ Stanna aldrig för att fråga.
 9. **Spara.** Från repots rot: `git add frageagent && git commit -m "Granskaren: vecka V" && git push origin HEAD:main`.
    Går pushen inte igenom: försök en gång till efter `git pull --rebase origin main`.
    Avsluta med rapporten som ditt sista svar.
+
+---
+
+## Reservomgången
+En färdig omgång som sajten använder om en veckas frågor saknas helt. Ingen människa ser den innan, så var lika noggrann
+som vanligt. `V` är mappen som `vecka --granskare` gav (t.ex. `reserv-2027-01-06`).
+1. Gör steg 2–6 som vanligt med `--vecka V`. Skillnader: 13 gemensamma frågor per grupp (plats = lapp), ingen lokal fråga, och
+   inga frågor som hör till en viss tid (datum, årstid, högtid, aktuella händelser eller "i år"). Nya frågor får id `V-GV01` osv.
+2. Skriv `veckor/V/granskarrapport.md` som i steg 8 och kör `python verktyg.py granskad --vecka V --rapport veckor/V/granskarrapport.md`.
+   Det bygger och laddar upp reservomgången till sajten; ingen runda godkänns. Går det inte: kör samma kommando med
+   `--misslyckad`, så görs den om nästa körning.
+3. Spara som i steg 9 med meddelandet "Granskaren: V".
 
 ---
 

@@ -604,10 +604,10 @@ function granska_oversikt(array $runda, array $ordning): void
             echo '<p class="ok">✓ Granskningsagenten granskade rundan ' . h(substr((string)$runda['granskar_tid'], 0, 16)) . '.</p>';
         } elseif ($gstatus === 'misslyckad') {
             echo '<p class="varning">Granskningsagenten blev inte klar (' . h(substr((string)$runda['granskar_tid'], 0, 16)) . '). Se rapporten nedan. '
-                . 'Du kan granska och godkänna rundan utan den.</p>';
+                . 'Den försöker igen på torsdag kl. 21. Är rundan inte godkänd ' . SKYDDSNAT_TEXT . ' godkänner sajten den själv.</p>';
         } elseif ($runda['status'] === 'utkast') {
-            echo '<p class="varning">Granskningsagenten har inte granskat rundan än (den körs onsdag kl. 21). '
-                . 'Börjar du granska innan dess hoppar den över veckan.</p>';
+            echo '<p class="varning">Granskningsagenten har inte granskat rundan än (den körs onsdag och torsdag kl. 21). '
+                . 'Du kan börja själv: det du har godkänt eller ändrat rör den inte.</p>';
         }
         if (!empty($runda['granskar_rapport'])) {
             echo '<details class="granskarrapport"' . ($gstatus === 'misslyckad' || $kvar ? ' open' : '') . '><summary><strong>Granskningsagentens rapport</strong></summary>'
@@ -764,7 +764,10 @@ function api_agent_granskad(): void
     $rundor = array_values(array_filter(veckans_rundor($vecka), fn($r) => $r['status'] === 'utkast'));
     // Granskningsagenten godkänner rundan (Martin 2026-12-19): klarar den sajtens kontroll blir den 'klar' och öppnar på
     // lördagen. Huvudadmin kan granska och ändra efteråt. En runda som redan har öppnat godkänns aldrig här.
-    $godkanda = $problem = [];
+    $godkanda = $problem = $lagade = [];
+    if (!$rundor) { // admin har redan godkänt, eller så finns ingen runda: inget att göra och inget att mejla om
+        json_svar(['ok' => true, 'godkand' => [], 'problem' => [], 'meddelande' => "Ingen runda $vecka är ett utkast. Inget ändrades."]);
+    }
     foreach ($rundor as $r) {
         q('UPDATE rundor SET granskar_status = ?, granskar_tid = ?, granskar_rapport = ? WHERE id = ?', [$status, nu_sql(), $rapport, $r['id']]);
         if ($misslyckad || $vecka <= rundans_lordag()) {
@@ -772,7 +775,13 @@ function api_agent_granskad(): void
         }
         $namn = (string)varde('SELECT namn FROM slingor WHERE id = ?', [$r['slinga_id']]);
         fyll_lokal_lapp($r);
-        if ($fel = kontrollera_runda($r)) {
+        if (($fel = kontrollera_runda($r)) && !runda_har_svar($r)) {
+            foreach (laga_runda($r) as $rad) { // trasiga frågor byts mot reserver, så att rundan inte väntar på någon
+                $lagade[] = "$namn: $rad";
+            }
+            $fel = kontrollera_runda($r);
+        }
+        if ($fel) {
             $problem[] = $namn . ': ' . implode(' ', $fel);
             continue;
         }
@@ -786,10 +795,12 @@ function api_agent_granskad(): void
     $amne = $misslyckad ? "Veckotipset: granskningsagenten blev inte klar ($vecka)"
         : ($problem ? "Veckotipset: rundan $vecka är granskad men kunde inte godkännas" : "Veckotipset: rundan $vecka är granskad och godkänd");
     $text = ($misslyckad
-            ? "Granskningsagenten kunde inte granska rundan som öppnar $vecka. Rundan är inte godkänd – granska och godkänn den själv (Godkänn utan granskning).\n\n"
+            ? "Granskningsagenten kunde inte granska rundan som öppnar $vecka. Du behöver inte göra något: agenten försöker igen på torsdag kl. 21, "
+              . 'och är rundan inte godkänd ' . SKYDDSNAT_TEXT . " godkänner sajten den själv. Vill du granska den själv går det bra.\n\n"
             : "Granskningsagenten har granskat rundan som öppnar $vecka.\n"
               . ($godkanda ? 'Rundan är godkänd i ' . implode(', ', $godkanda) . ' och öppnar ' . veckodag_text($vecka) . " kl. 00.00. Du kan granska och ändra fram till dess.\n" : '')
-              . ($problem ? 'Kunde inte godkännas – åtgärda och godkänn själv: ' . implode(' · ', $problem) . "\n" : '') . "\n")
+              . ($lagade ? "Sajten bytte frågor som inte gick att använda:\n- " . implode("\n- ", $lagade) . "\n" : '')
+              . ($problem ? 'Kunde inte godkännas än: ' . implode(' · ', $problem) . "\nSajten försöker igen " . SKYDDSNAT_TEXT . ", med reservomgången om det behövs.\n" : '') . "\n")
         . $forsta . "\n\nGranskningen: $lank\n\nHela rapporten finns överst i granskningens översikt.\n";
     $mejlade = 0;
     foreach (rader('SELECT epost FROM admins WHERE slinga_id IS NULL') as $a) {
@@ -818,7 +829,7 @@ function api_agent_tips(): void
         $v = (new DateTimeImmutable(rundans_lordag()))->modify(($i * 7) . ' days')->format('Y-m-d');
         $lappar[$v] = lokal_lapp($v);
     }
-    json_svar(['lokal_lappar' => $lappar, 'tips' => array_map(fn($t) => ['slug' => $t['slug'], 'namn' => $t['namn'], 'ort' => $t['ort'],
+    json_svar(['lokal_lappar' => $lappar, 'reserv' => reservomgang(), 'tips' => array_map(fn($t) => ['slug' => $t['slug'], 'namn' => $t['namn'], 'ort' => $t['ort'],
         'lat' => $t['lat'] === null ? null : (float)$t['lat'], 'lng' => $t['lng'] === null ? null : (float)$t['lng'],
         // Källor som tipsets admin har fyllt i – godkända för frågeagenten (sort: klubb, nyheter, evenemang, fakta, undvik)
         'kallor' => array_map(fn($k) => ['sort' => $k['sort'], 'namn' => $k['namn'], 'adress' => $k['adress'], 'kommentar' => $k['kommentar']],

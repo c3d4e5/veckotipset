@@ -110,14 +110,32 @@ def agentveckor() -> list[str]:
     return [(forsta + dt.timedelta(days=7 * i)).isoformat() for i in range(FORSPRANG + 1)]
 
 
+def ar_reserv(mapp: str) -> bool:
+    """Mappen gäller en reservomgång (reserv-ÅÅÅÅ-MM-DD), inte en vecka."""
+    return mapp.startswith("reserv-")
+
+
+def reservmappar() -> list[Path]:
+    """Reservomgångar som inte har använts på sajten än, äldst först (normalt högst en)."""
+    return sorted(m for m in VECKOR.glob("reserv-*") if (m / "omgang.json").exists() and not (m / "anvand.txt").exists())
+
+
+def granskad_klart(mapp: Path) -> bool:
+    """Granskaren är klar med mappen. Ett misslyckat försök görs om nästa dag (misslyckad.txt har försökets datum)."""
+    miss = mapp / "misslyckad.txt"
+    if miss.exists():
+        return miss.read_text(encoding="utf-8").strip() == dt.date.today().isoformat()
+    return (mapp / "granskarrapport.md").exists()
+
+
 def lasta_ids(utom: str | None = None) -> set[str]:
-    """Frågor i omgångar som är byggda men inte har öppnat (och därmed inte lästs in som använda). De får inte
-    användas i en annan veckas omgång eller skickas med som reserver."""
+    """Frågor i omgångar som är byggda men inte har öppnat (och därmed inte lästs in som använda), och i reservomgången.
+    De får inte användas i en annan veckas omgång eller skickas med som reserver."""
     ids = set()
-    for v in agentveckor():
+    for v in agentveckor() + [m.name for m in reservmappar()]:
         fil = VECKOR / v / "omgang.json"
         if v != utom and fil.exists():
-            ids |= {qid for _, _, qid in omgangens_lappar(json.loads(fil.read_text(encoding="utf-8")))}
+            ids |= {qid for _, _, qid in omgangens_lappar(json.loads(fil.read_text(encoding="utf-8")), v if ar_reserv(v) else "")}
     return ids
 
 
@@ -165,15 +183,25 @@ def redo(q: dict) -> bool:
 # ---------------------------------------------------------------- vecka
 def cmd_vecka(a) -> None:
     """Nästa vecka att arbeta med, äldst först, eller KLAR. Frågeagenten: veckor utan omgång. Granskaren (--granskare):
-    veckor med omgång men utan granskarrapport. Bara veckor som inte har öppnat, högst FORSPRANG veckor framåt."""
+    veckor med omgång som inte är granskade (ett misslyckat försök görs om nästa dag). Bara veckor som inte har öppnat,
+    högst FORSPRANG veckor framåt. Därefter reservomgången (reserv-<datum>)."""
+    if not a.granskare:
+        synka_reserv()
     for v in agentveckor():
         mapp = VECKOR / v
         if a.granskare:
-            if (mapp / "omgang.json").exists() and not (mapp / "granskarrapport.md").exists():
+            if (mapp / "omgang.json").exists() and not granskad_klart(mapp):
                 print(v)
                 return
         elif not (mapp / "omgang.json").exists():
             print(v)
+            return
+    if not a.granskare and not reservmappar():
+        print(f"reserv-{dt.date.today().isoformat()}")
+        return
+    for mapp in reservmappar() if a.granskare else []:
+        if not granskad_klart(mapp):
+            print(mapp.name)
             return
     if a.granskare:   # alla veckor granskade: granska påfyllningar av banken som ingen har granskat
         for mapp in pafyllningsmappar():
@@ -182,6 +210,24 @@ def cmd_vecka(a) -> None:
                 return
     print(f"KLAR (alla veckor till och med {agentveckor()[-1]} är "
           + ("granskade, liksom alla påfyllningar" if a.granskare else "gjorda") + ")")
+
+
+def synka_reserv() -> None:
+    """Har sajten använt reservomgången? Då är frågorna förbrukade: bort ur banken, och en ny behöver göras."""
+    if not reservmappar() or sajt_tips() is None or not _RESERV.get("anvand"):
+        return
+    mapp = VECKOR / str(_RESERV.get("namn"))
+    if mapp not in reservmappar():
+        return
+    bank = {q["id"]: q for q in las_bank()}
+    for _, _, qid in omgangens_lappar(las_omgang(mapp.name), mapp.name):
+        q = bank.pop(qid, None)
+        if q:
+            logga({"id": qid, "vecka": _RESERV["anvand"], "grupp": q["grupp"], "kategori": q.get("kategori"), "svarstyp": q.get("svarstyp"),
+                   "fraga": q.get("fraga"), "ratt": ratt_text(q), "status": "använd", "datum": dt.date.today().isoformat()})
+    spara_bank(list(bank.values()))
+    (mapp / "anvand.txt").write_text(str(_RESERV["anvand"]), encoding="utf-8")
+    print(f"OBS: reservomgången {mapp.name} användes till rundan {_RESERV['anvand']}. Frågorna är borttagna ur banken.")
 
 
 def pafyllningsmappar() -> list[Path]:
@@ -405,10 +451,13 @@ def cmd_granskning(_a) -> None:
 
 # ---------------------------------------------------------------- lappordningen (Martin 2026-12-31)
 _LOKALA_LAPPAR: dict[str, int] = {}
+_RESERV: dict = {}         # sajtens reservomgång: {namn, tid, anvand}
 
 
 def lokal_lapp(vecka: str) -> int:
     """Lappen med tipsens lokala fråga den veckan. Sajten bestämmer (samma lapp i alla tips)."""
+    if ar_reserv(vecka):
+        return 0              # reservomgången har 13 gemensamma frågor, så att den passar alla tips och veckor
     if vecka < NYA_LAPPAR_FRAN:
         return LAPPAR
     sajt_tips()
@@ -460,6 +509,9 @@ def lappforslag(vecka: str, grupp: str) -> dict[str, int]:
 
 def cmd_lappar(a) -> None:
     """Vilken fråga som ska ligga på vilken lapp den veckan."""
+    if ar_reserv(a.vecka):
+        print(f"Reservomgång: 13 id per grupp i omgang.json, plats = lapp. Plats {DJURLAPP} är '{DJURKAT}'. Övriga i valfri ordning.")
+        return
     if a.vecka < NYA_LAPPAR_FRAN:
         print(f"Före {NYA_LAPPAR_FRAN} gäller den gamla ordningen: lapp 1–12 gemensamma i valfri ordning, lapp 13 lokal.")
         return
@@ -494,6 +546,7 @@ def sajt_tips() -> list[dict] | None:
             return None
         _TIPS_CACHE = r.json().get("tips") or []
         _LOKALA_LAPPAR.update(r.json().get("lokal_lappar") or {})
+        _RESERV.update(r.json().get("reserv") or {})
         return _TIPS_CACHE
     except Exception as e:
         print(f"VARNING: kunde inte hämta tipsen från sajten: {e}")
@@ -950,13 +1003,15 @@ def cmd_fyll(a) -> None:
 
 def kontrollera_lappar(qs: list[dict], grupp: str, vecka: str) -> list[str]:
     """Lapp 3 är "Vilket djur", och sport, geografi och musik byter lapp varje vecka (Martin 2026-12-31)."""
-    if vecka < NYA_LAPPAR_FRAN or len(qs) != GEMENSAMMA:
+    lappar = gemensamma_lappar(vecka)
+    if vecka < NYA_LAPPAR_FRAN or len(qs) != len(lappar):
         return []
     fel = []
-    lappar = gemensamma_lappar(vecka)
     djur = [n for n, q in zip(lappar, qs) if q.get("kategori") == DJURKAT]
     if djur != [DJURLAPP]:
         fel.append(f"{grupp}: exakt en '{DJURKAT}'-fråga ska ingå, på lapp {DJURLAPP} (plats {lappar.index(DJURLAPP) + 1} i listan) – ligger nu på lapp {djur or '–'}")
+    if ar_reserv(vecka):
+        return fel
     tidigare = tidigare_lappar(vecka, grupp)
     for n, q in zip(lappar, qs):
         v = tidigare.get(q.get("kategori"), {}).get(n) if q.get("veckans") else None
@@ -965,12 +1020,19 @@ def kontrollera_lappar(qs: list[dict], grupp: str, vecka: str) -> list[str]:
     return fel
 
 
-def kontrollera_omgang(qs: list[dict], grupp: str) -> list[str]:
-    """De tolv gemensamma frågorna. Lokala frågor kontrolleras i kontrollera_lokala."""
+def kontrollera_reserv(qs: list[dict], grupp: str) -> list[str]:
+    """Reservomgången ska gå att använda vilken vecka som helst."""
+    bundna = [q["id"] for q in qs if q.get("giltig_till") or q.get("kategori") == "Årstid"]
+    return [f"{grupp}: reservomgången får inte ha frågor som hör till en viss tid: {bundna}"] if bundna else []
+
+
+def kontrollera_omgang(qs: list[dict], grupp: str, antal: int = GEMENSAMMA) -> list[str]:
+    """De tolv gemensamma frågorna (tretton i reservomgången). Lokala frågor kontrolleras i kontrollera_lokala."""
     fel = []
     vanliga = qs
-    if len(vanliga) != GEMENSAMMA:
-        fel.append(f"{grupp}: omgången har {len(vanliga)} gemensamma frågor, ska vara {GEMENSAMMA} (den trettonde är tipsens lokala fråga)")
+    if len(vanliga) != antal:
+        fel.append(f"{grupp}: omgången har {len(vanliga)} gemensamma frågor, ska vara {antal}"
+                   + (" (den trettonde är tipsens lokala fråga)" if antal == GEMENSAMMA else ""))
     lokala_har = [q["id"] for q in vanliga if q.get("slinga")]
     if lokala_har:
         fel.append(f"{grupp}: gemensamma frågor får inte ha slinga satt (lägg dem under 'lokala'): {lokala_har}")
@@ -1036,10 +1098,9 @@ KOLUMNER = ["Nr", "Grupp", "Svarstyp", "Fråga", "Bild", "Spotify",
             "Giltig till", "Källor", "Bildlicens", "Id", "Granskaren"]
 
 
-def rad_for(q: dict) -> list:
+def rad_for(q: dict, nr: str = "") -> list:
     alt = q.get("alt") or {}
     ratt = q.get("ratt")
-    nr = ""
     return [nr, q["grupp"], q["svarstyp"], q["fraga"], q.get("bild", ""), q.get("spotify", ""),
             *[alt.get(k, "") for k in ALT4], ratt, q.get("lat", ""), q.get("lon", ""), q.get("grans_km", ""),
             q.get("kartstart", ""), q.get("visste_du_att", ""), q.get("status", ""), q.get("kategori", ""),
@@ -1061,6 +1122,7 @@ def cmd_bygg(a) -> None:
     omg = json.loads(omg_fil.read_text(encoding="utf-8"))
     bank = {q["id"]: q for q in las_bank()}
 
+    reserv = ar_reserv(a.vecka)
     fel, varn = [], []
     # Körs bygget igen samma vecka (t.ex. av granskningsagenten) ligger veckans nya frågor redan i banken – banken gäller
     nya = [q for q in nya if not (q.get("id") in bank and str(q.get("id", "")).startswith(a.vecka))]
@@ -1102,8 +1164,13 @@ def cmd_bygg(a) -> None:
         parkerade = [q["id"] for q in qs if not redo(q)]
         if parkerade:
             fel.append(f"{g}: parkerade frågor får inte ingå i omgången (de väntar på Martins beslut): {parkerade}")
-        fel += kontrollera_omgang(qs, g)
-        fel += kontrollera_lappar(qs, g, a.vecka)
+        regelfel = kontrollera_omgang(qs, g, LAPPAR if reserv else GEMENSAMMA) + kontrollera_lappar(qs, g, a.vecka)
+        if omg.get("rorda"):   # Martin har valt själv på sajten: hans val stoppar inte bygget
+            varn += regelfel
+        else:
+            fel += regelfel
+        if reserv:
+            fel += kontrollera_reserv(qs, g)
         # Varje fråga ska ha en bild (Martin 2026-12-15), och samma bild får inte användas två gånger i omgången
         utan_bild = [q["id"] for q in qs if not q.get("bild")]
         if utan_bild:
@@ -1122,7 +1189,7 @@ def cmd_bygg(a) -> None:
         if reserver_utan_bild:
             varn.append(f"{g}: {len(reserver_utan_bild)} reserver saknar bild – skaffa bild innan de används: {reserver_utan_bild}")
 
-    lfel, lvarn, lokala_ids = kontrollera_lokala(omg, alla)
+    lfel, lvarn, lokala_ids = ([], [], []) if reserv else kontrollera_lokala(omg, alla)
     parkerade = [i for i in lokala_ids if not redo(alla[i])]
     if parkerade:
         fel.append(f"lokala: parkerade frågor får inte ingå i omgången (de väntar på Martins beslut): {parkerade}")
@@ -1150,6 +1217,8 @@ def cmd_bygg(a) -> None:
     ordning = []
     for g in GRUPPER:
         ordning += [alla[i] for i in valda[g]]
+        if reserv:
+            continue           # bara de tretton frågorna, inga reserver
         ordning += [alla[i] for i in lokala_ids if alla[i]["grupp"] == g]
         ordning += sorted((q for q in alla.values() if q["grupp"] == g and q["id"] not in valda_ids and q["id"] not in lasta),
                           key=lambda q: (q.get("status") != "Sparad", q.get("kategori", "")))
@@ -1160,7 +1229,7 @@ def cmd_bygg(a) -> None:
     wb = Workbook(); ws = wb.active; ws.title = "Frågor"
     ws.append(KOLUMNER)
     for q in ordning:
-        ws.append(rad_for(q))
+        ws.append(rad_for(q, str(valda[q["grupp"]].index(q["id"]) + 1) if reserv else ""))
     for c in ws[1]:
         c.font = rubrik
     wb.save(mapp / "fragor.xlsx")
@@ -1197,7 +1266,10 @@ def cmd_bygg(a) -> None:
 
     with zipfile.ZipFile(mapp / "veckopaket.zip", "w", zipfile.ZIP_DEFLATED) as z:
         z.write(mapp / "fragor.xlsx", "fragor.xlsx")
+        anvanda = {q.get("bild") for q in ordning}
         for b in sorted((mapp / "media").glob("*")) if (mapp / "media").exists() else []:
+            if reserv and b.name not in anvanda:
+                continue
             z.write(b, f"media/{b.name}")
 
     for g in GRUPPER:
@@ -1217,8 +1289,11 @@ def sajt() -> dict:
 
 # ---------------------------------------------------------------- ladda upp veckopaketet
 def cmd_ladda_upp(a) -> None:
-    """Laddar upp veckans paket till sajten som utkast i alla tips (POST /api/agent/veckopaket)."""
+    """Laddar upp veckans paket till sajten som utkast i alla tips (POST /api/agent/veckopaket). Reservomgången sparas
+    på sajten och används bara om en veckas frågor saknas; den laddas upp av granskad, aldrig ogranskad."""
     import requests
+    if ar_reserv(a.vecka) and not getattr(a, "granskad", False):
+        sys.exit("FEL: reservomgången laddas upp av granskningsagenten (verktyg.py granskad) när den är granskad.")
     paket = VECKOR / a.vecka / "veckopaket.zip"
     if not paket.exists():
         sys.exit(f"FEL: {paket} finns inte – kör bygg först.")
@@ -1226,7 +1301,7 @@ def cmd_ladda_upp(a) -> None:
     try:
         with paket.open("rb") as f:
             r = requests.post(k["bas_url"].rstrip("/") + "/api/agent/veckopaket", headers=UA, timeout=300,
-                              params={"nyckel": k["nyckel"], "vecka": a.vecka},
+                              params={"nyckel": k["nyckel"], **({"reserv": "1", "namn": a.vecka} if ar_reserv(a.vecka) else {"vecka": a.vecka})},
                               files={"paket": ("veckopaket.zip", f, "application/zip")})
     except requests.RequestException as e:
         sys.exit(f"FEL: kunde inte nå sajten: {e}")
@@ -1299,14 +1374,48 @@ def fraga_text(q: dict, mapp: Path) -> str:
     return "\n".join(rader)
 
 
+def rord(f: dict) -> bool:
+    """Martin (eller tipsets admin) har själv godkänt, kastat, ändrat eller kommenterat frågan på sajten."""
+    return f.get("granskning") != "parkerad" and bool(f.get("granskning") in ("godkand", "kastad") or f.get("andrad") or f.get("kommentar"))
+
+
+def synka_fran_sajten(vecka: str, j: dict) -> str:
+    """Admin har börjat granska på sajten: gör omgang.json likadan som sajten, så att det admin har gjort behålls.
+    Det admin har rört listas i "rorda" och ska inte granskas. Returnerar en feltext om det inte går."""
+    omg, bank = las_omgang(vecka), {q["id"]: q for q in las_bank()}
+    lokal, lappar = lokal_lapp(vecka), gemensamma_lappar(vecka)
+    ny = {**omg, "lokala": {t: dict(d or {}) for t, d in (omg.get("lokala") or {}).items()}}
+    for g in GRUPPER:
+        valda = {f["nr"]: f["id"] for f in j["fragor"] if f["grupp"] == g and f["vald"] and not f["slinga"] and f["nr"] and f["nr"] != lokal}
+        if sorted(valda) != lappar:
+            return f"{g}: sajten har inte en gemensam fråga på varje lapp (har {sorted(valda)})"
+        ny[g] = [valda[n] for n in lappar]
+        for f in j["fragor"]:
+            if f["grupp"] == g and f["vald"] and f["slinga"]:
+                ny["lokala"].setdefault(f["slinga"], {})[g] = f["id"]
+    saknas = [qid for _, _, qid in omgangens_lappar(ny, vecka) if qid not in bank]
+    if saknas:
+        return f"frågor på sajten finns inte i banken: {saknas}"
+    for f in j["fragor"]:
+        if f.get("granskning") == "kastad" and f["id"] in bank:   # får inte komma tillbaka som reserv
+            bank[f["id"]].update(status=PARKERAD, granskare="Kastad av admin på sajten")
+    ny["rorda"] = [f["id"] for f in j["fragor"] if rord(f)]
+    spara_bank(list(bank.values()))
+    (VECKOR / vecka / "omgang.json").write_text(json.dumps(ny, ensure_ascii=False, indent=2), encoding="utf-8")
+    return ""
+
+
 def cmd_visa_omgang(a) -> None:
     mapp = VECKOR / a.vecka
     omg = las_omgang(a.vecka)
+    ladda_upp = False
     bank = {q["id"]: q for q in las_bank()}
     # Sajtens läge: finns rundan, är den ett utkast, har Martin börjat granska?
     avbryt = []
     k = sajt_konfig()
-    if k is None:
+    if ar_reserv(a.vecka):
+        print("RESERVOMGÅNG: används bara om en veckas frågor saknas på sajten. Ingen runda att kontrollera.")
+    elif k is None:
         avbryt.append("sajtens adress och nyckel saknas")
     else:
         import requests
@@ -1321,17 +1430,28 @@ def cmd_visa_omgang(a) -> None:
         if r is not None and not j and not avbryt:
             avbryt.append(f"sajten svarade {r.status_code}")
         if j:
-            borjat = [f["id"] for f in j.get("fragor", []) if f.get("granskning") in ("godkand", "kastad")
-                      or f.get("andrad") or f.get("kommentar")]
+            borjat = [f["id"] for f in j.get("fragor", []) if rord(f)]
             print(f"SAJTEN: rundan finns: {'ja' if j.get('finns') else 'nej'}, status: {j.get('status', '-')}, "
                   f"granskningen påbörjad: {'ja (' + ', '.join(borjat[:5]) + ')' if borjat else 'nej'}")
             if not j.get("finns"):
-                avbryt.append("rundan finns inte på sajten (frågeagenten laddade inte upp)")
+                ladda_upp = True
             elif j.get("status") != "utkast":
-                avbryt.append(f"rundan är inte ett utkast (status {j.get('status')})")
+                print(f"SLUTSATS: REDAN GODKÄND – rundan är inte ett utkast (status {j.get('status')}). Granska inte, se steg 2.")
+                (mapp / "misslyckad.txt").unlink(missing_ok=True)   # inget att försöka igen med
+                if not (mapp / "granskarrapport.md").exists():
+                    (mapp / "granskarrapport.md").write_text("Rundan var redan godkänd när granskaren kördes.\n", encoding="utf-8")
+                return
             elif borjat:
-                avbryt.append("Martin har redan börjat granska på sajten")
-    print("SLUTSATS: " + ("AVBRYT – " + "; ".join(avbryt) if avbryt else "OK att granska"))
+                fel = synka_fran_sajten(a.vecka, j)
+                if fel:
+                    avbryt.append(f"admin har börjat granska och omgången går inte att läsa in från sajten: {fel}")
+                else:
+                    omg, bank = las_omgang(a.vecka), {q["id"]: q for q in las_bank()}
+    rorda = set(omg.get("rorda") or [])
+    print("SLUTSATS: " + ("AVBRYT – " + "; ".join(avbryt) if avbryt else "OK att granska")
+          + (" – rundan saknas på sajten: gör steg 7 (bygg och ladda upp) även om du inte byter något" if ladda_upp and not avbryt else ""))
+    if rorda and not avbryt:
+        print("ADMIN HAR BÖRJAT GRANSKA: omgang.json är nu som på sajten. Frågor märkta RÖR INTE är avgjorda av admin – hoppa över dem.")
     for g in GRUPPER:
         svar = []
         print(f"\n===== {g} =====")
@@ -1343,6 +1463,8 @@ def cmd_visa_omgang(a) -> None:
             if not q:
                 print(f"  OKÄNT ID {qid} (finns inte i banken)")
                 continue
+            if qid in rorda:
+                print("  RÖR INTE – godkänd eller ändrad av admin på sajten (texten där gäller)")
             print(fraga_text(q, mapp))
             if lapp.isdigit():
                 svar.append((lapp, q))
@@ -1356,11 +1478,12 @@ def cmd_visa_omgang(a) -> None:
 def cmd_reserver(a) -> None:
     omg = las_omgang(a.vecka)
     i_omg = {qid for _, _, qid in omgangens_lappar(omg)} | lasta_ids(a.vecka)
-    sista =(dt.date.fromisoformat(a.vecka) + dt.timedelta(days=6)).isoformat()   # rundan pågår till fredag kl. 20
+    reserv = ar_reserv(a.vecka)
+    sista = "9999" if reserv else (dt.date.fromisoformat(a.vecka) + dt.timedelta(days=6)).isoformat()   # rundan pågår till fredag kl. 20
     lista = [q for q in las_bank() if q["grupp"] == a.grupp and redo(q) and q["id"] not in i_omg
              and (q.get("slinga") or "") == (a.slinga or "")
              and (not a.kategori or q.get("kategori") == a.kategori)
-             and not (q.get("giltig_till") and q["giltig_till"] < sista)]
+             and not (q.get("giltig_till") and q["giltig_till"] < sista) and not (reserv and q.get("kategori") == "Årstid")]
     lista.sort(key=lambda q: (q.get("status") != "Sparad", q.get("kategori", ""), q["id"]))
     if not lista:
         print("Inga reserver som passar." + (" Prova utan --kategori, eller skriv en ny fråga (GRANSKARE.md steg 6)." if a.kategori else ""))
@@ -1377,6 +1500,8 @@ def cmd_parkera(a) -> None:
     q = bank.get(a.id)
     if not q:
         sys.exit(f"FEL: {a.id} finns inte i banken")
+    if a.id in (omg.get("rorda") or []):
+        sys.exit(f"FEL: admin har själv godkänt eller ändrat {a.id} på sajten – den får inte bytas")
     if not a.orsak.strip():
         sys.exit("FEL: ange --orsak (regeln och en kort motivering)")
     ny = None
@@ -1422,6 +1547,17 @@ def cmd_granskad(a) -> None:
     if not fil.exists():
         sys.exit(f"FEL: rapporten {fil} finns inte")
     rapport = fil.read_text(encoding="utf-8")
+    # Markera som misslyckad tills sajten har svarat OK, så att nästa dags körning försöker igen om något går fel här
+    miss = VECKOR / a.vecka / "misslyckad.txt"
+    miss.write_text(dt.date.today().isoformat(), encoding="utf-8")
+    if ar_reserv(a.vecka):
+        if not a.misslyckad:
+            cmd_bygg(a)
+            a.granskad = True
+            cmd_ladda_upp(a)
+            miss.unlink()
+        print("KLART: " + ("reservomgången är markerad som misslyckad och görs om nästa dag" if a.misslyckad else "reservomgången finns på sajten"))
+        return
     k = sajt()
     try:
         r = requests.post(k["bas_url"].rstrip("/") + "/api/agent/granskad", params={"nyckel": k["nyckel"]}, headers=UA, timeout=60,
@@ -1434,6 +1570,8 @@ def cmd_granskad(a) -> None:
         sys.exit(f"FEL: sajten svarade {r.status_code} utan JSON: {r.text[:300]}")
     if r.status_code != 200 or not j.get("ok"):
         sys.exit(f"FEL ({r.status_code}): {j.get('fel', j)}")
+    if not a.misslyckad:
+        miss.unlink()
     print(f"KLART: {j.get('meddelande', '')}")
 
 

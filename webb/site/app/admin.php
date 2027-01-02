@@ -370,11 +370,12 @@ function admin_steglista(array $s, string $vecka, string $rubrik, bool $lokal): 
         // Granskningsagenten (onsdag kl. 21) granskar omgången före huvudadmin (2026-12-19)
         ['Granskningsagenten klar', ($runda['granskar_status'] ?? '') === 'klar' || $status !== 'utkast', '/admin/granska' . $v . '&oversikt=1', $fore,
             ($runda['granskar_status'] ?? '') === 'misslyckad' ? 'blev inte klar' : '', true],
-        ['Lapp 13 granskad (tipsets lokala fråga)', $lapp13 && !array_filter($lapp13, fn($r) => $r['granskning'] !== 'godkand'), '/admin/granska' . $v, $fore, '', false],
-        ['Frågorna granskade och rundan godkänd', $status !== 'utkast', '/admin/granska' . $v, $fore, '', true],
-        ['Veckans priser ifyllda', trim((string)($runda['priser'] ?? '')) !== '', '/admin/resultat' . $v, $fore, '', false],
+        ['Lapp ' . lokal_lapp($vecka) . ' granskad (tipsets lokala fråga)', $lapp13 && !array_filter($lapp13, fn($r) => $r['granskning'] !== 'godkand'), '/admin/granska' . $v, $fore, 'frivilligt', false],
+        ['Frågorna granskade och rundan godkänd', $status !== 'utkast', '/admin/granska' . $v, $fore,
+            $status !== 'utkast' ? '' : ($rid && skyddsnat_gjort($rid) ? 'väntar på dig' : 'automatiskt senast ' . SKYDDSNAT_TEXT), true],
+        ['Veckans priser ifyllda', trim((string)($runda['priser'] ?? '')) !== '', '/admin/resultat' . $v, $fore, 'frivilligt', false],
         ['Flaggade svar granskade', $stangd && $flaggade === 0, '/admin/svar' . $v . '&flaggade=1', $efter,
-            $stangd ? ($flaggade ? "$flaggade kvar" : '') : 'efter ' . RUNDA_STANGER_TEXT . ($flaggade ? " · $flaggade flaggade hittills" : ''), false],
+            $stangd ? ($flaggade ? "$flaggade kvar, frivilligt" : '') : 'efter ' . RUNDA_STANGER_TEXT . ($flaggade ? " · $flaggade flaggade hittills" : ''), false],
         ['Resultatet publicerat', $status === 'publicerad', '/admin/resultat' . $v, $efter,
             $status === 'publicerad' ? '' : ($rid && publicering_vantar($rid) ? 'väntar på dig' : 'automatiskt ' . AUTOPUBLICERING_TEXT), false],
     ];
@@ -546,7 +547,7 @@ function admin_fragor(): void
                         q('UPDATE fragor SET vald = ?, nr = ? WHERE id = ?', [$vald, $vald ? $nr : null, $f['id']]);
                     }
                     q("UPDATE rundor SET status = 'utkast' WHERE id = ?", [$runda['id']]);
-                    flash('Urvalet är sparat. Rundan är ett utkast tills du godkänner den.');
+                    flash('Urvalet är sparat. Rundan är ett utkast tills du godkänner den. ' . utkast_text($runda));
                     break;
                 case 'godkann':
                     $fel = kontrollera_runda($runda);
@@ -558,7 +559,7 @@ function admin_fragor(): void
                     break;
                 case 'utkast':
                     q("UPDATE rundor SET status = 'utkast' WHERE id = ? AND status = 'klar'", [$runda['id']]);
-                    flash('Rundan är tillbaka som utkast och syns inte för deltagarna.');
+                    flash('Rundan är tillbaka som utkast och syns inte för deltagarna. ' . utkast_text($runda));
                     break;
                 case 'kopiera':
                     $fran = hamta_runda((int)$s['id'], post('fran'));
@@ -587,6 +588,9 @@ function admin_fragor(): void
         . '<button class="knapp">Ladda upp</button></form>'
         . '<p class="hjalp">Paketet läses in i alla aktiva tips. Lapp ' . lokal_lapp($vecka) . ' får tipsets egen lokala fråga den här veckan, övriga lappar de gemensamma frågorna. '
         . 'Ett nytt paket ersätter veckans frågor i de tips där ingen har svarat. Frågor med status "Förslag" blir valda, övriga ligger som reserver.</p>';
+    $res = reservomgang();
+    echo '<p class="hjalp">Reservomgång: ' . ($res && $res['anvand'] === '' ? 'finns, gjord ' . h(substr($res['tid'], 0, 10)) . '. Den används om en veckas frågor saknas.'
+        : ($res ? 'användes till rundan ' . h(veckodag_text($res['anvand'])) . '. Agenterna gör en ny på onsdag.' : 'finns inte än. Agenterna gör en på onsdag.')) . '</p>';
     echo tips_fragestatus($vecka, $s);
     // Kopiera en annan rundas frågor hit (t.ex. för att testa nästa veckas frågor i den pågående rundan)
     $andra = rader('SELECT r.vecka FROM rundor r WHERE r.slinga_id = ? AND r.vecka <> ? AND EXISTS (SELECT 1 FROM fragor f WHERE f.runda_id = r.id) ORDER BY r.vecka DESC LIMIT 8', [$s['id'], $vecka]);
@@ -649,6 +653,14 @@ function admin_forhandsvisa(): void
         . ($f['visste_du_att'] ? '<p class="visste"><strong>Visste du att</strong> ' . h($f['visste_du_att']) . '</p>' : '')
         . ($f['kallor'] ? '<p class="hjalp">Källor: ' . h($f['kallor']) . '</p>' : '') . '</section>';
     sida_slut();
+}
+
+/** Vad som händer med ett utkast om admin inte godkänner det (skyddsnat.php). */
+function utkast_text(array $runda): string
+{
+    return skyddsnat_gjort((int)$runda['id']) || $runda['vecka'] < rundans_lordag()
+        ? 'Den godkänns inte automatiskt igen, så godkänn den när du är klar.'
+        : 'Gör du inget godkänner sajten den ' . SKYDDSNAT_TEXT . '.';
 }
 
 /** Tabell över veckans runda i varje aktivt tips: status och den lokala frågan. */

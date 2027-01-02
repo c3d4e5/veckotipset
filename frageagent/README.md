@@ -23,7 +23,7 @@ Scheduled, "Veckotipset – frågeagent", sedan 2026-12-19). Datorn behöver int
 - De gamla lokala uppgifterna i Claude-appen (frågeagent och quizbeställningar) är avstängda. Facebook-agenten kör
   fortfarande lokalt, eftersom den använder Chrome och deltagarnas bilder på datorn.
 
-## Granskningsagenten (onsdag kl. 21, sedan 2026-12-19)
+## Granskningsagenten (onsdag och torsdag kl. 21, sedan 2026-12-19)
 
 En egen agent, **"Veckotipset – granskningsagent"** i molnet, granskar frågeagentens omgång innan du gör det.
 Den följer `GRANSKARE.md` och granskar mot reglerna i **`granskningsregler.md`**.
@@ -38,7 +38,12 @@ Den följer `GRANSKARE.md` och granskar mot reglerna i **`granskningsregler.md`*
   klarar sajtens kontroll (13 lappar, fyra alternativ, bilder), och mejlar dig via Brevo. Du behöver inte göra något,
   men kan granska och ändra fram till att rundan öppnar. Rapporten sparas också i `veckor/<datum>/granskarrapport.md`,
   och bytena i `granskare.json`. Nya frågor som granskaren har skrivit själv pekas ut i rapporten.
-- Har du redan börjat granska på sajten när granskaren startar rör den ingenting; då godkänner du rundan själv.
+- Har du redan börjat granska på sajten fortsätter granskaren med resten. Det du har godkänt, ändrat, kommenterat eller kastat
+  rör den inte (2027-01-02).
+- **Blir den inte klar** försöker den igen på torsdagen (`veckor/<datum>/misslyckad.txt`). Är rundan ändå ett utkast fredag kl. 18
+  lagar och godkänner sajten den själv (`webb/site/app/skyddsnat.php`). Du får ett mejl varje gång.
+- **Reservomgången** (`veckor/reserv-<datum>/`): 13 tidlösa frågor per grupp som agenterna gör och granskar i förväg. Sajten
+  använder den om en veckas frågor saknas helt. När den har använts gör agenterna en ny.
 - Granskaren ändrar aldrig texterna i en fråga och rör inte quizbeställningarna.
 
 ## Bilder och påfyllning (sedan 2026-12-20)
@@ -82,7 +87,7 @@ Din granskning av en vecka läses in av frågeagenten först när rundan har öp
    de med nästa vecka igen.
 4. Rundan är redan godkänd av granskningsagenten. Det du ändrar gäller direkt, och rundan förblir godkänd även när du
    tar bort en fråga (finns ingen reserv får du ett felmeddelande, så att lappen aldrig blir tom). Blev granskaren inte
-   klar är rundan ett utkast: granska och välj **Godkänn utan granskning**.
+   klar är rundan ett utkast: du kan granska och välja **Godkänn utan granskning**, annars löser sig det senast fredag kl. 18.
 5. Nästa onsdag hämtar agenten din granskning från sajten (med agentnyckeln, visas under Admin →
    Inställningar) och lär sig av vad du tog bort och ändrade. `granskning.xlsx` behövs inte längre.
 

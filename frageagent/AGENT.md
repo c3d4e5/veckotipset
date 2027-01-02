@@ -28,6 +28,8 @@ Om något inte går (t.ex. en källa svarar inte) – hoppa över det, ta fram e
    gör en **påfyllning** av banken i stället (se "Påfyllning" nedan).
    **Flera veckor:** när du är klar med steg 11 för en vecka, kör `python verktyg.py vecka` igen. Får du en ny vecka:
    gör steg 4–11 för den också (steg 2–3 behövs bara en gång per körning). Fortsätt tills det står `KLAR`.
+   **Reservomgång:** får du `reserv-<datum>` ska du sätta ihop en reservomgång, se avsnittet "Reservomgången" nedan. Skriver
+   verktyget `OBS: reservomgången … användes` har sajten förbrukat den förra; skriv det i sammanfattningen.
    Frågor i en annan veckas omgång som inte har öppnat än är låsta: bygget stoppar dem, och de skickas inte med som reserver.
 2. **Läs in förra veckans granskning.** Kör `python verktyg.py granskning`. Granskningen av en vecka läses in först när
    rundan har öppnat (Martin kan ändra fram till dess). Martin granskar på sajten (Admin → Frågor →
@@ -117,6 +119,19 @@ Om något inte går (t.ex. en källa svarar inte) – hoppa över det, ta fram e
    Ändra aldrig något utanför `frageagent/`. Går pushen inte igenom: försök en gång till efter `git pull --rebase origin main`,
    och skriv i sammanfattningen om det ändå misslyckas.
    Avsluta körningen med samma sammanfattning som ditt sista svar.
+
+### Reservomgången (när `vecka` ger `reserv-<datum>`, 2027-01-02)
+Sajten använder reservomgången om en veckas frågor saknas helt, så att rundan öppnar utan att någon människa gör något.
+Den används en enda gång; därefter ger `vecka` en ny mapp. `R` är mappen som `vecka` gav.
+1. Välj 13 frågor per grupp **ur banken** (skriv nya bara om det behövs, i `veckor/R/nya.json`): samma regler som en vanlig
+   omgång, men plats = lapp, plats 3 är "Vilket djur", och inga lokala frågor. Sätt `veckans` i `data/bank.json` på en sport-,
+   en geografi- (GeoPunkt för vuxna) och en musikfråga per grupp.
+   Frågorna ska gå att använda när som helst: inget `giltig_till`, ingen årstid eller högtid, inget "i år" eller "nyligen".
+2. Skriv `veckor/R/omgang.json`: `{"Vuxen": ["id1", "... 13 st"], "Barn": ["id1", "... 13 st"], "lokala": {}}`.
+3. Kör `python verktyg.py bygg --vecka R` tills det lyckas. Ladda **inte** upp – granskningsagenten granskar och laddar upp den.
+   Frågorna är sedan låsta: de används inte i någon vanlig omgång.
+4. Spara enligt steg 11 med meddelandet "Frågeagenten: R", nämn den i sammanfattningen och kör `vecka` igen.
+Räcker inte banken: ta bort mappen `R`, skriv vad som saknades i sammanfattningen och gå direkt till påfyllningen.
 
 ### Påfyllning (när `vecka` säger KLAR)
 Båda veckorna har redan omgångar, men banken ska ändå hållas full. Låt `V` vara veckan efter "till och med" i
