@@ -665,7 +665,9 @@
 
   // Appen är Veckotipset och startar på huvudadressen (manifestets start_url). Safari på iPhone kan ändå starta på
   // sidan där man lade till appen – öppnas appen på ett tips startsida, gå till huvudadressen (bara vid appstart).
-  if (app && VT.rot) {
+  // Bara iPhone (navigator.standalone finns bara där): på Android öppnas länkar och QR-koder i appen, t.ex. plakatets
+  // kod till /ronneby, och de ska gå till tipset (2027-01-02).
+  if (navigator.standalone === true && VT.rot) {
     var startad = false;
     try { startad = sessionStorage.getItem('vt_appstart') === '1'; sessionStorage.setItem('vt_appstart', '1'); } catch (e) { startad = true; }
     var rotvag = new URL(rot + '/', location.href).pathname;

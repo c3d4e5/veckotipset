@@ -104,7 +104,8 @@ Veckotipsets egen design: knappen *Skanna QR-kod*, *Fortsätt i <senaste tipset>
 *Visa var jag är* zoomar till de närmaste tipsen. Under kartan listas bara tips utan startplats; går kartan inte att ladda
 (t.ex. utan täckning) visas alla tips i listan.
 Först när man har skannat en lapp eller ett quiz, eller valt ett tips i listan, får sidorna tipsets egen design (färg och logga).
-Lades appen till på iPhone från en tipssida går den ändå till huvudadressen när den startas (`app.js`).
+Lades appen till på iPhone från en tipssida går den ändå till huvudadressen när den startas (`app.js`). Det gäller bara
+iPhone: på Android öppnas länkar och QR-koder till ett tips (t.ex. plakatets) i appen och går direkt till tipset.
 
 | Fil | Vad |
 | --- | --- |
