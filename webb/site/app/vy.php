@@ -91,7 +91,8 @@ function sida_slut(): void
 </main>
 <footer class="fot">
   <?= $hem ? '' : sociala_lankar() ?>
-  <?php if (!$hem): ?><a href="<?= url('/resultat') ?>">Resultat</a> ·<?php endif; ?>
+  <?php if (!$hem): ?><a href="<?= url('/resultat') ?>">Resultat</a> ·
+  <a href="<?= url('/donationer') ?>">Donationer</a> ·<?php endif; ?>
   <a href="<?= url('/villkor') ?>">Villkor och integritet</a> ·
   <span><?= $hem || slinga()['arrangor'] === '' ? h(konfig('organisation')) : 'Arrangör: ' . h(slinga()['arrangor']) ?></span>
 </footer>

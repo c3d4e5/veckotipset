@@ -589,11 +589,26 @@ function admin_andamal(): void
     $s = slinga();
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         kontrollera_csrf();
-        if (post('atgard') === 'ny' && post('mottagare') !== '' && (int)post('belopp') > 0) {
-            q('INSERT INTO overlamningar (slinga_id, mottagare, belopp, datum, publicerad) VALUES (?, ?, ?, ?, 0)',
-                [$s['id'], post('mottagare'), (int)post('belopp'), post('datum') ?: nu()->format('Y-m-d')]);
+        $id = (int)post('id'); // ändringar gäller bara det egna tipsets överlämnanden
+        if (in_array(post('atgard'), ['ny', 'andra'], true)) {
+            $mottagare = mb_substr(trim((string)post('mottagare')), 0, 190);
+            $belopp = (int)preg_replace('/\s+/u', '', (string)post('belopp')); // "4 500" ska bli 4500
+            $datum = (string)post('datum') ?: nu()->format('Y-m-d');
+            if ($mottagare === '' || $belopp <= 0 || !preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $datum, $m)
+                || !checkdate((int)$m[2], (int)$m[3], (int)$m[1])) {
+                flash('Inget sparades. Fyll i mottagare, belopp i hela kronor och datum.');
+            } elseif (post('atgard') === 'ny') {
+                q('INSERT INTO overlamningar (slinga_id, mottagare, belopp, datum, publicerad) VALUES (?, ?, ?, ?, 0)', [$s['id'], $mottagare, $belopp, $datum]);
+                flash('Överlämnandet är registrerat. Det syns för besökarna först när du publicerar det.');
+            } else {
+                q('UPDATE overlamningar SET mottagare = ?, belopp = ?, datum = ? WHERE id = ? AND slinga_id = ?', [$mottagare, $belopp, $datum, $id, $s['id']]);
+                flash('Ändringen är sparad.');
+            }
         } elseif (post('atgard') === 'publicera') {
-            q('UPDATE overlamningar SET publicerad = 1 - publicerad WHERE id = ?', [(int)post('id')]);
+            q('UPDATE overlamningar SET publicerad = 1 - publicerad WHERE id = ? AND slinga_id = ?', [$id, $s['id']]);
+        } elseif (post('atgard') === 'ta_bort') {
+            $n = q('DELETE FROM overlamningar WHERE id = ? AND slinga_id = ?', [$id, $s['id']])->rowCount();
+            flash($n ? 'Överlämnandet är borttaget.' : 'Överlämnandet hittades inte.');
         }
         till('/admin/andamal');
     }
@@ -607,7 +622,8 @@ function admin_andamal(): void
                        WHERE b.quiz_id IS NOT NULL AND b.slinga_id = ? AND b.status = 'PAID' GROUP BY b.quiz_id, q.namn ORDER BY forst DESC LIMIT 20", [$s['id']]);
     admin_start('Ändamål');
     echo '<section class="kort"><h1>Ändamål</h1><p>Insamlat sedan senaste överlämnandet: <strong>' . $sedan . ' kr</strong> (bruttointäkter via Swish).</p>'
-        . '<div class="varning">Insamlat belopp publiceras aldrig automatiskt. Bara överlämnanden du markerar som publicerade visas på resultatsidan.</div>'
+        . '<div class="varning">Insamlat belopp publiceras aldrig automatiskt. Bara överlämnanden du markerar som publicerade visas på resultatsidan och på '
+        . '<a href="' . h(tips_url($s, '/donationer')) . '" target="_blank">donationssidan</a>.</div>'
         . '<h2>Per vecka</h2><table class="tabell"><tr><th>Vecka</th><th>Betalningar</th><th>Belopp</th></tr>';
     foreach ($per_vecka as $r) {
         echo '<tr><td>' . h($r['vecka']) . '</td><td>' . (int)$r['n'] . '</td><td>' . (int)$r['kr'] . ' kr</td></tr>';
@@ -620,11 +636,20 @@ function admin_andamal(): void
         }
         echo '</table>';
     }
-    echo '<h2>Överlämnanden</h2><table class="tabell"><tr><th>Datum</th><th>Mottagare</th><th>Belopp</th><th>Publicerad</th></tr>';
+    echo '<h2>Överlämnanden</h2><table class="tabell"><tr><th>Datum</th><th>Mottagare</th><th>Belopp</th><th>Publicerad</th><th></th></tr>';
     foreach (rader('SELECT * FROM overlamningar WHERE slinga_id = ? ORDER BY datum DESC', [$s['id']]) as $o) {
-        echo '<tr><td>' . h($o['datum']) . '</td><td>' . h($o['mottagare']) . '</td><td>' . (int)$o['belopp'] . ' kr</td><td><form method="post" class="inline">' . csrf_falt()
+        echo '<tr><td>' . h($o['datum']) . '</td><td>' . h($o['mottagare']) . '</td><td>' . kronor((int)$o['belopp']) . '</td><td><form method="post" class="inline">' . csrf_falt()
             . '<input type="hidden" name="atgard" value="publicera"><input type="hidden" name="id" value="' . (int)$o['id'] . '"><button class="knapp liten ' . ($o['publicerad'] ? '' : 'sekundar') . '">'
-            . ($o['publicerad'] ? 'Ja – dölj' : 'Nej – publicera') . '</button></form></td></tr>';
+            . ($o['publicerad'] ? 'Ja – dölj' : 'Nej – publicera') . '</button></form></td>'
+            . '<td><details><summary class="knapp liten sekundar">Ändra</summary><form method="post" class="formular">' . csrf_falt()
+            . '<input type="hidden" name="atgard" value="andra"><input type="hidden" name="id" value="' . (int)$o['id'] . '">'
+            . '<label class="falt"><span>Mottagare</span><input name="mottagare" maxlength="190" value="' . h($o['mottagare']) . '" required></label>'
+            . '<label class="falt"><span>Belopp (kr)</span><input name="belopp" inputmode="numeric" value="' . (int)$o['belopp'] . '" required></label>'
+            . '<label class="falt"><span>Datum</span><input type="date" name="datum" value="' . h($o['datum']) . '" required></label>'
+            . '<button class="knapp liten">Spara</button></form>'
+            . '<form method="post" onsubmit="return confirm(\'Ta bort överlämnandet? Det går inte att ångra.\')">' . csrf_falt()
+            . '<input type="hidden" name="atgard" value="ta_bort"><input type="hidden" name="id" value="' . (int)$o['id'] . '">'
+            . '<button class="knapp liten fara">Ta bort</button></form></details></td></tr>';
     }
     echo '</table><form method="post" class="formular rad">' . csrf_falt() . '<input type="hidden" name="atgard" value="ny">'
         . '<label class="falt"><span>Mottagare</span><input name="mottagare" required></label><label class="falt"><span>Belopp (kr)</span><input name="belopp" inputmode="numeric" required></label>'

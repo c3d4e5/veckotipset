@@ -219,6 +219,8 @@ Kontrollerat på testdomänen samma dag: testrundorna var borta i alla tips och 
 - **Testinfo:** så länge tipset inte tar betalt (ingen Swish, `testinfo()` i `app/betalning.php`) visas rutan
   "Vi kör några veckors testning, innan vi börjar samla in pengar och dela ut priser." på registreringen och
   tipsets startsida. Den försvinner av sig själv när Swish slås på.
+- **Donationer** (`/<tips>/donationer`, `sida_donationer()`, 2027-01-02): alla överlämnanden som är publicerade under Admin → Ändamål,
+  per år med totalsumma. Länk i sidfoten och under de fem senaste på resultatsidan. Under Ändamål går de också att ändra och ta bort.
 - **Bocka i alla på Svar** (Admin → Svar, `admin_svar()` + `assets/admin.js`): knappen under rubriken *Granskad*
   bockar i alla flaggade svar som inte är granskade och byter till *Bocka ur alla*. Inget sparas förrän man trycker
   *Markera valda som granskade*, som finns både ovanför och under tabellen. Knappen syns bara när det finns rutor.

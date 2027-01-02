@@ -1395,7 +1395,7 @@ function sida_mina_sidor(): void
         '<form method="post" class="formular">' . csrf_falt() . '<input type="hidden" name="atgard" value="utskick">'
         . '<label class="kryss"><input type="checkbox" name="utskick" value="1" ' . ($d['epost_utskick'] ? 'checked' : '') . ' onchange="this.form.submit()">'
         . '<span>Mejla mig på lördagar med resultat och nya frågor.</span></label></form>')
-        . '<h2>Föreslå mottagare av överskottet</h2><form method="post" class="formular">' . csrf_falt()
+        . '<h2 id="foresla">Föreslå mottagare av överskottet</h2><form method="post" class="formular">' . csrf_falt()
         . '<input type="hidden" name="atgard" value="mottagare">'
         . '<label class="falt"><span>Förening eller satsning</span><input name="mottagare" required></label>'
         . '<label class="falt"><span>Ort</span><input name="ort"></label>'
@@ -1430,6 +1430,40 @@ function radera_deltagare(int $id): void
     q('DELETE FROM deltagare WHERE id = ?', [$id]);
 }
 
+// ================================================================== donationer
+/** "4 500 kr" med hårt mellanslag, så att beloppet inte bryts. */
+function kronor(int $belopp): string
+{
+    return number_format($belopp, 0, ',', "\u{00A0}") . "\u{00A0}kr";
+}
+
+/** /<tips>/donationer: alla överlämnanden som admin har publicerat (Admin → Ändamål), nyast först och per år. */
+function sida_donationer(): void
+{
+    $alla = rader('SELECT * FROM overlamningar WHERE publicerad = 1 AND (slinga_id IS NULL OR slinga_id = ?) ORDER BY datum DESC, id DESC', [slinga()['id']]);
+    sida_start('Donationer');
+    echo '<section class="kort"><h1>Hit har pengarna gått</h1><p>Överskottet från ' . h(slinga()['namn']) . ' går till välgörande ändamål.</p>';
+    if (!$alla) {
+        echo '<p>Inga pengar har delats ut än. Här visas mottagarna när det är dags.</p>';
+    } else {
+        $antal = count(array_unique(array_map(fn($o) => mb_strtolower(trim($o['mottagare'])), $alla)));
+        echo '<p><strong>Totalt ' . kronor((int)array_sum(array_column($alla, 'belopp'))) . ' till ' . $antal . ' mottagare</strong></p>';
+        $per_ar = [];
+        foreach ($alla as $o) {
+            $per_ar[substr($o['datum'], 0, 4)][] = $o;
+        }
+        foreach ($per_ar as $ar => $lista) {
+            echo '<h2>' . h((string)$ar) . '</h2><table class="tabell"><tr><th>Datum</th><th>Mottagare</th><th>Belopp</th></tr>';
+            foreach ($lista as $o) {
+                echo '<tr><td>' . h($o['datum']) . '</td><td>' . h($o['mottagare']) . '</td><td>' . kronor((int)$o['belopp']) . '</td></tr>';
+            }
+            echo '</table>';
+        }
+    }
+    echo '<p><a href="' . url('/mina-sidor#foresla') . '">Föreslå en mottagare</a> <small>(du behöver vara inloggad)</small></p></section>';
+    sida_slut();
+}
+
 // ================================================================== resultat
 function sida_resultat(?string $vecka = null): void
 {
@@ -1453,9 +1487,9 @@ function sida_resultat(?string $vecka = null): void
     if ($publ) {
         echo '<h2>Överlämnat till goda ändamål</h2><ul>';
         foreach ($publ as $o) {
-            echo '<li>' . h($o['datum']) . ': ' . (int)$o['belopp'] . ' kr till ' . h($o['mottagare']) . '</li>';
+            echo '<li>' . h($o['datum']) . ': ' . kronor((int)$o['belopp']) . ' till ' . h($o['mottagare']) . '</li>';
         }
-        echo '</ul>';
+        echo '</ul><p><a href="' . url('/donationer') . '">Visa alla donationer</a></p>';
     }
     echo '</section>';
     foreach (['Vuxen' => 'Vuxna', 'Barn' => 'Barn'] as $g => $rubrik) {

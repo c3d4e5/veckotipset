@@ -166,7 +166,7 @@ try {
     } elseif ($vag === '/') {
         sida_alla_tips();
         exit;
-    } elseif (!preg_match('~^/(p/|test|resultat|registrera$|redo$|betala$|betald$|avslut$|ikapp$|logga-in$|in$|logga-ut$|mina-sidor$|villkor$|avregistrera$|q/|api/(svar|visa|bild)$)~', $vag)) {
+    } elseif (!preg_match('~^/(p/|test|resultat|registrera$|redo$|betala$|betald$|avslut$|ikapp$|logga-in$|in$|logga-ut$|mina-sidor$|villkor$|donationer$|avregistrera$|q/|api/(svar|visa|bild)$)~', $vag)) {
         $GLOBALS['vt_hem'] = true;
         felsida(404, 'Sidan finns inte', 'Adressen finns inte. <a href="' . h(url('/')) . '">Se alla tipspromenader</a>.');
     } else {
@@ -226,6 +226,7 @@ try {
         '/logga-ut' => sida_logga_ut(),
         '/mina-sidor' => sida_mina_sidor(),
         '/villkor' => sida_villkor(),
+        '/donationer' => sida_donationer(),
         '/avregistrera' => sida_avregistrera(),
         '/manifest.webmanifest' => sida_manifest(),
         '/api/svar' => $metod === 'POST' ? api_svar() : json_svar(['fel' => 'POST krävs'], 405),
